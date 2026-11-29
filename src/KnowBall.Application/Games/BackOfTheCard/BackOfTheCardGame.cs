@@ -99,7 +99,7 @@ public sealed class BackOfTheCardGame(ITriviaDb db) : IGame
             .FirstAsync(p => p.Id == answerId, cancellationToken);
 
         var awards = answer.Awards.ToLookup(a => a.Season, a => a.Type);
-        var hints = CareerPathGame.HintsFor(answer, bornHint: context.League.Code == LeagueCodes.Mlb);
+        var hints = CareerPathGame.HintsFor(answer, context.League.Code);
         CardSecret Secret(IEnumerable<int> printed, List<string> teams, Func<IEnumerable<string>, string?> stamp) => new(
             answer.Id,
             answer.FullName,
