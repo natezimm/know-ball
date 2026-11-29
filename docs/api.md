@@ -30,8 +30,8 @@ A guess at a player from another league is refused with 400, and a league a game
 The NFL editions are live only when `Games:Leagues` lists `nfl` (`nba,nfl,mlb,nhl` in appsettings); the importer reads
 the same setting to decide which queues to fill. The site's NFL pages are `/scouting-report/nfl`, `/career-path/nfl`, `/back-of-the-card/nfl` and `/team-photo/nfl`.
 
-Scouting Report and Career Path also have an MLB edition (`?league=mlb`, live when `Games:Leagues` lists `mlb`), at
-`/scouting-report/mlb` and `/career-path/mlb`. In MLB Scouting Report the conference is the league (`AL` or `NL`), the
+Every player game also has an MLB edition (`?league=mlb`, live when `Games:Leagues` lists `mlb`), at
+`/scouting-report/mlb`, `/career-path/mlb`, `/back-of-the-card/mlb` and `/team-photo/mlb`. In MLB Scouting Report the conference is the league (`AL` or `NL`), the
 division is named with it (`AL East`), and a position is close when it is in the same part of the field (pitchers,
 infielders, outfielders; a two-way player is close to a pitcher and to a designated hitter). An MLB Career Path stop is
 named for its seasons' years (`2019–2023`), like the NFL's, and a player who went to no college has a `Born` hint
@@ -44,7 +44,9 @@ when both players are forwards (C, LW, RW); defence and goal match only exactly.
 
 An NFL Back of the Card payload has `columns` (`label` and `decimals`) for the player's position group (passing,
 rushing, receiving or defence), each season's `games` and `values` as season totals, and a career line of totals;
-seasons are by their own year. The NBA payload keeps `points`, `rebounds` and `assists` per game.
+seasons are by their own year. An MLB payload has the same shape: `H`, `HR`, `RBI` and `AVG` (three decimals) for a
+hitter, or `W`, `L`, `ERA` (two decimals) and `SO` for a starter, with `SV` in place of `L` for a reliever; the career
+rates come from the career totals. The NBA payload keeps `points`, `rebounds` and `assists` per game.
 
 Team Photo has five answers instead of one. Its payload is a Finals team (`team`, `season`, `wins`, `losses`,
 `finals` of `won` or `lost`) and five `slots`, each with a `position`, a `row` (`back` or `front`) and that
@@ -61,6 +63,14 @@ player with the most pass attempts, carries or receiving yards at his position f
 and `stats`, the season totals by card key (`pyd`, `ptd`, `int` for the quarterback; `car`, `ryd`, `rtd` for the
 running back; `rec`, `wyd`, `wtd` for a receiver). Anyone else on that team's roster that season, linemen and
 kickers included, is a free bench guess. Practice rounds are other playoff teams since 1999 whose five are clear.
+
+The MLB Team Photo is one of the two World Series teams of a season since 1960 (`finals` is the World Series
+result, `season` the season's own year). It has nine `slots`: the outfield (`LF`, `CF`, `RF`) in the `back` row, the
+infield (`3B`, `SS`, `2B`, `1B`) in a `middle` row, then the starting pitcher (`SP`) and catcher (`C`) in `front`.
+Each fielder is the player with the most games at that position for the team, one place to a player, and the
+pitcher the one with the most starts; there is no designated hitter. A fielder's `stats` are `avg`, `hr` and `rbi`;
+the pitcher's are `w`, `l`, `era` and `k`. Anyone else who played for the team that season is a free bench guess.
+Practice rounds are other playoff teams since 1960 whose nine are clear.
 
 ## Letter Jacket
 
