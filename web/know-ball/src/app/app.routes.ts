@@ -120,6 +120,15 @@ export const routes: Routes = [
     loadComponent: backOfTheCard,
   },
   {
+    path: 'back-of-the-card/mlb',
+    title: 'Back of the Card MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: "Back of the Card MLB: every season's totals from a big leaguer's card, name blacked out. Who is it? A new puzzle every day.",
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: backOfTheCard,
+  },
+  {
     path: 'back-of-the-card/nhl',
     title: 'Back of the Card NHL — Know Ball',
     data: {
@@ -144,6 +153,15 @@ export const routes: Routes = [
       league: 'nfl',
       description: "Team Photo NFL: a blank team photo of a Super Bowl team. Name the quarterback, running back, receivers and tight end before your fourth miss. A new puzzle every day.",
     } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: teamPhoto,
+  },
+  {
+    path: 'team-photo/mlb',
+    title: 'Team Photo MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: "Team Photo MLB: a blank team photo of a World Series team. Name the eight fielders and the ace before your fourth miss. A new puzzle every day.",
+    } satisfies PageMetaData & { league: 'mlb' },
     loadComponent: teamPhoto,
   },
   { path: 'team-photo/puzzle/:puzzleId', title: 'Team Photo — Know Ball', data: archive, loadComponent: teamPhoto },
