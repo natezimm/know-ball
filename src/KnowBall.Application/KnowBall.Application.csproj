@@ -11,6 +11,7 @@
     <EmbeddedResource Include="Games\TeamPhoto\Data\finals-teams.json" />
     <EmbeddedResource Include="Games\TeamPhoto\Data\super-bowl-teams.json" />
     <EmbeddedResource Include="Games\TeamPhoto\Data\world-series-teams.json" />
+    <EmbeddedResource Include="Games\TeamPhoto\Data\stanley-cup-teams.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="KnowBall.UnitTests" />
