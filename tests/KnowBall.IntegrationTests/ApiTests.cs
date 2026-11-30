@@ -278,6 +278,13 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Health_tells_search_engines_not_to_index_it()
+    {
+        var response = await _client.GetAsync("/health");
+        Assert.Equal("noindex, nofollow", response.Headers.GetValues("X-Robots-Tag").Single());
+    }
+
+    [Fact]
     public async Task Cors_allows_the_angular_dev_server()
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "/api/players/search?q=cu");

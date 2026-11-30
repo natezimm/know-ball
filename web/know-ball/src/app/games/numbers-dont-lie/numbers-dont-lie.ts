@@ -33,6 +33,12 @@ interface State { filters?: Filters | null; id: string; mode: string; date: stri
       </div>
     </header>
 
+    <!-- Until a quiz arrives (or when the API cannot be reached, as for a crawler, which robots.txt keeps off /api/),
+         say what the game is, so the page is never just a heading and an error. -->
+    @if (!setup() && !state()) {
+      <p class="intro">Five questions a day about sports records, nicknames, famous numbers and history across the NBA, NFL, MLB
+        and NHL. Lock in an answer to see the real numbers behind every choice, and come back tomorrow to build a streak.</p>
+    }
     @if (!setup() && state(); as s) {
       <div class="kb-meta">
         <span class="kb-label">@if (s.mode === 'daily') { Daily · {{ s.date | date: 'EEE, MMM d' }} } @else { Practice round }</span>
@@ -168,6 +174,7 @@ interface State { filters?: Filters | null; id: string; mode: string; date: stri
     h2 {font:400 24px/1.3 var(--display);margin:4px 0 0;overflow-wrap:anywhere;text-wrap:balance;}
     p,label {font-size:18px;line-height:1.45;} p {margin:0;}
     .muted {color:var(--muted);font-size:16px;}
+    .intro {color:var(--muted);}
     .modes {display:flex;} .busy {color:var(--muted);}
     .problem {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border:2px solid var(--bad);border-radius:6px;background:var(--surface);}
     .panel {display:grid;gap:12px;padding:20px;background:var(--surface);border:2px solid var(--navy);border-radius:8px;box-shadow:4px 4px 0 var(--navy);}
