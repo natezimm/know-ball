@@ -63,10 +63,13 @@ test('Letter Jacket word lengths and hints, and the home page, take a full-size 
   expect(await smallestText(page)).toBeGreaterThanOrEqual(13);
 
   await page.goto('/');
-  const nfl = page.getByRole('link', { name: /^Scouting Report NFL/ });
-  // Mid-screen, so the area above and below the badge is on screen too.
-  await nfl.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  expect(await takesTaps(nfl), 'NFL badge').toBe(true);
+  // Every league tile on a card takes a full tap of its own, the first league's included.
+  for (const league of ['NBA', 'NFL', 'MLB', 'NHL']) {
+    const tile = page.getByRole('link', { name: new RegExp(`^Scouting Report ${league}`) });
+    // Mid-screen, so the area above and below the tile is on screen too.
+    await tile.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    expect(await takesTaps(tile), `${league} tile`).toBe(true);
+  }
   expect(await smallestText(page)).toBeGreaterThanOrEqual(13);
 });
 

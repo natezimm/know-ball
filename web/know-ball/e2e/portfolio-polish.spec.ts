@@ -40,6 +40,16 @@ test('search engines get a robots file, a sitemap and one address per game', asy
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
 });
 
+test("Numbers Don't Lie says what it is to a crawler that cannot reach the API", async ({ page }) => {
+  // robots.txt keeps crawlers off /api/, so this is what Google renders. A heading and an error alone read as a soft 404.
+  await page.route('**/api/**', (route) => route.abort());
+  await page.goto('/numbers-dont-lie');
+  await expect(page).toHaveTitle("Numbers Don't Lie — Know Ball");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Numbers Don't Lie:/);
+  await expect(page.getByRole('heading', { level: 1, name: "Numbers Don't Lie" })).toBeVisible();
+  await expect(page.locator('.intro')).toContainText('Five questions a day about sports records');
+});
+
 test('the first archive entry opens its explicit puzzle even from the daily URL', async ({ page }) => {
   const daily = page.waitForResponse((r) => r.url().endsWith('/api/scouting-report/daily'));
   await page.goto('/scouting-report');

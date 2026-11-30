@@ -99,6 +99,13 @@ api.MapGames();
 api.MapNumbers();
 api.MapGamePauses();
 
+// The uptime checks read /health, but a search engine that finds it should not file "Healthy" as a page.
+app.Use((context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/health"))
+        context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+    return next(context);
+});
 app.MapHealthChecks("/health");
 
 // Angular handles its own routes, so any other page address gets the app shell. Addresses that

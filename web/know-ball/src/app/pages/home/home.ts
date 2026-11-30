@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { GameApi, GameSlug, GameStats, LEAGUE_NAMES, League, OTHER_LEAGUES, TodayEntry } from '../../core/game-api';
 import { NumbersToday, numbersStreak, numbersToday } from '../../core/numbers-today';
@@ -66,10 +67,11 @@ export function quizStatus(play: string, today: NumbersToday | null): ReturnType
   return today.answered ? { label: `Carry on · ${today.answered} of 5`, open: true } : { label: play, open: true };
 }
 
-/** A daily's edition in another league: a second badge on the card, with its own link. */
+/** A daily's edition in one league: a tile on the card, with its own link. */
 interface Edition {
   league: League;
   name: string;
+  link: string;
   status: ReturnType<typeof cardStatus>;
 }
 
@@ -77,7 +79,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Tilt],
+  imports: [NgTemplateOutlet, RouterLink, Tilt],
   template: `
     <section class="hero">
       <p class="kicker">Daily sports trivia</p>
@@ -134,24 +136,63 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
           </div>
           <h2>{{ card.name }}</h2>
           <p>{{ card.blurb }}</p>
-          @if (card.status.open) {
-            <a class="badge play" [class.done]="card.status.done" [class.missed]="card.status.missed" [routerLink]="card.link" [attr.aria-label]="card.name + (card.editions.length ? ' NBA' : '') + ': ' + card.status.label">
-              {{ card.editions.length ? 'NBA · ' : '' }}{{ card.status.label }}
-            </a>
+          @if (card.leagues.length) {
+            <!-- One tile per league, two to a row; with an odd number the first runs the full width, as on the grid. -->
+            <div class="leagues" [class.odd]="card.leagues.length % 2">
+              @for (l of card.leagues; track l.league; let first = $first) {
+                @if (l.status.open) {
+                  <a class="badge play league" [class.edition]="!first" [class.done]="l.status.done" [class.missed]="l.status.missed" [routerLink]="l.link" [attr.aria-label]="card.name + ' ' + l.name + ': ' + l.status.label">
+                    <ng-container *ngTemplateOutlet="ball; context: { $implicit: l }" />
+                  </a>
+                } @else {
+                  <span class="badge league" [class.edition]="!first">
+                    <ng-container *ngTemplateOutlet="ball; context: { $implicit: l }" />
+                  </span>
+                }
+              }
+            </div>
+          } @else if (card.status.open) {
+            <a class="badge play" [class.done]="card.status.done" [class.missed]="card.status.missed" [routerLink]="card.link" [attr.aria-label]="card.name + ': ' + card.status.label">{{ card.status.label }}</a>
           } @else {
-            <span class="badge">{{ card.editions.length ? 'NBA · ' : '' }}{{ card.status.label }}</span>
-          }
-          @for (e of card.editions; track e.league) {
-            @if (e.status.open) {
-              <a class="badge play edition" [class.done]="e.status.done" [class.missed]="e.status.missed" [routerLink]="card.link + '/' + e.league" [attr.aria-label]="card.name + ' ' + e.name + ': ' + e.status.label">{{ e.name }} · {{ e.status.label }}</a>
-            } @else {
-              <span class="badge edition">{{ e.name }} · {{ e.status.label }}</span>
-            }
+            <span class="badge">{{ card.status.label }}</span>
           }
           <span class="set-no" aria-hidden="true">No. {{ i + 1 }}</span>
         </li>
       }
     </ul>
+
+    <!-- A league's tile: its ball (never its logo) and name, then where you are in today's puzzle. -->
+    <ng-template #ball let-l>
+      <span class="lg">
+        <svg class="ball" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="var(--navy)" stroke-width="1.5" stroke-linecap="round">
+          <circle cx="12" cy="12" r="11.8" fill="var(--cream)" stroke="none" />
+          @switch (l.league) {
+            @case ('nba') {
+              <circle cx="12" cy="12" r="9.5" fill="var(--ball-basketball)" />
+              <path d="M2.5 12h19M12 2.5v19M5.6 5c2.7 2.6 2.7 11.4 0 14M18.4 5c-2.7 2.6-2.7 11.4 0 14" stroke-width="1.2" />
+            }
+            @case ('nfl') {
+              <g transform="rotate(-38 12 12)">
+                <ellipse cx="12" cy="12" rx="10.2" ry="6.2" fill="var(--ball-football)" />
+                <path d="M4.6 9.6v4.8M19.4 9.6v4.8" stroke="var(--cream)" stroke-width="1.3" />
+                <path d="M8.6 12h6.8M10 10.6v2.8M12 10.6v2.8M14 10.6v2.8" stroke="var(--cream)" stroke-width="1.2" />
+              </g>
+            }
+            @case ('mlb') {
+              <circle cx="12" cy="12" r="9.5" fill="var(--ball-baseball)" />
+              <path d="M6.4 4.6c2.6 2 3.6 4.5 3.6 7.4s-1 5.4-3.6 7.4M17.6 4.6c-2.6 2-3.6 4.5-3.6 7.4s1 5.4 3.6 7.4" stroke="var(--ball-stitch)" stroke-width="1.3" stroke-dasharray="1.5 1.3" />
+            }
+            @case ('nhl') {
+              <path d="M2.8 10.2v3.6c0 2.3 4.1 4.2 9.2 4.2s9.2-1.9 9.2-4.2v-3.6" fill="var(--ball-puck)" />
+              <ellipse cx="12" cy="10.2" rx="9.2" ry="4.2" fill="var(--ball-puck-top)" />
+            }
+          }
+        </svg>
+        {{ l.name }}
+      </span>
+      <!-- A long status breaks after its dot, not inside "3 of 8". -->
+      <span class="st">@for (part of l.status.label.split(' · '); track $index; let last = $last, count = $count) {<span [class.nw]="count > 1">{{ part }}{{ last ? '' : ' ·' }}</span>{{ last ? '' : ' ' }}}</span>
+    </ng-template>
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
@@ -209,12 +250,22 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
       font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
     }
     .badge.play { background: var(--accent); color: var(--accent-ink); text-decoration: none; }
-    /* A game with NFL, MLB or NHL editions shows a badge for each under the first, each a link of its own above the card's. */
-    /* Spaced evenly, with room between them for each to take a full-size tap of its own. */
-    .badge.edition { margin-top: 18px; position: relative; z-index: 4; }
-    .card:has(.edition) .badge:not(.edition) { margin-top: 14px; }
-    /* Its own touch area is the badge and a little above and below, not the whole card. */
-    .badge.play.edition::after { inset: min(0px, (100% - 44px) / 2) 0; z-index: auto; }
+    /* A game with editions in other leagues shows a tile for each league, two to a row. */
+    .leagues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .badge.league {
+      margin: 0; align-self: stretch; min-height: 50px; padding: 5px 6px 6px; border-radius: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      text-align: center; letter-spacing: .04em; box-shadow: 2px 2px 0 var(--navy);
+    }
+    .league .lg { display: inline-flex; align-items: center; gap: 6px; font: 400 15px/1 var(--display); letter-spacing: .06em; }
+    .league .ball { flex: none; display: block; }
+    .league .st { line-height: 1.15; text-wrap: balance; }
+    .league .nw { white-space: nowrap; }
+    /* An odd one out runs the full width with its ball, name and status on one line. */
+    .leagues.odd > :first-child { grid-column: 1 / -1; flex-direction: row; gap: 10px; }
+    /* The first league's link covers the card; each other league is a link of its own above it. */
+    .badge.edition { position: relative; z-index: 4; }
+    .badge.play.edition::after { inset: 0; z-index: auto; border-radius: 8px; }
     .badge.done { background: var(--ok); color: var(--ok-ink); }
     /* A miss is finished too, but it doesn't wear a solve's green. */
     .badge.done.missed { background: var(--miss); color: var(--miss-ink); }
@@ -278,14 +329,14 @@ export class Home {
     const find = <T extends { game: GameSlug; league?: League }>(rows: T[] | null | undefined, game: GameSlug | undefined, league: League) =>
       rows?.find((r) => r.game === game && (r.league ?? 'nba') === league);
     return this.games.map((card) => {
-      const none = { editions: [] as Edition[], anyEditionOpen: false };
+      const none = { leagues: [] as Edition[], anyEditionOpen: false };
       if (paused.includes(card.link.slice(1))) return { ...card, status: { label: 'Taking a break', open: false } as ReturnType<typeof cardStatus>, ...none, streak: 0 };
       if (card.quiz) return { ...card, status: quizStatus(card.play!, this.quiz), ...none, streak: this.quizStreak };
       const status = cardStatus(card, find(today, card.daily, 'nba'), loaded);
       // Another league's edition shows only once the API lists it for today.
       const editions: Edition[] = OTHER_LEAGUES.flatMap((league) => {
         const entry = find(today, card.daily, league);
-        return entry ? [{ league, name: LEAGUE_NAMES[league], status: cardStatus(card, entry, loaded) }] : [];
+        return entry ? [{ league, name: LEAGUE_NAMES[league], link: `${card.link}/${league}`, status: cardStatus(card, entry, loaded) }] : [];
       });
       const all = [status, ...editions.map((e) => e.status)];
       return {
@@ -294,7 +345,8 @@ export class Home {
         status: editions.length
           ? { ...status, foil: all.every((s) => s.foil) ? (all.every((s) => s.foil === 'gold') ? 'gold' : 'holo') : undefined } as typeof status
           : status,
-        editions,
+        // With no other league live the card keeps its single button; otherwise NBA leads a tile for each.
+        leagues: editions.length ? [{ league: 'nba' as League, name: LEAGUE_NAMES.nba, link: card.link, status }, ...editions] : [],
         anyEditionOpen: editions.some((e) => e.status.open),
         streak: Math.max(...(['nba', ...OTHER_LEAGUES] as League[]).map((league) => find(stats, card.daily, league)?.currentStreak ?? 0)),
       };
