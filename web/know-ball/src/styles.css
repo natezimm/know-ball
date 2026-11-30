@@ -37,6 +37,14 @@
   --miss-line: #9a8c66;
   --bad: var(--red);
 
+  /* The league balls on the home cards: leather, stitching and rubber. */
+  --ball-basketball: #e27a2c;
+  --ball-football: #8a4a25;
+  --ball-baseball: #fffaf0;
+  --ball-stitch: #c4372c;
+  --ball-puck: #17181d;
+  --ball-puck-top: #3b3f4a;
+
   --radius: 6px;
   --font: "Rokkitt", Georgia, "Times New Roman", serif;
   /* Alfa Slab One has a single weight, so anything set in it uses font-weight 400. */

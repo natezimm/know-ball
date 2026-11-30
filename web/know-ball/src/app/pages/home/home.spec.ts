@@ -37,7 +37,10 @@ describe('Home', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  const badges = (el: HTMLElement) => [...el.querySelectorAll('.badge')].map((b) => b.textContent?.trim());
+  // A league tile reads as its league and status, as its link's label does.
+  const badges = (el: HTMLElement) => [...el.querySelectorAll('.badge')].map((b) => b.classList.contains('league')
+    ? `${b.querySelector('.lg')!.textContent!.trim()} · ${b.querySelector('.st')!.textContent!.trim()}`
+    : b.textContent?.trim());
 
   it("shows the six games with today's state", async () => {
     const el = await render([
@@ -153,6 +156,9 @@ describe('Home', () => {
     ]);
     expect([...el.querySelectorAll('a.badge.edition')].map((a) => a.getAttribute('href'))).toEqual(['/scouting-report/nfl', '/scouting-report/nhl', '/career-path/nhl']);
     expect(el.querySelector('a[href="/career-path/nhl"]')!.getAttribute('aria-label')).toBe('Career Path NHL: Play No. 3');
+    // Each tile carries its league's ball; with an odd number of leagues the first runs the full width.
+    expect(el.querySelectorAll('.badge.league .ball').length).toBe(5);
+    expect([...el.querySelectorAll('.leagues')].map((l) => l.classList.contains('odd'))).toEqual([true, false]);
     expect([...el.querySelectorAll('.card.kb-foil h2')].map((h) => h.textContent)).toEqual(['Scouting Report']);
   });
 
