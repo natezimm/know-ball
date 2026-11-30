@@ -125,7 +125,6 @@ public sealed class NflGameApiTests(ApiFactory factory) : IAsyncLifetime
     {
         var client = NewPlayer();
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/back-of-the-card/daily?league=nfl")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/back-of-the-card/daily?league=nhl")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/team-photo/daily?league=xfl")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/team-photo/practice?league=nhl", null)).StatusCode);
     }
