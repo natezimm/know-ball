@@ -168,23 +168,23 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
           <circle cx="12" cy="12" r="11.8" fill="var(--cream)" stroke="none" />
           @switch (l.league) {
             @case ('nba') {
-              <circle cx="12" cy="12" r="9.5" fill="#e27a2c" />
+              <circle cx="12" cy="12" r="9.5" fill="var(--ball-basketball)" />
               <path d="M2.5 12h19M12 2.5v19M5.6 5c2.7 2.6 2.7 11.4 0 14M18.4 5c-2.7 2.6-2.7 11.4 0 14" stroke-width="1.2" />
             }
             @case ('nfl') {
               <g transform="rotate(-38 12 12)">
-                <ellipse cx="12" cy="12" rx="10.2" ry="6.2" fill="#8a4a25" />
+                <ellipse cx="12" cy="12" rx="10.2" ry="6.2" fill="var(--ball-football)" />
                 <path d="M4.6 9.6v4.8M19.4 9.6v4.8" stroke="var(--cream)" stroke-width="1.3" />
                 <path d="M8.6 12h6.8M10 10.6v2.8M12 10.6v2.8M14 10.6v2.8" stroke="var(--cream)" stroke-width="1.2" />
               </g>
             }
             @case ('mlb') {
-              <circle cx="12" cy="12" r="9.5" fill="#fffaf0" />
-              <path d="M6.4 4.6c2.6 2 3.6 4.5 3.6 7.4s-1 5.4-3.6 7.4M17.6 4.6c-2.6 2-3.6 4.5-3.6 7.4s1 5.4 3.6 7.4" stroke="#c4372c" stroke-width="1.3" stroke-dasharray="1.5 1.3" />
+              <circle cx="12" cy="12" r="9.5" fill="var(--ball-baseball)" />
+              <path d="M6.4 4.6c2.6 2 3.6 4.5 3.6 7.4s-1 5.4-3.6 7.4M17.6 4.6c-2.6 2-3.6 4.5-3.6 7.4s1 5.4 3.6 7.4" stroke="var(--ball-stitch)" stroke-width="1.3" stroke-dasharray="1.5 1.3" />
             }
             @case ('nhl') {
-              <path d="M2.8 10.2v3.6c0 2.3 4.1 4.2 9.2 4.2s9.2-1.9 9.2-4.2v-3.6" fill="#17181d" />
-              <ellipse cx="12" cy="10.2" rx="9.2" ry="4.2" fill="#3b3f4a" />
+              <path d="M2.8 10.2v3.6c0 2.3 4.1 4.2 9.2 4.2s9.2-1.9 9.2-4.2v-3.6" fill="var(--ball-puck)" />
+              <ellipse cx="12" cy="10.2" rx="9.2" ry="4.2" fill="var(--ball-puck-top)" />
             }
           }
         </svg>
