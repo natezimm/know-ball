@@ -209,6 +209,32 @@ public class GameServiceTests : IDisposable
         Assert.Equal(0, (await engine.Service.GetStatsAsync("someone-else-99", default)).Single(s => s.Game == Scouting).Played);
     }
 
+    [Fact]
+    public async Task History_lists_finished_dailies_across_games_newest_first()
+    {
+        var first = await Daily();
+        var answer = await AnswerOf(first.PuzzleId);
+        await Guess(first.PuzzleId, WrongGuesses(answer, 1)[0]);
+        await Guess(first.PuzzleId, answer);
+        _world.Clock.Advance(TimeSpan.FromDays(1));
+        var career = await Daily(game: "career-path");
+        await Guess(career.PuzzleId, await AnswerOf(career.PuzzleId), game: "career-path");
+        var unfinished = await Daily();
+        await Guess(unfinished.PuzzleId, WrongGuesses(await AnswerOf(unfinished.PuzzleId), 1)[0]);
+        using var engine = _world.NewEngine();
+        var practice = (await engine.Service.StartPracticeAsync(Scouting, default)).Result!;
+        await Guess(practice.PuzzleId, await AnswerOf(practice.PuzzleId));
+
+        var history = await engine.Service.GetHistoryAsync(Me, default);
+
+        Assert.Equal([("career-path", 1, GameStatus.Won, 1), (Scouting, 1, GameStatus.Won, 2)],
+            history.Select(h => (h.Game, h.Number, h.Status, h.Guesses)));
+        Assert.Equal([GameWorld.Today.AddDays(1), GameWorld.Today], history.Select(h => h.Date));
+        Assert.All(history, h => Assert.Equal("nba", h.League));
+        Assert.Single(await engine.Service.GetHistoryAsync(Me, default, limit: 1));
+        Assert.Empty(await engine.Service.GetHistoryAsync("someone-else-99", default));
+    }
+
     [Theory]
     [InlineData("scouting-report")]
     [InlineData("career-path")]

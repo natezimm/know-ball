@@ -57,6 +57,11 @@ public static partial class GameEndpoints
             .WithName("MyStats")
             .WithSummary("Played, wins, streaks and guess distribution for each daily game.");
 
+        api.MapGet("/me/history", (HttpContext http, GameService service, CancellationToken ct) =>
+                WithPlayer(http, async user => Results.Ok(await service.GetHistoryAsync(user, ct))))
+            .WithName("MyHistory")
+            .WithSummary("This player's latest finished daily puzzles across every game and league, newest first.");
+
         api.MapGet("/me/today", (HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async user => Results.Ok(await service.GetTodayAsync(user, ct))))
             .WithName("MyToday")

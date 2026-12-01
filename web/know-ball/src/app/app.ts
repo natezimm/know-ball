@@ -15,6 +15,7 @@ import { noteReturningPlayer } from './core/first-visit';
       <nav aria-label="Main">
         <!-- On the home page the games are already on screen, so the link shows only inside a game. -->
         <a routerLink="/" routerLinkActive #home="routerLinkActive" [routerLinkActiveOptions]="{ exact: true }" [hidden]="home.isActive">Games</a>
+        <a routerLink="/stats" routerLinkActive="active">Stats</a>
       </nav>
     </header>
     <main #main id="main" tabindex="-1">

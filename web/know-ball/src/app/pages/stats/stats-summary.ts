@@ -1,0 +1,170 @@
+import { GameSlug, GameStats, HistoryEntry, LEAGUE_NAMES, League, NumbersStats } from '../../core/game-api';
+import { GAMES, GameRoute } from '../../core/games';
+import { LengthStats, WORD_LENGTHS, WordLength } from '../../games/letter-jacket/letter-jacket-stats';
+
+/** One row of a game's breakdown: a league's edition, or a Letter Jacket word length. */
+export interface StatLine {
+  label: string;
+  played: number;
+  wins: number;
+  currentStreak: number;
+  bestStreak: number;
+  /** Guesses (misses in Team Photo) in an average solve; null with no solves yet. */
+  average: number | null;
+}
+
+/** A game's section on the stats page. */
+export interface GameSummary {
+  slug: GameRoute;
+  name: string;
+  /** The totals over every line. */
+  total: StatLine;
+  lines: StatLine[];
+  /** What the average counts, for the note under the table. */
+  averageOf: 'guesses' | 'misses';
+}
+
+export interface Overall {
+  played: number;
+  wins: number;
+  /** Percent of finished puzzles that could be won and were; the quiz has no win, so it sits outside this. */
+  winRate: number | null;
+  /** The longest run now going in any one game and league. */
+  currentStreak: number;
+  bestStreak: number;
+  /** First-guess solves, full team photos without a miss, and perfect quizzes: the gold cards. */
+  gold: number;
+  /** The game with the most finished puzzles, when there is one. */
+  favorite: string | null;
+}
+
+/** A line in the recent results list. */
+export interface RecentResult {
+  date: string;
+  game: string;
+  /** "NBA" for a league edition; empty for the quiz. */
+  league: string;
+  number: number | null;
+  outcome: string;
+  won: boolean | null;
+  link: string | null;
+}
+
+/** Games that count misses rather than guesses. */
+const MISS_GAMES: ReadonlySet<string> = new Set<GameSlug>(['team-photo']);
+
+/** Solves weighted by how many guesses (or misses) each took, averaged. */
+export function averageSolve(distribution: number[], countsMisses = false): number | null {
+  const solves = distribution.reduce((a, b) => a + b, 0);
+  if (!solves) return null;
+  const total = distribution.reduce((sum, n, i) => sum + n * (countsMisses ? i : i + 1), 0);
+  return total / solves;
+}
+
+export function winRate(line: Pick<StatLine, 'played' | 'wins'>): number | null {
+  return line.played ? Math.round((line.wins / line.played) * 100) : null;
+}
+
+/** Adds lines into a total: counts summed, streaks the longest of any line, the average weighted by solves. */
+export function totalOf(label: string, lines: StatLine[]): StatLine {
+  const wins = lines.reduce((s, l) => s + l.wins, 0);
+  const weighted = lines.reduce((s, l) => s + (l.average ?? 0) * l.wins, 0);
+  return {
+    label,
+    played: lines.reduce((s, l) => s + l.played, 0),
+    wins,
+    currentStreak: Math.max(0, ...lines.map((l) => l.currentStreak)),
+    bestStreak: Math.max(0, ...lines.map((l) => l.bestStreak)),
+    average: wins ? weighted / wins : null,
+  };
+}
+
+/** The four daily player games, each with a line per league the API lists, in the site's order. */
+export function playerGames(stats: GameStats[]): GameSummary[] {
+  return GAMES.flatMap(({ slug, name }) => {
+    const rows = stats.filter((s) => s.game === slug);
+    if (!rows.length) return [];
+    const misses = MISS_GAMES.has(slug);
+    const lines = rows.map((s) => ({
+      label: LEAGUE_NAMES[(s.league ?? 'nba') as League],
+      played: s.played,
+      wins: s.wins,
+      currentStreak: s.currentStreak,
+      bestStreak: s.bestStreak,
+      average: averageSolve(s.distribution, misses),
+    }));
+    return [{ slug, name, total: totalOf(name, lines), lines, averageOf: misses ? 'misses' as const : 'guesses' as const }];
+  });
+}
+
+/** Letter Jacket keeps its record in this browser, one per word length. */
+export function letterJacket(byLength: Record<WordLength, LengthStats>): GameSummary {
+  const lines = WORD_LENGTHS.map((length) => {
+    const s = byLength[length];
+    return {
+      label: `${length} letters`,
+      played: s.totalGames,
+      wins: s.wins,
+      currentStreak: s.currentStreak,
+      bestStreak: s.longestStreak,
+      average: averageSolve(s.distribution),
+    };
+  });
+  return { slug: 'letter-jacket', name: 'Letter Jacket', total: totalOf('Letter Jacket', lines), lines, averageOf: 'guesses' };
+}
+
+/** The whole record in a few numbers. */
+export function overall(
+  games: GameSummary[], numbers: NumbersStats | null, stats: GameStats[], byLength: Record<WordLength, LengthStats> | null,
+): Overall {
+  const totals = games.map((g) => g.total);
+  const played = totals.reduce((s, t) => s + t.played, 0);
+  const wins = totals.reduce((s, t) => s + t.wins, 0);
+  const firstTry = stats.reduce((s, row) => s + (row.distribution[0] ?? 0), 0)
+    + (byLength ? WORD_LENGTHS.reduce((s, l) => s + byLength[l].distribution[0], 0) : 0);
+  const quizzes = numbers?.played ?? 0;
+  const favorite = [...games.map((g) => ({ name: g.name, played: g.total.played })), { name: "Numbers Don't Lie", played: quizzes }]
+    .reduce<{ name: string; played: number } | null>((best, g) => (g.played > (best?.played ?? 0) ? g : best), null);
+  return {
+    played: played + quizzes,
+    wins,
+    winRate: winRate({ played, wins }),
+    currentStreak: Math.max(0, numbers?.currentStreak ?? 0, ...totals.map((t) => t.currentStreak)),
+    bestStreak: Math.max(0, numbers?.bestStreak ?? 0, ...totals.map((t) => t.bestStreak)),
+    gold: firstTry + (numbers?.perfect ?? 0),
+    favorite: favorite?.name ?? null,
+  };
+}
+
+/** The latest dailies and quizzes together, newest first. */
+export function recentResults(history: HistoryEntry[], numbers: NumbersStats | null, limit = 10): RecentResult[] {
+  const games: RecentResult[] = history.map((h) => ({
+    date: h.date,
+    game: h.name,
+    league: LEAGUE_NAMES[h.league ?? 'nba'],
+    number: h.number,
+    outcome: outcomeOf(h),
+    won: h.status === 'won',
+    link: `/${h.game}/puzzle/${h.puzzleId}`,
+  }));
+  const quizzes: RecentResult[] = (numbers?.recent ?? []).map((r) => ({
+    date: r.date, game: "Numbers Don't Lie", league: '', number: null, outcome: `${r.correct} of 5`, won: null, link: null,
+  }));
+  // A stable sort keeps the API's order within a day.
+  return [...games, ...quizzes].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
+}
+
+function outcomeOf(h: HistoryEntry): string {
+  if (MISS_GAMES.has(h.game)) {
+    if (h.status === 'lost') return 'Missed';
+    return h.guesses === 0 ? 'Full photo, no misses' : `Full photo, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
+  }
+  if (h.status === 'lost') return 'Missed';
+  return h.guesses === 1 ? 'Solved in 1 guess' : `Solved in ${h.guesses}`;
+}
+
+/** "2026-11-29" as "Nov 29", read as a calendar day so no time zone moves it. */
+export function shortDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}

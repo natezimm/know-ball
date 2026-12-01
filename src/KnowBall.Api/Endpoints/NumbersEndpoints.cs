@@ -9,6 +9,8 @@ public static class NumbersEndpoints
         var group = api.MapGroup("/numbers-dont-lie").RequireRateLimiting(RateLimits.GamePlay).PausedWhenOff("numbers-dont-lie");
         group.MapGet("/daily", (HttpContext http, NumbersPlayService service, CancellationToken ct) =>
             Handle(http, user => service.Daily(user, ct)));
+        group.MapGet("/stats", (HttpContext http, NumbersPlayService service, CancellationToken ct) =>
+            Handle(http, async user => (object)await service.Stats(user, ct)));
         group.MapGet("/quizzes/{id:guid}", (Guid id, HttpContext http, NumbersPlayService service, CancellationToken ct) =>
             Handle(http, user => service.Get(user, id, ct)));
         group.MapPost("/practice", (NumbersStart request, HttpContext http, NumbersPlayService service, CancellationToken ct) =>

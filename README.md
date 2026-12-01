@@ -35,8 +35,9 @@ stays with your browser.
 - **Numbers Don't Lie**: five multiple-choice questions on records, nicknames, famous numbers and history across the
   NBA, NFL, MLB and NHL, with an explanation and source for every answer.
 - The four player games have practice rounds, an archive of past dailies, stats and streaks, and a
-  spoiler-free share card. Letter Jacket keeps stats and streaks per word length. Numbers Don't Lie has a daily round,
-  filtered practice with a Playoff Moments topic and a share card; it has no archive or stats yet.
+  spoiler-free share card. Letter Jacket keeps stats and streaks per word length. Numbers Don't Lie has a daily round
+  with stats and a streak, filtered practice with a Playoff Moments topic and a share card; it has no archive yet.
+- A stats page shows each player's whole record: an overall line, recent results, and every game by league.
 - Installable as a phone app (PWA), and built for phones first.
 
 ## Engineering highlights
@@ -169,7 +170,7 @@ docs/                         architecture, ADRs, API and importer reference, ar
 ## Roadmap
 
 - **Numbers Don't Lie** has 96 questions so far. Next: a larger reviewed question bank on the approved-content
-  queue that is already built, and stats, streaks and an archive like the other games
+  queue that is already built, and an archive like the other games
   ([current scope](docs/numbers-dont-lie/README.md)).
 - **A daily Letter Jacket** on the shared engine, keeping today's open-ended rounds as practice.
 - **More games**, each designed in the mockups lab before it is built.

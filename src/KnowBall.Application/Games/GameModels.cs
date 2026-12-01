@@ -117,6 +117,12 @@ public sealed record GameStats(
     IReadOnlyList<int> Distribution,
     string League = LeagueCodes.Nba);
 
+/// <summary>
+/// One finished daily, for the player's recent results. <c>Guesses</c> counts misses in a game that limits
+/// misses (Team Photo), as <see cref="TodayEntry"/> does, and guesses in the others.
+/// </summary>
+public sealed record HistoryEntry(string Game, string Name, string League, int PuzzleId, int? Number, DateOnly Date, string Status, int Guesses, int MaxGuesses);
+
 /// <summary>A game's place on the home page today.</summary>
 public sealed record TodayEntry(string Game, string Name, bool Available, int? Number, string Status, int Guesses, int MaxGuesses, string League = LeagueCodes.Nba);
 

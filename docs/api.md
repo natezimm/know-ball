@@ -16,6 +16,7 @@ It identifies a browser, not an account. Errors the API reports itself have the 
 | `POST /api/{game}/practice` | A new practice round |
 | `GET /api/{game}/archive` | Past dailies, newest first, with this player's result on each |
 | `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only |
+| `GET /api/me/history` | This player's latest 30 finished dailies across every game and league, newest first, for the stats page |
 | `GET /api/me/today` | Where this player stands on each of today's puzzles, for the home page |
 | `GET /api/players/search?q=&league=&includeInactive=` | Autocomplete for the guess box (`league` defaults to `nba`) |
 
@@ -58,7 +59,7 @@ player's games, points, rebounds and assists that season. A guess at a starter i
 `{ "slot": 2 }`; a guess at one of the team's bench players is wrong but sends `"miss": false` and feedback
 `{ "bench": true }`; anyone else is a miss. `maxGuesses` (4) is a limit on misses, not guesses, and the game is
 won once every slot is named. The answer is `{ "slots": [{ "playerId", "name", "headshotUrl" }] }` in slot order.
-In `me/stats` its distribution counts solves by misses (0 to 3), and in `me/today` its `guesses` are misses.
+In `me/stats` its distribution counts solves by misses (0 to 3), and in `me/today` and `me/history` its `guesses` are misses.
 
 The NFL Team Photo is one of the two Super Bowl teams of a season since 1999 (`finals` is the Super Bowl result,
 `season` the season's own year, and the record adds `ties`). Its five `slots` are, in order, a wide receiver, the
@@ -103,6 +104,7 @@ nightly importer delete expired rows, and an expired round offers a fresh game w
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/numbers-dont-lie/daily` | The shared five-question round for today (Eastern date) |
+| `GET /api/numbers-dont-lie/stats` | This player's finished daily rounds: `played`, `perfect`, total `correct`, `currentStreak`, `bestStreak`, a `distribution` of scores 0 to 5 and the last 10 rounds in `recent`. Read-only: unlike `daily`, it never starts today's round |
 | `GET /api/numbers-dont-lie/quizzes/{id}` | A saved daily or practice round |
 | `POST /api/numbers-dont-lie/practice` | A practice round filtered by leagues, topics and season years |
 | `POST /api/numbers-dont-lie/practice/coverage` | How many questions a practice filter can draw from |

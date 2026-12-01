@@ -14,6 +14,9 @@ describe('App', () => {
     const games = el.querySelector<HTMLAnchorElement>('.bar nav a')!;
     expect(games.textContent).toBe('Games');
     expect(games.hidden).toBe(true);
+    // Your own record is a tap away from every page.
+    const stats = el.querySelector<HTMLAnchorElement>('.bar nav a[href="/stats"]')!;
+    expect([stats.textContent, stats.hidden]).toEqual(['Stats', false]);
     expect(el.querySelector('.footer a[href="https://www.nathanzimmerman.com/"]')?.textContent).toBe('Nathan Zimmerman');
     expect(el.querySelector('.footer a[href="https://github.com/natezimm/know-ball"]')).not.toBeNull();
     expect([...el.querySelectorAll('.footer nav a')].map((a) => a.textContent)).toEqual(['GitHub']);

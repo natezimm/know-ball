@@ -159,6 +159,12 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
         var archive = await Json(await client.GetAsync("/api/career-path/archive"));
         Assert.Equal((puzzleId, "won"), (archive[0].GetProperty("puzzleId").GetInt32(), archive[0].GetProperty("status").GetString()));
 
+        var history = await Json(await client.GetAsync("/api/me/history"));
+        Assert.Equal(1, history.GetArrayLength());
+        Assert.Equal(("career-path", "nba", puzzleId, "won", 1), (history[0].GetProperty("game").GetString(), history[0].GetProperty("league").GetString(),
+            history[0].GetProperty("puzzleId").GetInt32(), history[0].GetProperty("status").GetString(), history[0].GetProperty("guesses").GetInt32()));
+        Assert.Equal(0, (await Json(await NewPlayer().GetAsync("/api/me/history"))).GetArrayLength());
+
         // Someone else has not played it.
         var other = (await Json(await NewPlayer().GetAsync("/api/me/today"))).EnumerateArray().Single(t => t.GetProperty("game").GetString() == "career-path" && t.GetProperty("league").GetString() == "nba");
         Assert.Equal("new", other.GetProperty("status").GetString());
@@ -238,6 +244,10 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
         // The home page hears misses, not guesses: six or seven guesses, one of them a miss.
         var today = await Json(await client.GetAsync("/api/me/today"));
         Assert.Equal(1, today.EnumerateArray().Single(t => t.GetProperty("game").GetString() == "team-photo" && t.GetProperty("league").GetString() == "nba").GetProperty("guesses").GetInt32());
+        // Recent results count misses the same way.
+        var history = await Json(await client.GetAsync("/api/me/history"));
+        Assert.Equal(("team-photo", "won", 1, 4), (history[0].GetProperty("game").GetString(), history[0].GetProperty("status").GetString(),
+            history[0].GetProperty("guesses").GetInt32(), history[0].GetProperty("maxGuesses").GetInt32()));
     }
 
     [Fact]

@@ -73,6 +73,34 @@ export interface GameStats {
   distribution: number[];
 }
 
+/** One finished daily, for the recent results on the stats page. `guesses` counts misses in Team Photo. */
+export interface HistoryEntry {
+  game: GameSlug;
+  league: League;
+  name: string;
+  puzzleId: number;
+  number: number | null;
+  date: string;
+  status: 'won' | 'lost';
+  guesses: number;
+  maxGuesses: number;
+}
+
+/** The daily quiz's record for this browser. Practice rounds never count. */
+export interface NumbersStats {
+  played: number;
+  /** Rounds with all five right. */
+  perfect: number;
+  /** Right answers over every finished round. */
+  correct: number;
+  currentStreak: number;
+  bestStreak: number;
+  /** Finished rounds by score: index 0 is none right, index 5 all five. */
+  distribution: number[];
+  /** The latest finished rounds, newest first. */
+  recent: { date: string; correct: number }[];
+}
+
 export interface TodayEntry {
   game: GameSlug;
   league: League;
@@ -110,6 +138,15 @@ export class GameApi {
 
   stats(): Observable<GameStats[]> {
     return this.http.get<GameStats[]>('/api/me/stats');
+  }
+
+  history(): Observable<HistoryEntry[]> {
+    return this.http.get<HistoryEntry[]>('/api/me/history');
+  }
+
+  /** Read-only: unlike the quiz's daily address, this never starts today's round. */
+  numbersStats(): Observable<NumbersStats> {
+    return this.http.get<NumbersStats>('/api/numbers-dont-lie/stats');
   }
 
   today(): Observable<TodayEntry[]> {
