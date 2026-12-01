@@ -196,9 +196,9 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/about/about').then((m) => m.About),
   },
   // Old bookmarks for the retired photo game and admin page go home rather than to the 404 page.
-  { path: 'whos-that', redirectTo: '' },
-  { path: 'whos-that/puzzle/:puzzleId', redirectTo: '' },
-  { path: 'admin', redirectTo: '' },
+  { path: 'whos-that', redirectTo: '/' },
+  { path: 'whos-that/puzzle/:puzzleId', redirectTo: '/' },
+  { path: 'admin', redirectTo: '/' },
   // Anything else is a page that does not exist; the server sends it with a 404 status too.
   { path: '**', title: 'Page not found — Know Ball', data: { noindex: true } satisfies PageMetaData, loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound) },
 ];
