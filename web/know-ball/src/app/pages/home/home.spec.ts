@@ -113,6 +113,38 @@ describe('Home', () => {
     expect(el.querySelector('.today-go')?.getAttribute('href')).toBe('/stats');
   });
 
+  it('starts the new day whole when the countdown reaches midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-11-14T23:59:00-05:00'));
+      saveNumbersToday({ mode: 'daily', date: '2026-11-14', answeredCount: 5, correctCount: 3, complete: true, dailyStreak: 4 });
+      TestBed.configureTestingModule({ providers: [provideHttpClient(withXhr()), provideHttpClientTesting(), provideRouter([])] });
+      const fixture = TestBed.createComponent(Home);
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne('/api/me/today').flush([entry({ status: 'won', guesses: 2 })]);
+      http.expectOne('/api/me/stats').flush([]);
+      http.expectOne('/api/games/paused').flush([]);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('#today-title')?.textContent).toContain('Sat, Nov 14');
+      expect(el.querySelector('.today-done')).not.toBeNull();
+
+      vi.setSystemTime(new Date('2026-11-15T00:00:01-05:00'));
+      (fixture.componentInstance as unknown as { rollover(): void }).rollover();
+      http.expectOne('/api/me/today').flush([entry({ number: 13 })]);
+      http.expectOne('/api/me/stats').flush([]);
+      await fixture.whenStable();
+
+      // Yesterday's finished quiz no longer counts as done, so the strip offers today's puzzles under today's date.
+      expect(el.querySelector('#today-title')?.textContent).toContain('Sun, Nov 15');
+      expect(el.querySelector('.today p')?.textContent).toContain('0 of 2 played');
+      expect([...el.querySelectorAll('.card')].at(-1)!.querySelector('.badge')?.textContent?.trim()).toBe("Play today's quiz");
+      http.verify();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('waits for availability before offering daily games', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(withXhr()), provideHttpClientTesting(), provideRouter([])] });
     const fixture = TestBed.createComponent(Home);
