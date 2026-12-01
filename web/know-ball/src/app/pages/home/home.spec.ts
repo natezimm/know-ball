@@ -86,6 +86,31 @@ describe('Home', () => {
     const el = await render('down');
 
     expect(el.querySelectorAll('a.badge').length).toBe(6);
+    // The Today strip says so and offers to try again, rather than vanishing.
+    expect(el.querySelector('.today.failed')?.textContent).toContain('could not be loaded');
+  });
+
+  it("sums up today's puzzles above the grid and points at the next one", async () => {
+    const el = await render([
+      entry({ status: 'won', guesses: 2 }),
+      entry({ game: 'career-path', name: 'Career Path' }),
+      entry({ game: 'back-of-the-card', name: 'Back of the Card', status: 'playing', guesses: 1 }),
+    ]);
+    expect(el.querySelector('.today p')?.textContent).toContain('1 of 4 played');
+    const go = el.querySelector<HTMLAnchorElement>('.today-go')!;
+    expect(go.getAttribute('href')).toBe('/back-of-the-card');
+    expect(go.textContent).toContain('Carry on: Back of the Card');
+    // The only red button on the page is the one in the strip; the tiles stay quiet unless they show a state.
+    expect(el.querySelectorAll('.kb-btn.primary').length).toBe(1);
+    expect(el.querySelector('.grid a[href="/back-of-the-card"]')?.classList).toContain('playing');
+  });
+
+  it('counts down to the next puzzles once everything is played', async () => {
+    saveNumbersToday({ mode: 'daily', date: easternDate(), answeredCount: 5, correctCount: 3, complete: true });
+    const el = await render([entry({ status: 'lost', guesses: 8 })]);
+    expect(el.querySelector('.today p')?.textContent).toContain('2 of 2 played');
+    expect(el.querySelector('.today-done')?.textContent).toContain('New puzzles in');
+    expect(el.querySelector('.today-go')?.getAttribute('href')).toBe('/stats');
   });
 
   it('waits for availability before offering daily games', async () => {
@@ -132,7 +157,7 @@ describe('Home', () => {
 
     expect([...el.querySelectorAll('a.badge.edition')].map((a) => a.getAttribute('href')))
       .toEqual(['/scouting-report/nfl', '/scouting-report/mlb', '/career-path/nfl', '/career-path/mlb']);
-    expect(el.querySelector('a[href="/scouting-report/mlb"]')!.getAttribute('aria-label')).toBe('Scouting Report MLB: Play No. 3');
+    expect(el.querySelector('.grid a[href="/scouting-report/mlb"]')!.getAttribute('aria-label')).toBe('Scouting Report MLB: Play No. 3');
     // Career Path is all solved, one of them in two, so it is holo rather than gold.
     const foil = [...el.querySelectorAll('.card.kb-foil')];
     expect(foil.map((c) => c.querySelector('h2')!.textContent)).toEqual(['Career Path']);
@@ -155,7 +180,7 @@ describe('Home', () => {
       'NBA · Solved in 1 guess', 'NHL · Play No. 3', 'Play No. 12', 'Play No. 12', "Play today's quiz",
     ]);
     expect([...el.querySelectorAll('a.badge.edition')].map((a) => a.getAttribute('href'))).toEqual(['/scouting-report/nfl', '/scouting-report/nhl', '/career-path/nhl']);
-    expect(el.querySelector('a[href="/career-path/nhl"]')!.getAttribute('aria-label')).toBe('Career Path NHL: Play No. 3');
+    expect(el.querySelector('.grid a[href="/career-path/nhl"]')!.getAttribute('aria-label')).toBe('Career Path NHL: Play No. 3');
     // Each tile carries its league's ball; with an odd number of leagues the first runs the full width.
     expect(el.querySelectorAll('.badge.league .ball').length).toBe(5);
     expect([...el.querySelectorAll('.leagues')].map((l) => l.classList.contains('odd'))).toEqual([true, false]);
@@ -195,7 +220,7 @@ describe('Home', () => {
     const today = { date: '2026-11-14', answered: 0, correct: 0, complete: false, streak: 0 };
     expect(quizStatus(play, null)).toEqual({ label: play, open: true });
     expect(quizStatus(play, today)).toEqual({ label: play, open: true });
-    expect(quizStatus(play, { ...today, answered: 2, correct: 1 })).toEqual({ label: 'Carry on · 2 of 5', open: true });
+    expect(quizStatus(play, { ...today, answered: 2, correct: 1 })).toEqual({ label: 'Carry on · 2 of 5', open: true, playing: true });
     expect(quizStatus(play, { ...today, answered: 5, correct: 5, complete: true }).foil).toBe('gold');
     expect(quizStatus(play, { ...today, answered: 5, correct: 3, complete: true }).foil).toBe('holo');
     expect(quizStatus(play, { ...today, answered: 5, correct: 2, complete: true })).toEqual({ label: 'Scored 2 of 5', open: true, done: true, foil: undefined });
