@@ -19,7 +19,7 @@ export const RAIL_QUERY = '(min-width: 1100px)';
   template: `
     @if (wide()) {
       <aside class="rail" aria-labelledby="rail-title">
-        <h2 id="rail-title" class="kb-label">Today · {{ dateLabel }}</h2>
+        <h2 id="rail-title" class="kb-label">Today · {{ dateLabel() }}</h2>
         @if (plan(); as plan) {
           <p class="count"><strong>{{ plan.played }}</strong> of {{ plan.total }} played</p>
           <span class="meter" aria-hidden="true"><i [style.width.%]="plan.total ? plan.played / plan.total * 100 : 0"></i></span>
@@ -98,12 +98,14 @@ export class TodayRail {
   protected readonly failed = signal(false);
   protected readonly midnight = signal(nextEasternMidnight());
   protected readonly nextMidnight = nextEasternMidnight;
-  protected readonly dateLabel = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' })
-    .format(new Date(`${easternDate()}T12:00:00-05:00`));
+  /** Today's Eastern date, read again on every load so a game left open overnight shows the new day. */
+  private readonly day = signal(easternDate());
+  protected readonly dateLabel = computed(() => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' })
+    .format(new Date(`${this.day()}T12:00:00-05:00`)));
 
   protected readonly plan = computed(() => {
     const entries = this.entries();
-    return entries ? todayPlan(entries, numbersToday()) : null;
+    return entries ? todayPlan(entries, numbersToday(this.day())) : null;
   });
   /** Today's puzzles grouped under their game, in the site's order. */
   protected readonly rows = computed(() => {
@@ -132,7 +134,7 @@ export class TodayRail {
 
   protected load(): void {
     this.api.today().subscribe({
-      next: (entries) => { this.entries.set(entries); this.failed.set(false); },
+      next: (entries) => { this.day.set(easternDate()); this.entries.set(entries); this.failed.set(false); },
       error: () => this.failed.set(this.entries() === null),
     });
   }
