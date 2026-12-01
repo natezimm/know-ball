@@ -324,3 +324,13 @@ dialog.kb-dialog::backdrop { background: rgb(29 43 83 / .6); }
 @keyframes kb-pulse { from { opacity: .55; } to { opacity: 1; } }
 .kb-skeleton { display: block; border-radius: var(--radius-sm); background: var(--surface-2); animation: kb-pulse 1.2s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .kb-skeleton { animation: none; } }
+
+/* The welcome at the top of a page that is not a game: a red kicker, a slab headline ending in script, a lede. */
+.kb-hero { padding: var(--space-1) 0 var(--space-6); max-width: 720px; }
+.kb-kicker { margin: 0 0 var(--space-2); color: var(--accent); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .18em; }
+.kb-hero h1 { margin: 0; font: 400 clamp(30px, 6vw, 48px)/1.1 var(--display); }
+.kb-script {
+  display: inline-block; font: 400 1.3em/1 var(--script); color: var(--red); white-space: nowrap;
+  text-shadow: 1.5px 1.5px 0 var(--cream), 3px 3px 0 var(--navy); transform: rotate(-3deg);
+}
+.kb-lede { color: var(--muted); font-size: var(--fs-lg); margin: var(--space-3) 0 0; }

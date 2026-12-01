@@ -66,6 +66,7 @@ if (app.Configuration.GetValue("Database:ApplyMigrationsOnStartup", true))
     await DatabaseInitializer.InitializeAsync(app.Services);
 
 app.UseForwardedHeaders();
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseCors();
 app.UseRateLimiter();
@@ -108,11 +109,12 @@ app.Use((context, next) =>
 });
 app.MapHealthChecks("/health");
 
-// Angular handles its own routes, so any other page address gets the app shell. Addresses that
-// look like files are left alone ("nonfile"): a route that matched them would stop the static
-// file middleware from serving the real scripts, styles and fonts.
+// Angular handles its own routes, so any other page address gets the app shell, with a 404 status when
+// it is not one of the app's pages (SiteShell). Addresses that look like files are left alone
+// ("nonfile"): a route that matched them would stop the static file middleware from serving the real
+// scripts, styles and fonts.
 if (servesSite)
-    app.MapFallbackToFile("{*path:nonfile:regex(^(?!api/|photos/|health).*$)}", "index.html");
+    app.MapSiteShell("{*path:nonfile:regex(^(?!api/|photos/|health).*$)}");
 
 app.Run();
 
