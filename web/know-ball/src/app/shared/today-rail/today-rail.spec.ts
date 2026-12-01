@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TodayEntry } from '../../core/game-api';
+import { saveNumbersToday } from '../../core/numbers-today';
 import { useMemoryStorage } from '../../games/letter-jacket/memory-storage';
 import { TodayRail } from './today-rail';
 
@@ -44,6 +45,29 @@ describe('TodayRail', () => {
     expect(el.querySelector('.chip.missed')?.getAttribute('href')).toBe('/career-path');
     // The puzzle on screen is never the one suggested next.
     expect(el.querySelector('.go')?.getAttribute('href')).toBe('/numbers-dont-lie');
+  });
+
+  it('moves on to the new date and quiz when it reloads after midnight', async () => {
+    stubWidth(true);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-11-14T23:59:00-05:00'));
+      const { fixture, http, el } = await render('career-path');
+      saveNumbersToday({ mode: 'daily', date: '2026-11-14', answeredCount: 5, correctCount: 3, complete: true });
+      http.expectOne('/api/me/today').flush([entry({ status: 'won', guesses: 2 })]);
+      await fixture.whenStable();
+      expect(el.querySelector('#rail-title')?.textContent).toContain('Sat, Nov 14');
+      expect(el.querySelector('.count')?.textContent).toContain('2 of 2 played');
+
+      vi.setSystemTime(new Date('2026-11-15T00:00:01-05:00'));
+      (fixture.componentInstance as unknown as { load(): void }).load();
+      http.expectOne('/api/me/today').flush([entry({ number: 4 })]);
+      await fixture.whenStable();
+      expect(el.querySelector('#rail-title')?.textContent).toContain('Sun, Nov 15');
+      expect(el.querySelector('.count')?.textContent).toContain('0 of 2 played');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('draws and fetches nothing on a narrow screen', async () => {
