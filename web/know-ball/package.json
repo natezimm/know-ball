@@ -10,7 +10,8 @@
     "social-card": "node scripts/render-social-card.mjs",
     "test": "ng test --watch=false",
     "e2e": "npm run build && playwright test",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "visual": "npm run build && playwright test -c playwright.visual.config.ts"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",

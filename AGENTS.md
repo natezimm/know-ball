@@ -23,6 +23,8 @@ Run from the repository root unless a line says otherwise. `global.json` selects
 | Web unit tests, in `web/know-ball` | `npm test` |
 | Web production build, in `web/know-ball` | `npm run build` |
 | Browser tests, in `web/know-ball` | `npm run e2e` (builds first; needs the .NET SDK; `npx playwright install chromium` once) |
+| Visual comparisons, in `web/know-ball` | `npm run visual` (first run with `-- --update-snapshots=all` to make local baselines) |
+| Share card images, in `web/know-ball` | `npm run social-card` (rewrites `public/social-card.png` and `public/social/*.png`) |
 | Postgres for local runs | `docker compose up -d db` |
 | Load data offline | `dotnet run --project src/KnowBall.Importer -- --once --source seed --no-history --leagues nba` |
 | API on port 5080 | `dotnet run --project src/KnowBall.Api` |
@@ -85,7 +87,8 @@ The web app (`web/know-ball/src/app/`) is standalone and zoneless: `core/` holds
 and shared stores, `shared/` the game shell and player search, `games/` one folder per game, and `mockups/` the
 design lab for games not built yet. Every route gets the same `index.html`, so `core/page-meta.ts` sets each
 page's canonical link, description and `noindex` from route `data`; keep `public/sitemap.xml` and
-`public/robots.txt` in step with the indexed routes. Components keep templates and styles inline. Colours, fonts and the type, space, radius and motion scales (`--fs-*`, `--space-*`, `--radius-*`, `--dur-*`) are CSS
+`public/robots.txt` in step with the indexed routes, and a new top-level route in `Api/Endpoints/SiteShell.cs`
+(page list, and a game's link preview, card and JSON-LD entry in `index.html`). Components keep templates and styles inline. Colours, fonts and the type, space, radius and motion scales (`--fs-*`, `--space-*`, `--radius-*`, `--dur-*`) are CSS
 variables in `src/styles.css` (pick the nearest step rather than a new pixel value), with shared `kb-` classes there (`kb-btn`, `kb-dialog`); components use those
 rather than raw values or unstyled controls.
 
@@ -103,6 +106,8 @@ rather than raw values or unstyled controls.
 - The browser tests in `web/know-ball/e2e` start their own site (`e2e/serve.sh`) on port 5180 with a fresh SQLite
   database loaded offline, and win and lose each game. Requests that leave the site are blocked, so headshots
   and logos show their fallbacks there.
+- `visual.yml` compares screenshots of the puzzle-independent pages (`web/know-ball/visual`) at three widths in both
+  themes against baselines that each push to `main` saves in the Actions cache. It reports and never gates a deploy.
 - CI (`.github/workflows/ci.yml`) runs backend, web, e2e and Docker jobs on every pull request; a push to `main`
   then publishes the image and deploys it.
 - `.github/workflows/security.yml` runs CodeQL (C#, TypeScript, Python, the workflows), a Grype scan of the built image for fixable high or critical advisories, GitHub's dependency review

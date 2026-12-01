@@ -6,3 +6,7 @@
 *.log
 /test-results
 /playwright-report
+
+# Visual baselines are made per machine (playwright.visual.config.ts), never committed.
+visual/__screenshots__/
+visual-report/

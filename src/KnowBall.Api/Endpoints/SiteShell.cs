@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Text.RegularExpressions;
 using Microsoft.Net.Http.Headers;
 
 namespace KnowBall.Api.Endpoints;
@@ -7,7 +10,7 @@ namespace KnowBall.Api.Endpoints;
 /// every response, and the app shell for any page address, with a 404 status when the address starts
 /// with no page the app has, so search engines do not file a typo as a copy of the home page.
 /// </summary>
-public static class SiteShell
+public static partial class SiteShell
 {
     /// <summary>
     /// The first path segment of every page in web/know-ball/src/app/app.routes.ts, plus "" for home.
@@ -21,11 +24,53 @@ public static class SiteShell
         "whos-that", "admin",
     };
 
+    /// <summary>A game page's link preview: social sites read these tags without running the app, so the server sets them.</summary>
+    public sealed record SharePreview(string Title, string Description, string Image);
+
+    private const string Origin = "https://knowball.nathanzimmerman.com";
+
+    /// <summary>
+    /// Each game's title, description and card (web/know-ball/public/social, drawn by scripts/render-social-card.mjs).
+    /// Every address under a game, any league or archive puzzle, shares its game's card.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, SharePreview> Previews = new Dictionary<string, SharePreview>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["letter-jacket"] = new("Letter Jacket — Know Ball", "Six guesses to find a sports word of 4, 5 or 6 letters. Play as often as you like.", "letter-jacket"),
+        ["scouting-report"] = new("Scouting Report — Know Ball", "Guess the player in 8 tries with team, position, height, age and number clues. A new NBA, NFL, MLB and NHL puzzle every day.", "scouting-report"),
+        ["career-path"] = new("Career Path — Know Ball", "Every team they played for, in order. Who is it? A new NBA, NFL, MLB and NHL puzzle every day.", "career-path"),
+        ["back-of-the-card"] = new("Back of the Card — Know Ball", "Every season's stats from a player's card, name blacked out. Who is it? A new puzzle every day.", "back-of-the-card"),
+        ["team-photo"] = new("Team Photo — Know Ball", "A blank photo of a champion. Name the starters before your fourth miss. A new puzzle every day.", "team-photo"),
+        ["numbers-dont-lie"] = new("Numbers Don't Lie — Know Ball", "Five questions about sports records, nicknames, famous numbers and history. A new quiz every day.", "numbers-dont-lie"),
+    };
+
+    private static string FirstSegment(PathString path) => (path.Value ?? "").TrimStart('/').Split('/', 2)[0];
+
+    /// <summary>The shell with a game's own title, description, address and card in place of the site's.</summary>
+    public static string WithPreview(string shell, string segment, string path)
+    {
+        if (!Previews.TryGetValue(segment, out var preview)) return shell;
+        var title = WebUtility.HtmlEncode(preview.Title);
+        var description = WebUtility.HtmlEncode(preview.Description);
+        var image = $"{Origin}/social/{preview.Image}.png";
+        var html = TitleTag().Replace(shell, $"<title>{title}</title>", 1);
+        html = SetMeta(html, "name", "description", description);
+        html = SetMeta(html, "property", "og:title", title);
+        html = SetMeta(html, "property", "og:description", description);
+        html = SetMeta(html, "property", "og:url", WebUtility.HtmlEncode(Origin + path));
+        html = SetMeta(html, "property", "og:image", image);
+        html = SetMeta(html, "property", "og:image:alt", $"{title}. {description}");
+        return html;
+    }
+
+    private static string SetMeta(string html, string attribute, string name, string content) =>
+        Regex.Replace(html, $@"(<meta {attribute}=""{Regex.Escape(name)}"" content="")[^""]*("")", m => m.Groups[1].Value + content + m.Groups[2].Value);
+
+    [GeneratedRegex("<title>[^<]*</title>")]
+    private static partial Regex TitleTag();
+
     public static bool IsPage(PathString path)
     {
-        var value = path.Value ?? "";
-        var first = value.TrimStart('/').Split('/', 2)[0];
-        return PageSegments.Contains(first);
+        return PageSegments.Contains(FirstSegment(path));
     }
 
     /// <summary>
@@ -50,16 +95,34 @@ public static class SiteShell
         return next(context);
     });
 
-    /// <summary>Sends index.html for a page address: 200 for a page the app has, 404 for anything else.</summary>
-    public static IEndpointConventionBuilder MapSiteShell(this IEndpointRouteBuilder endpoints, string pattern) =>
-        endpoints.MapFallback(pattern, async context =>
+    /// <summary>
+    /// Sends index.html for a page address: 200 for a page the app has, 404 for anything else. A game's address gets
+    /// its own link preview; each version is made once per build of the shell.
+    /// </summary>
+    public static IEndpointConventionBuilder MapSiteShell(this IEndpointRouteBuilder endpoints, string pattern)
+    {
+        var shells = new ConcurrentDictionary<(string Segment, DateTimeOffset Built), string>();
+        return endpoints.MapFallback(pattern, async context =>
         {
             var env = context.RequestServices.GetRequiredService<IWebHostEnvironment>();
-            var shell = env.WebRootFileProvider.GetFileInfo("index.html");
-            context.Response.StatusCode = IsPage(context.Request.Path) ? StatusCodes.Status200OK : StatusCodes.Status404NotFound;
+            var file = env.WebRootFileProvider.GetFileInfo("index.html");
+            var segment = FirstSegment(context.Request.Path);
+            context.Response.StatusCode = PageSegments.Contains(segment) ? StatusCodes.Status200OK : StatusCodes.Status404NotFound;
             context.Response.ContentType = "text/html; charset=utf-8";
             // The shell names the current scripts, so a browser checks for a new one each visit.
             context.Response.Headers.CacheControl = "no-cache";
-            await context.Response.SendFileAsync(shell);
+            if (!Previews.ContainsKey(segment))
+            {
+                await context.Response.SendFileAsync(file);
+                return;
+            }
+            var key = (segment.ToLowerInvariant(), file.LastModified);
+            var html = shells.GetOrAdd(key, _ =>
+            {
+                using var reader = new StreamReader(file.CreateReadStream());
+                return WithPreview(reader.ReadToEnd(), key.Item1, "/" + key.Item1);
+            });
+            await context.Response.WriteAsync(html);
         });
+    }
 }

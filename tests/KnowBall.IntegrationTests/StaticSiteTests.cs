@@ -74,12 +74,67 @@ public sealed class StaticSiteTests(ApiFactory factory) : IDisposable
     }
 
     [Fact]
-    public void The_server_knows_every_page_the_app_routes_to()
+    public async Task A_game_address_carries_its_own_link_preview()
+    {
+        var client = Site();
+        File.WriteAllText(Path.Combine(_webRoot, "index.html"), """
+            <!doctype html><title>Know Ball</title>
+            <meta name="description" content="Site description">
+            <meta property="og:title" content="Know Ball">
+            <meta property="og:url" content="https://knowball.nathanzimmerman.com/">
+            <meta property="og:image" content="https://knowball.nathanzimmerman.com/social-card.png">
+            <app-root></app-root>
+            """);
+
+        var game = await client.GetStringAsync("/career-path/nfl");
+        Assert.Contains("<title>Career Path — Know Ball</title>", game);
+        Assert.Contains("""<meta property="og:image" content="https://knowball.nathanzimmerman.com/social/career-path.png">""", game);
+        Assert.Contains("""<meta property="og:url" content="https://knowball.nathanzimmerman.com/career-path">""", game);
+        Assert.DoesNotContain("Site description", game);
+
+        var home = await client.GetStringAsync("/stats");
+        Assert.Contains("social-card.png", home);
+        Assert.Contains("Site description", home);
+    }
+
+    [Fact]
+    public void Every_preview_has_its_card_and_every_game_a_preview()
+    {
+        var root = RepositoryRoot();
+        foreach (var image in KnowBall.Api.Endpoints.SiteShell.Previews.Values.Select(p => p.Image))
+            Assert.True(File.Exists(Path.Combine(root, "web", "know-ball", "public", "social", image + ".png")), image);
+        var games = File.ReadAllText(Path.Combine(root, "web", "know-ball", "src", "app", "core", "games.ts"));
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(games, @"slug: '([^']+)'"))
+            Assert.Contains(m.Groups[1].Value, KnowBall.Api.Endpoints.SiteShell.Previews.Keys);
+    }
+
+    [Fact]
+    public void The_structured_data_lists_every_game_in_order()
+    {
+        var root = RepositoryRoot();
+        var games = File.ReadAllText(Path.Combine(root, "web", "know-ball", "src", "app", "core", "games.ts"));
+        var index = File.ReadAllText(Path.Combine(root, "web", "know-ball", "src", "index.html"));
+        var json = System.Text.RegularExpressions.Regex.Match(index, @"<script type=""application/ld\+json"">(.*?)</script>").Groups[1].Value;
+        using var data = System.Text.Json.JsonDocument.Parse(json);
+        var list = data.RootElement.GetProperty("@graph").EnumerateArray().Single(n => n.GetProperty("@type").GetString() == "ItemList");
+        var listed = list.GetProperty("itemListElement").EnumerateArray().Select(i => i.GetProperty("url").GetString()!.Split('/').Last()).ToList();
+        var slugs = System.Text.RegularExpressions.Regex.Matches(games, @"slug: '([^']+)'").Select(m => m.Groups[1].Value).ToList();
+
+        Assert.Equal(slugs, listed);
+    }
+
+    private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "KnowBall.sln"))) dir = dir.Parent;
         Assert.NotNull(dir);
-        var routes = File.ReadAllText(Path.Combine(dir.FullName, "web", "know-ball", "src", "app", "app.routes.ts"));
+        return dir.FullName;
+    }
+
+    [Fact]
+    public void The_server_knows_every_page_the_app_routes_to()
+    {
+        var routes = File.ReadAllText(Path.Combine(RepositoryRoot(), "web", "know-ball", "src", "app", "app.routes.ts"));
         var segments = System.Text.RegularExpressions.Regex.Matches(routes, @"path: '([^'*]*)'")
             .Select(m => m.Groups[1].Value.Split('/')[0])
             .Distinct()
