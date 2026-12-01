@@ -32,6 +32,8 @@
   --ok-ink: var(--cream);
   --close: var(--mustard);
   --close-ink: var(--navy);
+  /* Ink on any mustard ground: navy by day, and kept dark at night when navy turns cream. */
+  --mustard-ink: var(--navy);
   --miss: var(--tan);
   --miss-ink: #54482b;
   --miss-line: #9a8c66;
@@ -125,6 +127,7 @@
   --miss-line: #77705b;
   --ok-ink: #0c1324;
   --close-ink: #0c1324;
+  --mustard-ink: #0c1324;
   --accent-ink: #fff8ea;
   --ball-baseball: #f4ecd8;
   --bar-bg: #0b1122;
@@ -149,6 +152,7 @@
     --miss-line: #77705b;
     --ok-ink: #0c1324;
     --close-ink: #0c1324;
+    --mustard-ink: #0c1324;
     --accent-ink: #fff8ea;
     --ball-baseball: #f4ecd8;
     --bar-bg: #0b1122;

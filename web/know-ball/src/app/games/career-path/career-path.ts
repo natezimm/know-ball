@@ -148,7 +148,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
       color: var(--muted); font-weight: 700; line-height: 1.15; min-width: 0; overflow-wrap: anywhere;
     }
     .hints small { font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; }
-    .hints .open { border-style: solid; background: var(--mustard); color: var(--navy); }
+    .hints .open { border-style: solid; background: var(--mustard); color: var(--mustard-ink); }
     /* A hint opened by the guess just made turns over like a card. */
     .hints .fresh { animation: hint-flip .5s ease-out both; }
     @keyframes hint-flip { from { transform: rotateY(90deg); } }

@@ -95,6 +95,9 @@ export class TodayRail {
   protected readonly leagueNames = LEAGUE_NAMES;
   protected readonly wide = signal(false);
   private readonly entries = signal<TodayEntry[] | null>(null);
+  /** Games paused by their feature flag, left out of the count and never suggested next. */
+  private readonly paused = signal<string[]>([]);
+  private pausedAsked = false;
   protected readonly failed = signal(false);
   protected readonly midnight = signal(nextEasternMidnight());
   protected readonly nextMidnight = nextEasternMidnight;
@@ -105,7 +108,7 @@ export class TodayRail {
 
   protected readonly plan = computed(() => {
     const entries = this.entries();
-    return entries ? todayPlan(entries, numbersToday(this.day())) : null;
+    return entries ? todayPlan(entries, numbersToday(this.day()), this.paused()) : null;
   });
   /** Today's puzzles grouped under their game, in the site's order. */
   protected readonly rows = computed(() => {
@@ -133,6 +136,11 @@ export class TodayRail {
   }
 
   protected load(): void {
+    if (!this.pausedAsked) {
+      this.pausedAsked = true;
+      // Without this list every game counts; the rail still works.
+      this.api.paused().subscribe({ next: (paused) => this.paused.set(paused), error: () => {} });
+    }
     this.api.today().subscribe({
       next: (entries) => { this.day.set(easternDate()); this.entries.set(entries); this.failed.set(false); },
       error: () => this.failed.set(this.entries() === null),

@@ -306,7 +306,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     }
     .btn.hint:hover:not(:disabled) { background: var(--surface-2); }
     .btn.hint:disabled { opacity: .5; cursor: default; }
-    .btn.hint.revealed { border-style: solid; background: var(--mustard); }
+    .btn.hint.revealed { border-style: solid; background: var(--mustard); color: var(--mustard-ink); }
     .hint.revealed:disabled { opacity: 1; }
 
     /* The result: the answer's first letter as a tile, then the word in the card face. */

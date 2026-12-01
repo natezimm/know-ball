@@ -70,6 +70,18 @@ describe('TodayRail', () => {
     }
   });
 
+  it('leaves a paused game out of the count and never suggests it', async () => {
+    stubWidth(true);
+    const { fixture, http, el } = await render('scouting-report');
+    http.expectOne('/api/games/paused').flush(['career-path']);
+    http.expectOne('/api/me/today').flush([entry({}), entry({ game: 'career-path' })]);
+    await fixture.whenStable();
+
+    expect(el.querySelector('.count')?.textContent).toContain('0 of 2 played');
+    expect([...el.querySelectorAll('.name')].map((n) => n.textContent)).toEqual(['Scouting Report', "Numbers Don't Lie"]);
+    expect(el.querySelector('.go')?.getAttribute('href')).toBe('/numbers-dont-lie');
+  });
+
   it('draws and fetches nothing on a narrow screen', async () => {
     stubWidth(false);
     const { http, el } = await render('career-path');

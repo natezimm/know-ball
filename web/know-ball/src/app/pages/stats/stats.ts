@@ -192,7 +192,7 @@ const TRIM: Record<string, string> = {
     .gold { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.3; }
     .chip {
       flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-      background: var(--mustard); color: var(--navy); border: 2px solid var(--navy); font-size: var(--fs-xs); line-height: 1;
+      background: var(--mustard); color: var(--mustard-ink); border: 2px solid var(--mustard-ink); font-size: var(--fs-xs); line-height: 1;
     }
     .error { margin: 0 0 12px; color: var(--bad); font-size: var(--fs-sm); }
     .empty { margin: 4px 0 14px; font-size: var(--fs-base); }
