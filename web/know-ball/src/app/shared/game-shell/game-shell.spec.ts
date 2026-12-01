@@ -178,6 +178,7 @@ describe('GameShell', () => {
     expect(bars.map((b) => b.textContent)).toEqual(['0', '1', '2', '0', '0', '0', '0', '0']);
     expect(bars[2].style.width).toBe('100%');
     expect(bars[1].style.width).toBe('50%');
+    expect(el.querySelector('#shell-stats-title')?.closest('dialog')?.querySelector('a.all-stats')?.getAttribute('href')).toBe('/stats');
   });
 
   it('switches between leagues and keeps stats, archive and the guess box to the one on screen', async () => {

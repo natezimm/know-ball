@@ -43,4 +43,34 @@ public class NumbersStreakTests(ApiFactory factory)
         Assert.False(started.GetProperty("complete").GetBoolean());
         Assert.Equal(2, started.GetProperty("dailyStreak").GetInt32());
     }
+
+    [Fact]
+    public async Task Stats_report_finished_dailies_without_starting_todays_round()
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,
+            TimeZoneInfo.FindSystemTimeZoneById("America/New_York")).DateTime);
+        var (client, owner) = Client();
+        using var _ = client;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TriviaDbContext>();
+            db.NumbersPlays.AddRange(
+                new NumbersPlay { Id = Guid.NewGuid(), Owner = owner, StartKey = "a", Date = today.AddDays(-1), Position = 5,
+                    SecretJson = """[{"correctOptionId":"x"},{"correctOptionId":"x"}]""",
+                    AnswersJson = """[{"QuestionId":"1","OptionId":"x","RequestId":"00000000-0000-0000-0000-000000000001"},{"QuestionId":"2","OptionId":"y","RequestId":"00000000-0000-0000-0000-000000000002"}]""" });
+            await db.SaveChangesAsync();
+        }
+
+        var stats = await client.GetFromJsonAsync<JsonElement>("/api/numbers-dont-lie/stats");
+
+        Assert.Equal((1, 0, 1, 1, 1), (stats.GetProperty("played").GetInt32(), stats.GetProperty("perfect").GetInt32(),
+            stats.GetProperty("correct").GetInt32(), stats.GetProperty("currentStreak").GetInt32(), stats.GetProperty("bestStreak").GetInt32()));
+        Assert.Equal([0, 1, 0, 0, 0, 0], stats.GetProperty("distribution").EnumerateArray().Select(d => d.GetInt32()));
+        Assert.Equal(today.AddDays(-1).ToString("yyyy-MM-dd"), stats.GetProperty("recent")[0].GetProperty("date").GetString());
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TriviaDbContext>();
+            Assert.Equal(1, db.NumbersPlays.Count(p => p.Owner == owner)); // no row made for today
+        }
+    }
 }

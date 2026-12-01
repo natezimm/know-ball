@@ -185,6 +185,7 @@ function atRest(): boolean {
           }
         </ol>
         <p class="fine">Daily puzzles only. Practice rounds are not counted.</p>
+        <a class="kb-btn all-stats" routerLink="/stats" (click)="statsDialog.close()">All your stats</a>
       } @else {
         <p role="status">{{ dialogError() || 'Loading…' }}</p>
       }
@@ -249,6 +250,7 @@ function atRest(): boolean {
 
     .help { display: grid; gap: 10px; }
     .fine { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+    .all-stats { margin-top: 14px; }
     /* The stat line from the back of a card: a navy heading row over the numbers, one ruled table. */
     .stats {
       display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 16px; overflow: hidden;

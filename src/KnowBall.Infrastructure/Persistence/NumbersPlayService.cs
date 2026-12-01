@@ -9,6 +9,12 @@ namespace KnowBall.Infrastructure.Persistence;
 public sealed record NumbersAnswer(string QuestionId, string OptionId, Guid RequestId);
 public sealed record NumbersMove(string QuestionId, string? OptionId, Guid RequestId, int ExpectedRevision);
 public sealed record NumbersStart(string[] Leagues, string[] Topics, int? FromYear, int? ThroughYear, Guid RequestId, bool AllowRepeats = false);
+/// <summary>One finished daily quiz: its Eastern date and how many of the five this player got right.</summary>
+public sealed record NumbersRound(DateOnly Date, int Correct);
+/// <summary>A player's daily quiz record. Practice rounds never count.</summary>
+public sealed record NumbersStats(int Played, int Perfect, int Correct, int CurrentStreak, int BestStreak,
+    /// <summary>Finished rounds by score: index 0 is none right, index 5 all five.</summary>
+    IReadOnlyList<int> Distribution, IReadOnlyList<NumbersRound> Recent);
 public sealed class NumbersFailure(int status, string message) : Exception(message) { public int Status => status; }
 
 public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
@@ -162,6 +168,46 @@ public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { throw new NumbersFailure(409, "Progress changed. Reload the saved round."); }
         return await Present(play, ct);
+    }
+
+    /// <summary>
+    /// Played, scores and streaks over this browser's finished daily quizzes. Reads only finished dailies, so
+    /// unlike <see cref="Daily"/> it never creates a row and is safe to call from a stats page.
+    /// </summary>
+    public async Task<NumbersStats> Stats(string owner, CancellationToken ct)
+    {
+        var today = Today;
+        var rounds = (await db.NumbersPlays.AsNoTracking()
+                .Where(p => p.Owner == owner && p.Date != null && p.Date <= today && p.Position == RoundLength)
+                .Select(p => new { Date = p.Date!.Value, p.SecretJson, p.AnswersJson })
+                .ToListAsync(ct))
+            .Select(p => new NumbersRound(p.Date, Score(p.SecretJson, p.AnswersJson)))
+            .OrderByDescending(r => r.Date)
+            .ToList();
+
+        var distribution = new int[RoundLength + 1];
+        foreach (var round in rounds) distribution[Math.Clamp(round.Correct, 0, RoundLength)]++;
+
+        // Runs of consecutive days; the newest counts as current while it reaches today or yesterday.
+        int best = 0, run = 0, current = 0;
+        DateOnly? previous = null;
+        foreach (var date in rounds.Select(r => r.Date).Distinct().OrderBy(d => d))
+        {
+            run = previous is { } p && date.DayNumber == p.DayNumber + 1 ? run + 1 : 1;
+            best = Math.Max(best, run);
+            previous = date;
+        }
+        if (previous is { } last && last.DayNumber >= today.DayNumber - 1) current = run;
+
+        return new NumbersStats(rounds.Count, rounds.Count(r => r.Correct == RoundLength), rounds.Sum(r => r.Correct),
+            current, best, distribution, rounds.Take(10).ToList());
+    }
+
+    private static int Score(string secretJson, string answersJson)
+    {
+        var questions = JsonSerializer.Deserialize<JsonElement[]>(secretJson)!;
+        var answers = JsonSerializer.Deserialize<List<NumbersAnswer>>(answersJson)!;
+        return answers.Where((a, i) => i < questions.Length && a.OptionId == Text(questions[i], "correctOptionId")).Count();
     }
 
     private async Task<NumbersPlay> Find(string owner, Guid id, CancellationToken ct)

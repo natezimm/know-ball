@@ -13,6 +13,8 @@ namespace KnowBall.Application.Games;
 public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleScheduler scheduler, PuzzleCalendar calendar, TimeProvider clock)
 {
     public const int ArchiveLimit = 120;
+    /// <summary>How many finished dailies the recent results list goes back.</summary>
+    public const int HistoryLimit = 30;
 
     /// <param name="league">The edition, such as "nfl"; null for the game's default.</param>
     public async Task<GameOutcome<GameState>> GetDailyAsync(string slug, string userKey, CancellationToken ct, string? league = null)
@@ -170,6 +172,30 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             stats.Add(new GameStats(game.Slug, game.Name, game.MaxGuesses, mine.Count, mine.Count(r => r.Solved), current, best, distribution, league));
         }
         return stats;
+    }
+
+    /// <summary>This player's latest finished dailies across every game and league, newest first.</summary>
+    public async Task<IReadOnlyList<HistoryEntry>> GetHistoryAsync(string userKey, CancellationToken ct, int limit = HistoryLimit)
+    {
+        // Finished results are few per player, so sort in memory: SQLite cannot order by a DateTimeOffset.
+        var finished = (await db.UserResults.AsNoTracking()
+                .Where(r => r.UserKey == userKey && r.CompletedAt != null && r.Puzzle!.Status == PuzzleStatus.Scheduled && r.Puzzle.Date != null)
+                .Select(r => new { r.PuzzleId, r.Puzzle!.GameType, League = r.Puzzle.League!.Code, r.Puzzle.Number, Date = r.Puzzle.Date!.Value, Result = r })
+                .ToListAsync(ct))
+            .OrderByDescending(r => r.Date).ThenByDescending(r => r.Result.CompletedAt)
+            .ToList();
+
+        var entries = new List<HistoryEntry>();
+        foreach (var r in finished)
+        {
+            // A game since retired, or a league switched off, drops out of the list.
+            if (games.All.FirstOrDefault(g => g.Type == r.GameType) is not { } game || !games.LeaguesOf(game).Contains(r.League)) continue;
+            var guesses = ReadGuesses(r.Result);
+            var used = game.LimitsMisses ? guesses.Count(g => g.IsMiss) : guesses.Count;
+            entries.Add(new HistoryEntry(game.Slug, game.Name, r.League, r.PuzzleId, r.Number, r.Date, StatusOf(r.Result), used, game.MaxGuesses));
+            if (entries.Count == limit) break;
+        }
+        return entries;
     }
 
     /// <summary>Where this player stands on each of today's puzzles, for the home page.</summary>

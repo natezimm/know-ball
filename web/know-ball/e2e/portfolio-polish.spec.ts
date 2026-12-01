@@ -2,9 +2,9 @@ import { expect, test } from './support';
 
 test('portfolio navigation, metadata and social preview describe the game site', async ({ page, request }) => {
   await page.goto('/');
-  // The way back to the games shows inside a game, not on the home page where they already are.
+  // The way back to the games shows inside a game, not on the home page where they already are; Stats shows everywhere.
   const main = page.getByRole('navigation', { name: 'Main', exact: true });
-  await expect(main.getByRole('link')).toHaveCount(0);
+  await expect(main.getByRole('link')).toHaveText(['Stats']);
   await page.goto('/letter-jacket');
   await main.getByRole('link', { name: 'Games' }).click();
   await expect(page).toHaveURL(/\/$/);
