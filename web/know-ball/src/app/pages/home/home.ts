@@ -163,8 +163,8 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
             @case ('nfl') {
               <g transform="rotate(-38 12 12)">
                 <ellipse cx="12" cy="12" rx="10.2" ry="6.2" fill="var(--ball-football)" />
-                <path d="M4.6 9.6v4.8M19.4 9.6v4.8" stroke="var(--cream)" stroke-width="1.3" />
-                <path d="M8.6 12h6.8M10 10.6v2.8M12 10.6v2.8M14 10.6v2.8" stroke="var(--cream)" stroke-width="1.2" />
+                <path d="M4.6 9.6v4.8M19.4 9.6v4.8" stroke="var(--bar-ink)" stroke-width="1.3" />
+                <path d="M8.6 12h6.8M10 10.6v2.8M12 10.6v2.8M14 10.6v2.8" stroke="var(--bar-ink)" stroke-width="1.2" />
               </g>
             }
             @case ('mlb') {
@@ -204,18 +204,18 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     .today {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6);
       margin: 0 0 var(--space-7); padding: var(--space-4) var(--space-5); min-height: 92px;
-      background: var(--navy); color: var(--cream); border-radius: var(--radius-lg);
+      background: var(--bar-bg); color: var(--bar-ink); border-radius: var(--radius-lg);
       box-shadow: inset 0 0 0 2px var(--navy), inset 0 0 0 4px var(--cream), var(--card-lift); --focus: var(--mustard);
     }
     .today-count { display: grid; gap: var(--space-1); flex: 1 1 240px; }
     .today h2 { margin: 0; color: var(--mustard); font: 700 var(--fs-xs)/1.2 var(--font); letter-spacing: .1em; }
-    .today p { flex: none; margin: 0; color: var(--cream); font-size: var(--fs-lg); line-height: 1.3; }
+    .today p { flex: none; margin: 0; color: var(--bar-ink); font-size: var(--fs-lg); line-height: 1.3; }
     .today strong { font: 400 var(--fs-2xl)/1 var(--display); }
     .today-streak { color: rgb(246 236 210 / .8); font-size: var(--fs-md); }
     .meter { display: block; height: 8px; max-width: 360px; border-radius: var(--radius-pill); background: rgb(246 236 210 / .2); overflow: hidden; }
     .meter i { display: block; height: 100%; background: var(--mustard); border-radius: inherit; transition: width var(--dur-slow) var(--ease-out); }
-    .today .kb-btn { padding: 10px 18px; font-size: var(--fs-sm); border-color: var(--cream); }
-    .today .kb-btn:not(.primary) { background: transparent; color: var(--cream); }
+    .today .kb-btn { padding: 10px 18px; font-size: var(--fs-sm); border-color: var(--bar-ink); }
+    .today .kb-btn:not(.primary) { background: transparent; color: var(--bar-ink); }
     .today .kb-btn:not(.primary):hover { background: rgb(246 236 210 / .12); }
     .today-done { font-size: var(--fs-md) !important; }
     .today.failed p { font-size: var(--fs-md); }

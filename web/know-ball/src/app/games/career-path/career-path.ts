@@ -160,7 +160,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
     .misses app-avatar { --size: 26px; }
     .misses s { flex: 1; min-width: 0; font-weight: 700; text-decoration-color: var(--bad); text-decoration-thickness: 2px; overflow-wrap: anywhere; }
     .misses small { flex: none; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--miss); color: var(--miss-ink); font-size: var(--fs-xs); font-weight: 700; }
-    .misses small.shared { background: var(--close); color: var(--close-ink); }
+    .misses small.shared { background: var(--close) var(--clue-stripes); color: var(--close-ink); }
     /* On a phone the name gets the whole line and its tag sits under it. */
     @media (max-width: 400px) {
       .misses li { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; row-gap: 2px; }

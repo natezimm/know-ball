@@ -82,11 +82,11 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
         <p>Guess the current {{ leagueName() }} player in eight tries. Start with anyone.</p>
         <p>Every guess adds a row of seven clues, colored by how that player compares with the answer:</p>
         <ul class="key">
-          <li><i class="ok"></i><span><b>Teal</b> is the same as the answer.</span></li>
+          <li><i class="ok"></i><span><b>Teal with a tick</b> is the same as the answer.</span></li>
           <li>
             <i class="close"></i>
             <span>
-              <b>Mustard</b> is close: a team the answer used to play for, a shared position{{ positionNote() }}, or within 2 inches,
+              <b>Striped mustard</b> is close: a team the answer used to play for, a shared position{{ positionNote() }}, or within 2 inches,
               2 years or 2 jersey numbers.
             </span>
           </li>
@@ -175,7 +175,9 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
       font-size: var(--fs-sm); font-weight: 700; line-height: 1.1; text-align: center;
     }
     .cell.ok { background: var(--ok); color: var(--ok-ink); border-color: var(--navy); }
-    .cell.close { background: var(--close); color: var(--close-ink); border-color: var(--navy); }
+    .cell.close { background: var(--close) var(--clue-stripes); color: var(--close-ink); border-color: var(--navy); }
+    /* A right clue carries a tick as well as its green, so no clue depends on colour alone. */
+    .cell.ok::after { content: "✓"; position: absolute; top: 1px; right: 3px; font-size: var(--fs-2xs); line-height: 1; opacity: .9; }
     /* The winning row: every cell turns over, then the whole row jumps together, ringed in gold. */
     .row.right .cell { border-width: 3px; box-shadow: 0 0 0 2px var(--mustard); }
     .row.right.fresh { animation: win-jump .5s cubic-bezier(.2, 1.5, .4, 1) both; animation-delay: calc(var(--cells) * 120ms + .45s); }
@@ -209,7 +211,7 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
     .key li { display: flex; gap: 10px; align-items: baseline; }
     .key i { flex: none; width: 16px; height: 16px; border: 2px solid var(--navy); border-radius: var(--radius-sm); translate: 0 2px; }
     .key .ok { background: var(--ok); }
-    .key .close { background: var(--close); }
+    .key .close { background: var(--close) var(--clue-stripes); }
     .key .miss { background: var(--miss); }
 
     @media (max-width: 400px) {

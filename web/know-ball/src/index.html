@@ -21,6 +21,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Know Ball">
+  <!-- The theme picked in the footer, applied before first paint so a night-theme page never flashes cream (core/theme.ts). -->
+  <script>try{var t=localStorage.getItem('knowball.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
   <app-root></app-root>

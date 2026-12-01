@@ -92,7 +92,71 @@
   --script: "Yellowtail", "Brush Script MT", cursive;
   /* The hard shadow under a card lying on the table. */
   --card-lift: 3px 5px 0 rgb(29 43 83 / .16);
+  /* Fixed colours for things printed the same in both themes, such as the team photo. Never swapped at night. */
+  --print-navy: #1d2b53;
+  --print-cream: #f6ecd2;
+  /* The header bar and the home page's Today strip stay dark in both themes. */
+  --bar-bg: var(--navy);
+  --bar-ink: var(--cream);
+  --halftone: rgb(29 43 83 / .07);
+  /* Close clues carry stripes as well as mustard, so they never depend on telling colours apart. */
+  --clue-stripes: repeating-linear-gradient(135deg, rgb(12 19 36 / .2) 0 3px, transparent 3px 8px);
   color-scheme: light;
+}
+
+/*
+ * The night theme: the same set printed in reverse, navy stock with cream ink and brighter trim. It follows the
+ * system setting unless the footer switch picks one (data-theme on <html>, set before first paint in index.html).
+ * Swapping the primitives turns every navy line cream and every cream ground navy, so components need no changes;
+ * "inverse" pieces (a selected pill, a card back) come out light, as selected things should.
+ */
+:root[data-theme="dark"] {
+  --navy: #f1e6c8;
+  --red: #e2604f;
+  --cream: #121a30;
+  --stock: #1c2746;
+  --mustard: #e9b23c;
+  --teal: #3ba69f;
+  --tan: #3c3a33;
+  --gold: #d6a52b;
+  --surface-2: #283559;
+  --muted: #b9bccd;
+  --miss-ink: #ebdfbd;
+  --miss-line: #77705b;
+  --ok-ink: #0c1324;
+  --close-ink: #0c1324;
+  --accent-ink: #fff8ea;
+  --ball-baseball: #f4ecd8;
+  --bar-bg: #0b1122;
+  --bar-ink: #f1e6c8;
+  --halftone: rgb(241 230 200 / .045);
+  --card-lift: 3px 5px 0 rgb(0 0 0 / .4);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --navy: #f1e6c8;
+    --red: #e2604f;
+    --cream: #121a30;
+    --stock: #1c2746;
+    --mustard: #e9b23c;
+    --teal: #3ba69f;
+    --tan: #3c3a33;
+    --gold: #d6a52b;
+    --surface-2: #283559;
+    --muted: #b9bccd;
+    --miss-ink: #ebdfbd;
+    --miss-line: #77705b;
+    --ok-ink: #0c1324;
+    --close-ink: #0c1324;
+    --accent-ink: #fff8ea;
+    --ball-baseball: #f4ecd8;
+    --bar-bg: #0b1122;
+    --bar-ink: #f1e6c8;
+    --halftone: rgb(241 230 200 / .045);
+    --card-lift: 3px 5px 0 rgb(0 0 0 / .4);
+    color-scheme: dark;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -101,7 +165,7 @@ html, body { margin: 0; min-height: 100%; }
 
 body {
   /* A faint halftone dot, like printed card stock. */
-  background: var(--bg) radial-gradient(rgb(29 43 83 / .07) 1px, transparent 1.4px) 0 0 / 5px 5px;
+  background: var(--bg) radial-gradient(var(--halftone) 1px, transparent 1.4px) 0 0 / 5px 5px;
   color: var(--text);
   font-family: var(--font);
   font-size: var(--fs-base);
@@ -313,7 +377,7 @@ dialog.kb-dialog::backdrop { background: rgb(29 43 83 / .6); }
 .kb-toast {
   position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 20; margin: 0;
   max-width: calc(100vw - 32px); padding: 9px 16px; border: 2px solid var(--cream); border-radius: var(--radius-sm);
-  background: var(--navy); color: var(--cream); font-size: var(--fs-sm); font-weight: 700; text-align: center;
+  background: var(--bar-bg); color: var(--bar-ink); font-size: var(--fs-sm); font-weight: 700; text-align: center;
   box-shadow: 0 0 0 2px var(--navy), 0 8px 20px rgb(29 43 83 / .35);
 }
 /* In a game, the notice hangs just under the guess box, so it never hides the title or the league switch.
