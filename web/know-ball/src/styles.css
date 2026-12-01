@@ -334,3 +334,9 @@ dialog.kb-dialog::backdrop { background: rgb(29 43 83 / .6); }
   text-shadow: 1.5px 1.5px 0 var(--cream), 3px 3px 0 var(--navy); transform: rotate(-3deg);
 }
 .kb-lede { color: var(--muted); font-size: var(--fs-lg); margin: var(--space-3) 0 0; }
+
+/* A game that is not in the shared shell sits beside today's rail on a wide screen, as the shell's games do. */
+@media (min-width: 1100px) {
+  .kb-with-rail { display: grid; grid-template-columns: auto 280px; justify-content: center; align-items: start; gap: var(--space-8); }
+  .kb-with-rail > :first-child { margin: 0; }
+}

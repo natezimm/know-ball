@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -19,9 +19,11 @@ interface Coverage { eligibleFacts: number; freshFacts: number; canStartFresh: b
 interface Answer { question: Question; optionId: string; correct: boolean; }
 interface State { filters?: Filters | null; id: string; mode: string; date: string | null; position: number; revision: number; answeredCount: number; correctCount: number; dailyStreak?: number | null; complete: boolean; current: Question | null; review: Answer[]; }
 
+import { TodayRail } from '../../shared/today-rail/today-rail';
 @Component({
-  selector: 'app-numbers-dont-lie', imports: [Countdown, DatePipe, FormsModule, NextGame, Tilt],
+  selector: 'app-numbers-dont-lie', imports: [Countdown, DatePipe, FormsModule, NextGame, Tilt, TodayRail],
   template: `
+    <div class="kb-with-rail">
     <div class="nd">
     <header class="kb-game-top">
       <h1 class="kb-wordmark" aria-label="Numbers Don't Lie">Numbers Don't Lie</h1>
@@ -154,6 +156,8 @@ interface State { filters?: Filters | null; id: string; mode: string; date: stri
       </section>
     }
     </div>
+    <app-today-rail current="numbers-dont-lie" [refresh]="railRefresh()" />
+    </div>
 
     <dialog #helpDialog class="kb-dialog" aria-labelledby="nd-help-title" (click)="closeOnBackdrop($event)">
       <div class="kb-dialog-head">
@@ -264,6 +268,8 @@ export class NumbersDontLie {
   readonly topicName = topicName;
   selected = [...this.leagues]; chosen = [...this.topics]; fromYear: number | null = null; throughYear: number | null = null;
   state = signal<State | null>(null); setup = signal(false); busy = signal(false); error = signal(''); shareStatus = signal(''); choice = '';
+  /** Each answer moves the side rail's count on. */
+  protected readonly railRefresh = computed(() => this.state()?.answeredCount);
   readonly coverage = signal<Coverage | null>(null); readonly coverageBusy = signal(false); readonly coverageError = signal('');
   allowRepeats = false;
   private coverageVersion = 0;

@@ -10,6 +10,7 @@ import { Countdown } from '../countdown/countdown';
 import { NextGame } from '../next-game/next-game';
 import { PlayerSearch } from '../player-search/player-search';
 import { Tilt } from '../tilt/tilt';
+import { TodayRail } from '../today-rail/today-rail';
 
 const NOTICE_MS = 3500;
 
@@ -32,8 +33,9 @@ function atRest(): boolean {
  */
 @Component({
   selector: 'app-game-shell',
-  imports: [Avatar, Countdown, DatePipe, NextGame, PlayerSearch, RouterLink, Tilt],
+  imports: [Avatar, Countdown, DatePipe, NextGame, PlayerSearch, RouterLink, Tilt, TodayRail],
   template: `
+    <div class="layout">
     <section class="game" [style.--trim]="trim()" [attr.aria-label]="name()">
       <header class="top kb-game-top">
         <h1 class="kb-wordmark" [attr.aria-label]="name()">{{ wordmark() || name() }}</h1>
@@ -157,6 +159,9 @@ function atRest(): boolean {
         <p class="kb-toast" role="status">{{ store.notice() }}</p>
       }
     </section>
+      <!-- On a wide screen, today's other puzzles sit beside the board. -->
+      <app-today-rail [current]="railKey()" [refresh]="store.over()" />
+    </div>
 
     <dialog #helpDialog class="kb-dialog" aria-labelledby="shell-help-title" (click)="closeOnBackdrop($event)">
       <div class="kb-dialog-head">
@@ -232,6 +237,11 @@ function atRest(): boolean {
   styles: `
     :host { display: block; }
     .game { max-width: 520px; min-height: calc(100dvh - 120px); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    /* Board and rail side by side, centred together, once there is room for both. */
+    @media (min-width: 1100px) {
+      .layout { display: grid; grid-template-columns: minmax(0, 520px) 280px; justify-content: center; align-items: start; gap: var(--space-8); }
+      .layout .game { margin: 0; }
+    }
 
     .guess { position: relative; }
     .modes { display: flex; }
@@ -334,6 +344,8 @@ export class GameShell {
   protected readonly shareLabel = signal('Share');
   protected readonly leagueNames = LEAGUE_NAMES;
   protected readonly dailyLink = dailyLink;
+  /** The puzzle on screen, named as the side rail names today's puzzles. */
+  protected readonly railKey = computed(() => this.store.league() === 'nba' ? this.store.game() : `${this.store.game()}/${this.store.league()}`);
 
   /** One dot per allowed guess: a miss, the winning guess, or still to come. A game that limits misses shows one per miss allowed. */
   protected readonly dots = computed(() => {
