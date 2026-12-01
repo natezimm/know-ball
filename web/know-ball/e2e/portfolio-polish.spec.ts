@@ -21,6 +21,11 @@ test('portfolio navigation, metadata and social preview describe the game site',
   const bytes = await image.body();
   expect(bytes.readUInt32BE(16)).toBe(1200);
   expect(bytes.readUInt32BE(20)).toBe(630);
+
+  // A game's address previews with its own card, written by the server for sites that do not run the app.
+  const shell = await (await request.get('/back-of-the-card/nfl')).text();
+  expect(shell).toContain('content="https://knowball.nathanzimmerman.com/social/back-of-the-card.png"');
+  expect((await request.get('/social/back-of-the-card.png')).ok()).toBe(true);
 });
 
 test('an address that is no page shows the 404 page with a 404 status', async ({ page }) => {

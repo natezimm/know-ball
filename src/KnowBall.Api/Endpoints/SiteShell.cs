@@ -53,7 +53,7 @@ public static partial class SiteShell
         var description = WebUtility.HtmlEncode(preview.Description);
         var image = $"{Origin}/social/{preview.Image}.png";
         var html = TitleTag().Replace(shell, $"<title>{title}</title>", 1);
-        html = SetMeta(html, "name", "description", description);
+        // The page description stays the site's: the app reads it as the home page's and sets each page's own.
         html = SetMeta(html, "property", "og:title", title);
         html = SetMeta(html, "property", "og:description", description);
         html = SetMeta(html, "property", "og:url", WebUtility.HtmlEncode(Origin + path));

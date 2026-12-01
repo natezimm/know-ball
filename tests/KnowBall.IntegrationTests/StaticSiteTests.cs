@@ -90,7 +90,7 @@ public sealed class StaticSiteTests(ApiFactory factory) : IDisposable
         Assert.Contains("<title>Career Path — Know Ball</title>", game);
         Assert.Contains("""<meta property="og:image" content="https://knowball.nathanzimmerman.com/social/career-path.png">""", game);
         Assert.Contains("""<meta property="og:url" content="https://knowball.nathanzimmerman.com/career-path">""", game);
-        Assert.DoesNotContain("Site description", game);
+        Assert.Contains("Site description", game);
 
         var home = await client.GetStringAsync("/stats");
         Assert.Contains("social-card.png", home);
