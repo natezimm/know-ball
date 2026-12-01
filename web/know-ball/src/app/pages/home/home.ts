@@ -54,7 +54,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     @if (plan(); as plan) {
       <section class="today" aria-labelledby="today-title">
         <div class="today-count">
-          <h2 id="today-title" class="kb-label">Today · {{ dateLabel }}</h2>
+          <h2 id="today-title" class="kb-label">Today · {{ dateLabel() }}</h2>
           <p><strong>{{ plan.played }}</strong> of {{ plan.total }} played@if (bestStreak()) {<span class="today-streak"> · {{ bestStreak() }}-day streak</span>}</p>
           <span class="meter" role="progressbar" aria-label="Today's puzzles played" [attr.aria-valuenow]="plan.played" aria-valuemin="0" [attr.aria-valuemax]="plan.total">
             <i [style.width.%]="plan.total ? plan.played / plan.total * 100 : 0"></i>
@@ -63,7 +63,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
         @if (plan.next; as next) {
           <a class="kb-btn primary today-go" [routerLink]="next.link">{{ next.status.playing ? 'Carry on' : 'Play next' }}: {{ next.title }} <span aria-hidden="true">→</span></a>
         } @else {
-          <p class="today-done">All done. New puzzles in <app-countdown [until]="midnight()" (done)="midnight.set(nextEasternMidnight()); loadToday()" /></p>
+          <p class="today-done">All done. New puzzles in <app-countdown [until]="midnight()" (done)="rollover()" /></p>
           <a class="kb-btn today-go" routerLink="/stats">Your stats</a>
         }
       </section>
@@ -341,8 +341,10 @@ export class Home {
   private readonly today = signal<TodayEntry[] | null | undefined>(undefined);
   private readonly stats = signal<GameStats[]>([]);
   private readonly paused = signal<string[]>([]);
-  private readonly quiz = numbersToday();
-  private readonly quizStreak = numbersStreak();
+  /** Today's Eastern date, moved on by rollover() so a page left open overnight starts the new day whole. */
+  private readonly day = signal(easternDate());
+  private readonly quizState = computed(() => numbersToday(this.day()));
+  private readonly quizStreak = computed(() => numbersStreak(this.day()));
 
   protected readonly cards = computed(() => {
     const today = this.today();
@@ -354,7 +356,7 @@ export class Home {
     return this.games.map((card) => {
       const none = { leagues: [] as Edition[], anyEditionOpen: false };
       if (paused.includes(card.link.slice(1))) return { ...card, status: { label: 'Taking a break', open: false } as PuzzleStatus, ...none, streak: 0 };
-      if (card.quiz) return { ...card, status: quizStatus(card.play!, this.quiz), ...none, streak: this.quizStreak };
+      if (card.quiz) return { ...card, status: quizStatus(card.play!, this.quizState()), ...none, streak: this.quizStreak() };
       const status = cardStatus(card, find(today, card.daily, 'nba'), loaded);
       // Another league's edition shows only once the API lists it for today.
       const editions: Edition[] = OTHER_LEAGUES.flatMap((league) => {
@@ -380,14 +382,13 @@ export class Home {
   private readonly allGames = COUNT_WORDS[this.games.length] ?? String(this.games.length);
   protected readonly plan = computed(() => {
     const today = this.today();
-    return today ? todayPlan(today, this.quiz, this.paused()) : null;
+    return today ? todayPlan(today, this.quizState(), this.paused()) : null;
   });
   /** The longest run going in any daily, league or the quiz. */
-  protected readonly bestStreak = computed(() => Math.max(this.quizStreak, ...this.stats().map((s) => s.currentStreak ?? 0)));
-  protected readonly dateLabel = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' })
-    .format(new Date(`${easternDate()}T12:00:00-05:00`));
+  protected readonly bestStreak = computed(() => Math.max(this.quizStreak(), ...this.stats().map((s) => s.currentStreak ?? 0)));
+  protected readonly dateLabel = computed(() => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' })
+    .format(new Date(`${this.day()}T12:00:00-05:00`)));
   protected readonly midnight = signal(nextEasternMidnight());
-  protected readonly nextEasternMidnight = nextEasternMidnight;
   protected readonly todayFailed = computed(() => this.today() === null);
   private readonly api = inject(GameApi);
   protected readonly countWord = computed(() => this.today() === undefined ? this.allGames : COUNT_WORDS[this.cards().filter((c) => c.status.open).length] ?? this.allGames);
@@ -396,10 +397,22 @@ export class Home {
     // If the API is down the cards still link to the games, which report the problem themselves.
     const api = this.api;
     this.loadToday();
-    // Streaks are a bonus; the cards work without them.
-    api.stats().subscribe({ next: (stats) => this.stats.set(stats), error: () => {} });
+    this.loadStats();
     // A game paused by its feature flag shows as taking a break; without this list every game stays open.
     api.paused().subscribe({ next: (paused) => this.paused.set(paused), error: () => {} });
+  }
+
+  /** At midnight Eastern: the date, the quiz, streaks and the day's puzzles all move on together. */
+  protected rollover(): void {
+    this.day.set(easternDate());
+    this.midnight.set(nextEasternMidnight());
+    this.loadToday();
+    this.loadStats();
+  }
+
+  /** Streaks are a bonus; the cards work without them. */
+  private loadStats(): void {
+    this.api.stats().subscribe({ next: (stats) => this.stats.set(stats), error: () => {} });
   }
 
   protected loadToday(): void {
