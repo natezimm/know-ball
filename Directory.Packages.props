@@ -6,8 +6,8 @@
     <FxMajor>$([System.Text.RegularExpressions.Regex]::Match('$(TriviaTfm)', '\d+').Value)</FxMajor>
     <FxMajor Condition="'$(FxMajor)' == ''">11</FxMajor>
     <FxFloat>$(FxMajor).0.*</FxFloat>
-    <EfCoreVersion>11.0.0-rc.3.26522.148</EfCoreVersion>
-    <PostgresProviderVersion>11.0.0-rc.3</PostgresProviderVersion>
+    <EfCoreVersion>11.0.0</EfCoreVersion>
+    <PostgresProviderVersion>11.0.0</PostgresProviderVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
