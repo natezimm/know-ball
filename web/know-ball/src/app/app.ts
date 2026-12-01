@@ -77,7 +77,7 @@ import { THEME_LABELS, Theme, applyTheme, nextTheme, savedTheme } from './core/t
     nav a.active { color: var(--mustard); }
     .offline {
       margin: 0; padding: var(--space-2) var(--space-5); text-align: center;
-      background: var(--mustard); color: var(--navy); font-size: var(--fs-sm); font-weight: 700;
+      background: var(--mustard); color: var(--mustard-ink); font-size: var(--fs-sm); font-weight: 700;
     }
     main { max-width: 1040px; margin: 0 auto; padding: 36px 20px 64px; }
     .footer {

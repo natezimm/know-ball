@@ -343,7 +343,7 @@ export function photoRows(
     /* "6.8 reb · 5.4 ast" breaks between its parts, never inside one. */
     .plate .part { display: inline-block; white-space: nowrap; }
     .plate b { font-size: var(--fs-xs); overflow-wrap: anywhere; }
-    .found .plate { background: var(--mustard); color: var(--navy); }
+    .found .plate { background: var(--mustard); color: var(--mustard-ink); }
     .missed .plate { background: var(--red); color: var(--cream); }
 
     .count { margin: 0; text-align: center; font-weight: 700; color: var(--muted); }
