@@ -17,6 +17,8 @@ public static class SiteShell
     {
         "", "about", "stats", "letter-jacket", "scouting-report", "career-path", "back-of-the-card", "team-photo",
         "numbers-dont-lie", "mockups",
+        // Retired addresses the app sends home: the photo game and the old admin page.
+        "whos-that", "admin",
     };
 
     public static bool IsPage(PathString path)
