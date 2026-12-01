@@ -32,7 +32,7 @@ interface Row {
     .grid { --gap: var(--tile-gap, 6px); display: grid; gap: var(--gap); justify-content: center; }
     .row { display: grid; grid-template-columns: repeat(var(--cols), var(--tile, 52px)); gap: var(--gap); }
     .tile {
-      height: var(--tile, 52px); border-radius: 4px; border: 2px solid var(--line); background: var(--surface);
+      height: var(--tile, 52px); border-radius: var(--radius-sm); border: 2px solid var(--line); background: var(--surface);
       display: grid; place-items: center; user-select: none; text-transform: uppercase;
       font-family: var(--display); font-weight: 400; font-size: calc(var(--tile, 52px) * .5); line-height: 1;
     }

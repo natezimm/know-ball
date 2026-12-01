@@ -85,8 +85,8 @@ The web app (`web/know-ball/src/app/`) is standalone and zoneless: `core/` holds
 and shared stores, `shared/` the game shell and player search, `games/` one folder per game, and `mockups/` the
 design lab for games not built yet. Every route gets the same `index.html`, so `core/page-meta.ts` sets each
 page's canonical link, description and `noindex` from route `data`; keep `public/sitemap.xml` and
-`public/robots.txt` in step with the indexed routes. Components keep templates and styles inline. Colours and fonts are CSS
-variables in `src/styles.css`, with shared `kb-` classes there (`kb-btn`, `kb-dialog`); components use those
+`public/robots.txt` in step with the indexed routes. Components keep templates and styles inline. Colours, fonts and the type, space, radius and motion scales (`--fs-*`, `--space-*`, `--radius-*`, `--dur-*`) are CSS
+variables in `src/styles.css` (pick the nearest step rather than a new pixel value), with shared `kb-` classes there (`kb-btn`, `kb-dialog`); components use those
 rather than raw values or unstyled controls.
 
 ## Tests

@@ -149,48 +149,48 @@ const TRIM: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .hero { padding: 4px 0 26px; max-width: 720px; }
-    .kicker { margin: 0 0 8px; color: var(--accent); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .18em; }
+    .kicker { margin: 0 0 8px; color: var(--accent); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .18em; }
     h1 { margin: 0; font: 400 clamp(30px, 6vw, 48px)/1.1 var(--display); }
     .script {
       display: inline-block; font: 400 1.3em/1 var(--script); color: var(--red); white-space: nowrap;
       text-shadow: 1.5px 1.5px 0 var(--cream), 3px 3px 0 var(--navy); transform: rotate(-3deg);
     }
-    .lede { color: var(--muted); font-size: 19px; margin: 14px 0 0; }
-    .state { margin: 40px 0; text-align: center; font-size: 19px; }
+    .lede { color: var(--muted); font-size: var(--fs-lg); margin: 14px 0 0; }
+    .state { margin: 40px 0; text-align: center; font-size: var(--fs-lg); }
 
     /* Each panel is a card from the home page's set: trim outside, a cream gap, then a navy line. */
     .card {
       position: relative; padding: 20px 20px 22px; min-width: 0;
-      background: var(--surface); border: 6px solid var(--trim); border-radius: 8px;
+      background: var(--surface); border: 6px solid var(--trim); border-radius: var(--radius-lg);
       box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--navy), var(--card-lift);
     }
     .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
-    .head h2, .head h3 { margin: 0; font: 400 22px/1.15 var(--display); }
+    .head h2, .head h3 { margin: 0; font: 400 var(--fs-xl)/1.15 var(--display); }
     .fav { color: var(--muted); }
-    .section { margin: 34px 0 14px; font: 400 24px/1.15 var(--display); }
+    .section { margin: 34px 0 14px; font: 400 var(--fs-xl)/1.15 var(--display); }
 
     /* The stat line from the back of a card: a navy heading row over the numbers, as in each game's dialog. */
     .line {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 14px; overflow: hidden;
-      border: 2px solid var(--navy); border-radius: 4px; background: var(--cream);
+      border: 2px solid var(--navy); border-radius: var(--radius-sm); background: var(--cream);
     }
     .line div { display: flex; flex-direction: column-reverse; text-align: center; min-width: 0; }
     .line div + div { border-left: 2px solid var(--navy); }
-    .line dd { margin: 0; padding: 9px 2px 8px; font: 400 23px/1.1 var(--display); }
+    .line dd { margin: 0; padding: 9px 2px 8px; font: 400 var(--fs-xl)/1.1 var(--display); }
     .line div:nth-child(even) dd { background: var(--surface-2); }
     .line dt {
       padding: 4px 2px 3px; background: var(--navy); color: var(--cream);
-      font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
     }
     .overall .line dd { font-size: clamp(23px, 5vw, 32px); padding: 12px 2px 10px; }
 
-    .gold { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; color: var(--muted); font-size: 16px; line-height: 1.3; }
+    .gold { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.3; }
     .chip {
       flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-      background: var(--mustard); color: var(--navy); border: 2px solid var(--navy); font-size: 13px; line-height: 1;
+      background: var(--mustard); color: var(--navy); border: 2px solid var(--navy); font-size: var(--fs-xs); line-height: 1;
     }
-    .error { margin: 0 0 12px; color: var(--bad); font-size: 16px; }
-    .empty { margin: 4px 0 14px; font-size: 18px; }
+    .error { margin: 0 0 12px; color: var(--bad); font-size: var(--fs-sm); }
+    .empty { margin: 4px 0 14px; font-size: var(--fs-base); }
 
     .recent { list-style: none; margin: 6px 0 0; padding: 0; }
     .recent li {
@@ -198,14 +198,14 @@ const TRIM: Record<string, string> = {
       padding: 8px 2px; border-bottom: 1px solid var(--tan);
     }
     .recent li:last-child { border-bottom: 0; }
-    .date { color: var(--muted); font-size: 15px; white-space: nowrap; }
+    .date { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
     .what { min-width: 0; overflow-wrap: anywhere; }
     .what a { text-underline-offset: 3px; }
     .lg {
-      display: inline-block; margin-left: 4px; padding: 0 5px; border: 1.5px solid var(--navy); border-radius: 3px;
-      font-size: 12px; font-weight: 700; letter-spacing: .06em; vertical-align: 1px;
+      display: inline-block; margin-left: 4px; padding: 0 5px; border: 1.5px solid var(--navy); border-radius: var(--radius-sm);
+      font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .06em; vertical-align: 1px;
     }
-    .recent em { font-style: normal; font-weight: 700; font-size: 15px; text-align: right; }
+    .recent em { font-style: normal; font-weight: 700; font-size: var(--fs-sm); text-align: right; }
     .recent .won { color: var(--ok); }
     .recent .lost { color: var(--bad); }
     /* On a phone the outcome drops under the game rather than squeezing it. */
@@ -219,10 +219,10 @@ const TRIM: Record<string, string> = {
     @media (max-width: 760px) { .games { grid-template-columns: minmax(0, 1fr); } }
     .game .head .kb-link { padding: 4px 2px; }
 
-    .split { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+    .split { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
     .split th, .split td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--tan); }
     .split th:first-child { text-align: left; }
-    .split thead th { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--navy); }
+    .split thead th { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--navy); }
     .split tbody th { font-weight: 700; white-space: nowrap; }
     .split tr.none td, .split tr.none th { color: var(--muted); font-weight: 500; }
 
@@ -230,30 +230,30 @@ const TRIM: Record<string, string> = {
     .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
     .bars li { display: grid; grid-template-columns: 14px 1fr; align-items: center; gap: 8px; font-weight: 700; }
     .bars i {
-      min-width: 26px; padding: 1px 7px; border-radius: 3px; background: var(--navy); color: var(--cream);
-      font-style: normal; font-size: 15px; text-align: right;
+      min-width: 26px; padding: 1px 7px; border-radius: var(--radius-sm); background: var(--navy); color: var(--cream);
+      font-style: normal; font-size: var(--fs-sm); text-align: right;
     }
     .bars .zero { background: var(--miss); color: var(--miss-ink); }
 
-    .fine { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+    .fine { margin: 12px 0 0; color: var(--muted); font-size: var(--fs-sm); }
     .foot { margin-top: 28px; }
     .set-no {
-      position: absolute; right: 16px; bottom: -13px; padding: 2px 7px 1px; border: 2px solid var(--trim); border-radius: 4px;
-      background: var(--surface); color: var(--navy); font: 400 13px/1.2 var(--display); letter-spacing: .06em;
+      position: absolute; right: 16px; bottom: -13px; padding: 2px 7px 1px; border: 2px solid var(--trim); border-radius: var(--radius-sm);
+      background: var(--surface); color: var(--navy); font: 400 var(--fs-xs)/1.2 var(--display); letter-spacing: .06em;
     }
 
     @media (max-width: 500px) {
       .hero { padding: 0 0 18px; }
-      .kicker { font-size: 13px; margin-bottom: 6px; }
-      .lede { font-size: 17px; margin-top: 10px; }
+      .kicker { font-size: var(--fs-xs); margin-bottom: 6px; }
+      .lede { font-size: var(--fs-md); margin-top: 10px; }
       .card { padding: 16px 14px 20px; }
-      .split { font-size: 15px; }
+      .split { font-size: var(--fs-sm); }
       .split th, .split td { padding: 6px 2px; }
     }
     @media (max-width: 360px) {
-      .head h2, .head h3 { font-size: 19px; }
-      .line dt { font-size: 12px; letter-spacing: .02em; }
-      .line dd, .overall .line dd { font-size: 20px; }
+      .head h2, .head h3 { font-size: var(--fs-lg); }
+      .line dt { font-size: var(--fs-2xs); letter-spacing: .02em; }
+      .line dd, .overall .line dd { font-size: var(--fs-lg); }
       .split thead th { letter-spacing: 0; }
     }
   `,

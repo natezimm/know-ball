@@ -231,44 +231,44 @@ function atRest(): boolean {
     /* NBA or NFL: two tabs under the title, the edition on screen filled in. */
     .leagues { display: flex; gap: 6px; }
     .leagues a {
-      padding: 3px 14px; border: 2px solid var(--navy); border-radius: 999px; color: var(--navy); text-decoration: none;
-      font-size: 14px; font-weight: 700; letter-spacing: .08em;
+      padding: 3px 14px; border: 2px solid var(--navy); border-radius: var(--radius-pill); color: var(--navy); text-decoration: none;
+      font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em;
     }
     .leagues a:hover { background: var(--surface-2); }
     .leagues a.on { background: var(--navy); color: var(--cream); }
-    .practice { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 12px; border: 2px dashed var(--navy); border-radius: 4px; }
-    .practice span { color: var(--muted); font-size: 15px; line-height: 1.3; }
+    .practice { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 12px; border: 2px dashed var(--navy); border-radius: var(--radius-sm); }
+    .practice span { color: var(--muted); font-size: var(--fs-sm); line-height: 1.3; }
     /* On a narrow screen the button sits above its explanation rather than squeezing it into a thin column. */
     @media (max-width: 420px) {
       .practice { flex-direction: column; align-items: flex-start; gap: 8px; }
     }
 
-    .state { margin: 40px 0; text-align: center; font-size: 19px; }
+    .state { margin: 40px 0; text-align: center; font-size: var(--fs-lg); }
     .state p { margin: 0 0 14px; }
 
     .result app-avatar { --size: 64px; }
 
     .help { display: grid; gap: 10px; }
-    .fine { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+    .fine { margin: 14px 0 0; color: var(--muted); font-size: var(--fs-sm); }
     .all-stats { margin-top: 14px; }
     /* The stat line from the back of a card: a navy heading row over the numbers, one ruled table. */
     .stats {
       display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 16px; overflow: hidden;
-      border: 2px solid var(--navy); border-radius: 4px; background: var(--cream);
+      border: 2px solid var(--navy); border-radius: var(--radius-sm); background: var(--cream);
     }
     .stats div { display: flex; flex-direction: column-reverse; text-align: center; }
     .stats div + div { border-left: 2px solid var(--navy); }
-    .stats dd { margin: 0; padding: 9px 2px 8px; font: 400 23px/1.1 var(--display); }
+    .stats dd { margin: 0; padding: 9px 2px 8px; font: 400 var(--fs-xl)/1.1 var(--display); }
     .stats div:nth-child(even) dd { background: var(--surface-2); }
     .stats dt {
       padding: 4px 2px 3px; background: var(--navy); color: var(--cream);
-      font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
     }
     .bars { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
     .bars li { display: grid; grid-template-columns: 14px 1fr; align-items: center; gap: 8px; font-weight: 700; }
     .bars i {
-      min-width: 26px; padding: 1px 7px; border-radius: 3px; background: var(--trim, var(--navy)); color: var(--cream);
-      font-style: normal; font-size: 15px; text-align: right; box-sizing: border-box;
+      min-width: 26px; padding: 1px 7px; border-radius: var(--radius-sm); background: var(--trim, var(--navy)); color: var(--cream);
+      font-style: normal; font-size: var(--fs-sm); text-align: right; box-sizing: border-box;
     }
     .bars .zero { background: var(--miss); color: var(--miss-ink); }
 
@@ -279,7 +279,7 @@ function atRest(): boolean {
     }
     .archive a:hover { background: var(--surface-2); }
     .archive span { color: var(--muted); }
-    .archive em { font-style: normal; font-weight: 700; font-size: 15px; }
+    .archive em { font-style: normal; font-weight: 700; font-size: var(--fs-sm); }
     .archive .won { color: var(--ok); }
     .archive .lost { color: var(--bad); }
     .archive .new { color: var(--muted); font-weight: 500; }

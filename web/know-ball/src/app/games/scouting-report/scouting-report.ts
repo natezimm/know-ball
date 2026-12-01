@@ -162,17 +162,17 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
     .cols, .row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
     .cols {
       position: sticky; top: 0; z-index: 1; padding: 4px 0; background: var(--bg);
-      font: 700 13px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; text-align: center; color: var(--muted);
+      font: 700 var(--fs-xs)/1 var(--font); letter-spacing: .08em; text-transform: uppercase; text-align: center; color: var(--muted);
     }
     .who { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .who b { font: 400 17px/1.15 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .who span { color: var(--muted); font-size: 15px; }
+    .who b { font: 400 var(--fs-md)/1.15 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .who span { color: var(--muted); font-size: var(--fs-sm); }
     app-avatar { --size: 28px; }
 
     .cell {
       position: relative; display: grid; place-items: center; align-content: center; gap: 1px; min-width: 0; height: 54px;
-      padding: 2px; border: 2px solid var(--miss-line); border-radius: 4px; background: var(--miss); color: var(--miss-ink);
-      font-size: 15px; font-weight: 700; line-height: 1.1; text-align: center;
+      padding: 2px; border: 2px solid var(--miss-line); border-radius: var(--radius-sm); background: var(--miss); color: var(--miss-ink);
+      font-size: var(--fs-sm); font-weight: 700; line-height: 1.1; text-align: center;
     }
     .cell.ok { background: var(--ok); color: var(--ok-ink); border-color: var(--navy); }
     .cell.close { background: var(--close); color: var(--close-ink); border-color: var(--navy); }
@@ -183,10 +183,10 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
     @keyframes win-jump { 40% { transform: translateY(-8px) scale(1.02); } }
     .value { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cell img { width: 26px; height: 26px; object-fit: contain; }
-    .cell small { font-size: 13px; letter-spacing: 0; }
+    .cell small { font-size: var(--fs-xs); letter-spacing: 0; }
 
     /* The arrow keeps nudging toward the answer: up for higher, down for lower. */
-    .arrow { font-style: normal; font-size: 15px; line-height: 1; animation: nudge-up 1.1s ease-in-out infinite; }
+    .arrow { font-style: normal; font-size: var(--fs-sm); line-height: 1; animation: nudge-up 1.1s ease-in-out infinite; }
     .arrow.down { animation-name: nudge-down; }
     @keyframes nudge-up { 0%, 100% { translate: 0 1px; } 50% { translate: 0 -3px; } }
     @keyframes nudge-down { 0%, 100% { translate: 0 -1px; } 50% { translate: 0 3px; } }
@@ -202,24 +202,24 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
       .arrow, .row.fresh .cell, .row.right.fresh { animation: none; }
     }
 
-    .tip { margin: 0; color: var(--muted); font-size: 17px; }
-    .fine { color: var(--muted); font-size: 15px; }
+    .tip { margin: 0; color: var(--muted); font-size: var(--fs-md); }
+    .fine { color: var(--muted); font-size: var(--fs-sm); }
 
     .key { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .key li { display: flex; gap: 10px; align-items: baseline; }
-    .key i { flex: none; width: 16px; height: 16px; border: 2px solid var(--navy); border-radius: 3px; translate: 0 2px; }
+    .key i { flex: none; width: 16px; height: 16px; border: 2px solid var(--navy); border-radius: var(--radius-sm); translate: 0 2px; }
     .key .ok { background: var(--ok); }
     .key .close { background: var(--close); }
     .key .miss { background: var(--miss); }
 
     @media (max-width: 400px) {
-      .cell { height: 50px; font-size: 14px; }
+      .cell { height: 50px; font-size: var(--fs-xs); }
       .cols { letter-spacing: 0; }
     }
     /* Three letters (TOR, GSW, West) still fit a cell on the narrowest phones. */
     @media (max-width: 360px) {
       .cols, .row { gap: 3px; }
-      .cell { padding: 1px 0; border-width: 1.5px; font-size: 13px; letter-spacing: -.02em; }
+      .cell { padding: 1px 0; border-width: 1.5px; font-size: var(--fs-xs); letter-spacing: -.02em; }
     }
   `,
 })

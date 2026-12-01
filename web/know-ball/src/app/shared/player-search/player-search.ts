@@ -75,9 +75,9 @@ let nextId = 0;
   styles: `
     .combo { position: relative; }
     input {
-      width: 100%; padding: 14px 44px 14px 16px; font: inherit; font-size: 17px;
+      width: 100%; padding: 14px 44px 14px 16px; font: inherit; font-size: var(--fs-md);
       color: var(--text); background: var(--surface); border: 2px solid var(--line);
-      border-radius: var(--radius); transition: border-color .15s;
+      border-radius: var(--radius); transition: border-color var(--dur-fast);
     }
     input::placeholder { color: var(--muted); }
     input:focus { outline: none; border-color: var(--accent); }
@@ -95,16 +95,16 @@ let nextId = 0;
     }
     li {
       display: flex; align-items: center; gap: 10px;
-      padding: 7px 10px; border-radius: 4px; cursor: pointer;
+      padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer;
     }
     li.active { background: var(--surface-2); }
     app-avatar { --size: 34px; }
     .name { flex: 1; font-weight: 700; line-height: 1.15; }
-    .meta { display: flex; gap: 8px; color: var(--muted); font-size: 15px; white-space: nowrap; }
+    .meta { display: flex; gap: 8px; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
     .team {
       font-weight: 700; letter-spacing: .06em; color: var(--accent);
     }
-    .hint { margin: 8px 4px 0; color: var(--muted); font-size: 16px; }
+    .hint { margin: 8px 4px 0; color: var(--muted); font-size: var(--fs-sm); }
     .hint.error { color: var(--bad); font-weight: 700; }
   `,
 })

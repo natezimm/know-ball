@@ -45,7 +45,47 @@
   --ball-puck: #17181d;
   --ball-puck-top: #3b3f4a;
 
-  --radius: 6px;
+  /*
+   * The scales every component draws from. Pick the nearest step rather than a new pixel value;
+   * a size that falls between two steps is a sign the design wants one or the other.
+   */
+  /* Type: 12 is the floor for tiny print, 18 is body copy. */
+  --fs-2xs: 12px;
+  --fs-xs: 13px;
+  --fs-sm: 15px;
+  --fs-md: 17px;
+  --fs-base: 18px;
+  --fs-lg: 20px;
+  --fs-xl: 23px;
+  --fs-2xl: 26px;
+  --fs-3xl: 30px;
+  --fs-jumbo: 64px;
+  /* Space, on a 4px grid. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  /* Corners: printed cards are only slightly rounded; pills are for buttons and chips. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
+  --radius: var(--radius-md);
+  /* Motion. Hover and press use fast; panels and toasts base; reveals slow; the result card turns in flip.
+     Games that choreograph a reveal step by step keep their own timings next to that choreography. */
+  --dur-fast: 120ms;
+  --dur-base: 300ms;
+  --dur-slow: 450ms;
+  --dur-flip: 650ms;
+  --ease-out: cubic-bezier(.2, .8, .3, 1);
+  --ease-spring: cubic-bezier(.2, 1.6, .4, 1);
+  /* The focus ring: navy on the light page, mustard where the ground is dark (the header, the night theme). */
+  --focus: var(--navy);
   --font: "Rokkitt", Georgia, "Times New Roman", serif;
   /* Alfa Slab One has a single weight, so anything set in it uses font-weight 400. */
   --display: "Alfa Slab One", "Rockwell", Georgia, serif;
@@ -64,7 +104,7 @@ body {
   background: var(--bg) radial-gradient(rgb(29 43 83 / .07) 1px, transparent 1.4px) 0 0 / 5px 5px;
   color: var(--text);
   font-family: var(--font);
-  font-size: 18px;
+  font-size: var(--fs-base);
   font-weight: 500;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
@@ -72,7 +112,7 @@ body {
 
 a { color: inherit; }
 
-:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Headings and banners that receive focus from script, not from the keyboard, get no ring. */
 [tabindex="-1"]:focus { outline: none; }
 
@@ -87,22 +127,25 @@ a { color: inherit; }
   text-shadow: 1.5px 1.5px 0 var(--cream), 3px 3px 0 var(--navy);
   transform: rotate(-4deg); transform-origin: left center;
 }
-.kb-label { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.kb-label { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 
 .kb-btn {
-  display: inline-block; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text);
-  padding: 6px 13px; font: 700 13px/1.2 var(--font); text-transform: uppercase; letter-spacing: .05em;
+  display: inline-block; border: 2px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--text);
+  padding: 6px 13px; font: 700 var(--fs-xs)/1.2 var(--font); text-transform: uppercase; letter-spacing: .05em;
   text-decoration: none; cursor: pointer; white-space: nowrap;
 }
 .kb-btn:hover:not(:disabled) { background: var(--surface-2); }
 .kb-btn:disabled { opacity: .5; cursor: default; }
+/* Every pressable control gives under the finger by the same small amount. */
+.kb-btn, .kb-icon, .kb-chip { transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.kb-btn:active:not(:disabled), .kb-icon:active:not(:disabled), .kb-chip:active { transform: translateY(1px) scale(.97); }
 .kb-btn.primary { background: var(--accent); color: var(--accent-ink); }
 .kb-btn.primary:hover:not(:disabled) { background: #a3271d; }
 /* A primary button that is waiting for input stays an outline, so it never looks broken. */
 .kb-btn.primary:disabled { background: var(--surface); color: var(--navy); opacity: .55; }
 /* Quiet text button for the less common choice beside a primary one. */
 .kb-link {
-  padding: 6px 2px; border: 0; background: none; color: var(--text); font: 700 13px/1.2 var(--font);
+  padding: 6px 2px; border: 0; background: none; color: var(--text); font: 700 var(--fs-xs)/1.2 var(--font);
   text-transform: uppercase; letter-spacing: .05em; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
 .kb-link:hover { color: var(--accent); }
@@ -131,7 +174,7 @@ a { color: inherit; }
 .kb-icons { display: flex; gap: 8px; }
 .kb-icon {
   width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 50%;
-  background: var(--surface); color: var(--text); font: 700 17px/1 var(--font); cursor: pointer; text-decoration: none;
+  background: var(--surface); color: var(--text); font: 700 var(--fs-md)/1 var(--font); cursor: pointer; text-decoration: none;
 }
 .kb-icon:hover:not(:disabled) { background: var(--surface-2); }
 .kb-icon:disabled { opacity: .5; cursor: default; }
@@ -152,19 +195,19 @@ a { color: inherit; }
  */
 .kb-result {
   position: relative; isolation: isolate; display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; padding: 14px;
-  background: var(--surface); border: 5px solid var(--trim, var(--navy)); border-radius: 8px;
+  background: var(--surface); border: 5px solid var(--trim, var(--navy)); border-radius: var(--radius-lg);
   box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--navy), var(--card-lift);
   /* Half the tilt of a home card, so the buttons stay easy to hit. */
   transform: perspective(900px) rotateX(calc(var(--rx, 0deg) / 2)) rotateY(calc(var(--ry, 0deg) / 2));
-  animation: kb-flip .65s linear backwards;
+  animation: kb-flip var(--dur-flip) linear backwards;
 }
 /* The card back that shows until the card turns edge-on. */
 .kb-result::before {
-  content: "★"; position: absolute; inset: -5px; z-index: 3; border-radius: 8px; pointer-events: none;
-  animation: kb-back .65s linear both;
+  content: "★"; position: absolute; inset: -5px; z-index: 3; border-radius: var(--radius-lg); pointer-events: none;
+  animation: kb-back var(--dur-flip) linear both;
 }
 .kb-result::before, .kb-card-back {
-  display: grid; place-items: center; color: var(--mustard); font: 400 22px/1 var(--display);
+  display: grid; place-items: center; color: var(--mustard); font: 400 var(--fs-xl)/1 var(--display);
   background:
     radial-gradient(circle, var(--navy) 0 13px, var(--cream) 13px 16px, var(--red) 16px 19px, transparent 19px),
     repeating-linear-gradient(45deg, rgb(246 236 210 / .13) 0 1.5px, transparent 1.5px 9px),
@@ -174,21 +217,21 @@ a { color: inherit; }
 }
 /* The answer's photo sits in a window on the card, framed in the trim like a portrait card. */
 .kb-result app-avatar {
-  height: calc(var(--size, 64px) * 1.22); border-radius: 3px; border: 3px solid var(--trim, var(--navy));
+  height: calc(var(--size, 64px) * 1.22); border-radius: var(--radius-sm); border: 3px solid var(--trim, var(--navy));
   box-shadow: 0 0 0 2px var(--navy); background: var(--surface-2);
 }
 .kb-result-who { display: grid; gap: 2px; min-width: 0; }
 .kb-result-who > .kb-label { color: var(--bad); }
 .kb-result.won .kb-result-who > .kb-label { color: var(--ok); }
-.kb-result-who > strong { font: 400 23px/1.1 var(--display); overflow-wrap: anywhere; }
-.kb-result-detail { color: var(--muted); font-size: 16px; }
+.kb-result-who > strong { font: 400 var(--fs-xl)/1.1 var(--display); overflow-wrap: anywhere; }
+.kb-result-detail { color: var(--muted); font-size: var(--fs-sm); }
 .kb-result-next { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.kb-result-count { margin-left: auto; font-size: 16px; white-space: nowrap; }
+.kb-result-count { margin-left: auto; font-size: var(--fs-sm); white-space: nowrap; }
 /* A win gets a stamp in the corner, pressed on just after the card turns over. */
 .kb-result.won::after {
-  content: "Got it"; position: absolute; z-index: 4; top: -14px; right: 14px; padding: 2px 8px; border: 2px solid var(--ok); border-radius: 4px; background: var(--surface);
-  color: var(--ok); font: 400 13px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase;
-  transform: rotate(8deg); animation: kb-stamp .35s .55s cubic-bezier(.2, 1.6, .4, 1) both;
+  content: "Got it"; position: absolute; z-index: 4; top: -14px; right: 14px; padding: 2px 8px; border: 2px solid var(--ok); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--ok); font: 400 var(--fs-xs)/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase;
+  transform: rotate(8deg); animation: kb-stamp .35s .55s var(--ease-spring) both;
 }
 .kb-result.won[data-stamp]::after { content: attr(data-stamp); }
 .kb-result[data-tier="gold"] { box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--gold), var(--card-lift); }
@@ -215,7 +258,7 @@ a { color: inherit; }
  * the card stock and under everything printed on it, so it colours the card and never the words.
  */
 .kb-shine {
-  position: absolute; inset: 0; z-index: -1; border-radius: 3px; pointer-events: none; opacity: 0; transition: opacity .3s;
+  position: absolute; inset: 0; z-index: -1; border-radius: var(--radius-sm); pointer-events: none; opacity: 0; transition: opacity var(--dur-base);
   mix-blend-mode: hard-light;
   background:
     radial-gradient(farthest-corner circle at var(--mx, 30%) var(--my, 20%), rgb(255 255 255 / .55), transparent 50%),
@@ -244,35 +287,35 @@ a { color: inherit; }
 /* A toggle pill: a checkbox or pressed button that reads as a chip. */
 .kb-chip {
   position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; border: 2px solid var(--line);
-  border-radius: 999px; background: var(--surface); color: var(--text); font: 700 14px/1.2 var(--font); letter-spacing: .04em; cursor: pointer;
+  border-radius: var(--radius-pill); background: var(--surface); color: var(--text); font: 700 var(--fs-xs)/1.2 var(--font); letter-spacing: .04em; cursor: pointer;
 }
 .kb-chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .kb-chip:has(input:checked), .kb-chip[aria-pressed="true"] { background: var(--navy); color: var(--cream); }
-.kb-chip:has(input:focus-visible) { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.kb-chip:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 
 /* Dialogs are cards: navy line, cream gap, red border. */
 dialog.kb-dialog {
   width: min(440px, calc(100vw - 40px)); max-height: calc(100dvh - 48px); padding: 22px;
-  border: 2px solid var(--navy); border-radius: 6px; background: var(--surface); color: var(--text);
+  border: 2px solid var(--navy); border-radius: var(--radius-md); background: var(--surface); color: var(--text);
   box-shadow: 0 0 0 2px var(--cream), 0 0 0 8px var(--red);
 }
 dialog.kb-dialog::backdrop { background: rgb(29 43 83 / .6); }
 .kb-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.kb-dialog h2 { margin: 0; font: 400 22px/1.15 var(--display); letter-spacing: .02em; }
+.kb-dialog h2 { margin: 0; font: 400 var(--fs-xl)/1.15 var(--display); letter-spacing: .02em; }
 .kb-dialog p { margin: 10px 0; }
 .kb-close {
   flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--navy);
-  font-size: 26px; line-height: 1; cursor: pointer;
+  font-size: var(--fs-2xl); line-height: 1; cursor: pointer;
 }
 .kb-close:hover { background: var(--surface-2); }
 
 .kb-toast {
   position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 20; margin: 0;
-  max-width: calc(100vw - 32px); padding: 9px 16px; border: 2px solid var(--cream); border-radius: 4px;
-  background: var(--navy); color: var(--cream); font-size: 16px; font-weight: 700; text-align: center;
+  max-width: calc(100vw - 32px); padding: 9px 16px; border: 2px solid var(--cream); border-radius: var(--radius-sm);
+  background: var(--navy); color: var(--cream); font-size: var(--fs-sm); font-weight: 700; text-align: center;
   box-shadow: 0 0 0 2px var(--navy), 0 8px 20px rgb(29 43 83 / .35);
 }
 /* In a game, the notice hangs just under the guess box, so it never hides the title or the league switch.
    It sits under the search results (z-index 5) and lets taps through, so typing the next guess is never blocked. */
-.kb-toast.below { position: absolute; top: calc(100% + 8px); z-index: 4; width: max-content; max-width: 100%; font-size: 15px; pointer-events: none; }
+.kb-toast.below { position: absolute; top: calc(100% + 8px); z-index: 4; width: max-content; max-width: 100%; font-size: var(--fs-sm); pointer-events: none; }

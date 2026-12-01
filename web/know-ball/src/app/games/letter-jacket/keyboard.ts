@@ -35,12 +35,12 @@ const ROWS = [[...'qwertyuiop'], [...'asdfghjkl'], ['Enter', ...'zxcvbnm', 'Back
     .keys { display: flex; justify-content: center; gap: 5px; }
     .key {
       flex: 1 1 0; min-width: 0; max-width: 44px; height: var(--key, clamp(42px, 6.4dvh, 52px)); padding: 0;
-      border: 2px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--text);
-      font: 700 18px/1 var(--font); text-transform: uppercase; cursor: pointer; touch-action: manipulation;
+      border: 2px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text);
+      font: 700 var(--fs-base)/1 var(--font); text-transform: uppercase; cursor: pointer; touch-action: manipulation;
     }
     .key:hover { filter: brightness(.96); }
     .key:active { transform: translateY(1px); }
-    .key.wide { flex-grow: 1.6; max-width: 70px; font-size: 13px; letter-spacing: 0; }
+    .key.wide { flex-grow: 1.6; max-width: 70px; font-size: var(--fs-xs); letter-spacing: 0; }
     .key.correct { background: var(--ok); color: var(--ok-ink); }
     .key.present { background: var(--close); color: var(--close-ink); }
     .key.absent { background: var(--miss); border-color: var(--miss-line); color: var(--miss-ink); }
