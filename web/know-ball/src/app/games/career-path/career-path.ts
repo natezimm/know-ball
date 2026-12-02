@@ -122,7 +122,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
-    .ask { margin: 0; font: 400 20px/1.2 var(--display); }
+    .ask { margin: 0; font: 400 var(--fs-lg)/1.2 var(--display); }
 
     .rail { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; position: relative; }
     /* The dashed line that strings the stops together. */
@@ -133,21 +133,21 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
       display: grid; place-items: center; overflow: hidden;
     }
     .logo img { width: 38px; height: 38px; }
-    .logo.badge { background: var(--surface); color: var(--navy); font: 400 13px/1 var(--display); letter-spacing: .02em; }
+    .logo.badge { background: var(--surface); color: var(--navy); font: 400 var(--fs-xs)/1 var(--display); letter-spacing: .02em; }
     .rail div { flex: 1; min-width: 0; display: grid; gap: 1px; }
-    .rail b { font-size: 19px; line-height: 1.15; }
-    .rail small { color: var(--muted); font-size: 16px; }
+    .rail b { font-size: var(--fs-lg); line-height: 1.15; }
+    .rail small { color: var(--muted); font-size: var(--fs-sm); }
     /* One pip per season, so a long stay reads at a glance. */
     .pips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
-    .pips i { width: 9px; height: 9px; border-radius: 2px; background: var(--navy); }
+    .pips i { width: 9px; height: 9px; border-radius: var(--radius-sm); background: var(--navy); }
 
     /* Hints are ticket stubs: dashed until earned, filled once open. */
     .hints { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .hints li {
-      display: grid; padding: 5px 9px 6px; border: 2px dashed var(--navy); border-radius: 4px;
+      display: grid; padding: 5px 9px 6px; border: 2px dashed var(--navy); border-radius: var(--radius-sm);
       color: var(--muted); font-weight: 700; line-height: 1.15; min-width: 0; overflow-wrap: anywhere;
     }
-    .hints small { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+    .hints small { font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; }
     .hints .open { border-style: solid; background: var(--mustard); color: var(--navy); }
     /* A hint opened by the guess just made turns over like a card. */
     .hints .fresh { animation: hint-flip .5s ease-out both; }
@@ -159,7 +159,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
     .misses li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px dashed var(--miss-line); }
     .misses app-avatar { --size: 26px; }
     .misses s { flex: 1; min-width: 0; font-weight: 700; text-decoration-color: var(--bad); text-decoration-thickness: 2px; overflow-wrap: anywhere; }
-    .misses small { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--miss); color: var(--miss-ink); font-size: 13px; font-weight: 700; }
+    .misses small { flex: none; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--miss); color: var(--miss-ink); font-size: var(--fs-xs); font-weight: 700; }
     .misses small.shared { background: var(--close); color: var(--close-ink); }
     /* On a phone the name gets the whole line and its tag sits under it. */
     @media (max-width: 400px) {

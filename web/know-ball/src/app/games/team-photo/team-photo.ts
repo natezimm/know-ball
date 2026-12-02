@@ -292,7 +292,7 @@ export function photoRows(
   styles: `
     /* A photo in a cream mat: a navy backdrop over a wooden floor, with a plaque at the top. */
     .photo {
-      display: grid; gap: 10px; padding: 12px 8px 14px; border-radius: 6px;
+      display: grid; gap: 10px; padding: 12px 8px 14px; border-radius: var(--radius-md);
       border: 6px solid var(--cream); outline: 3px solid var(--navy);
       background:
         repeating-linear-gradient(180deg, transparent 0 22px, rgb(255 255 255 / .03) 22px 24px),
@@ -301,12 +301,12 @@ export function photoRows(
     }
     .plaque {
       display: flex; align-items: center; gap: 8px; justify-self: center; max-width: 100%;
-      padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--stock); color: var(--navy);
+      padding: 4px 12px 4px 4px; border-radius: var(--radius-pill); background: var(--stock); color: var(--navy);
       border: 2px solid var(--gold);
     }
     .plaque div { display: grid; line-height: 1.15; min-width: 0; }
-    .plaque b { font: 400 15px/1.15 var(--display); }
-    .plaque small { font-size: 13px; color: var(--muted); font-weight: 700; }
+    .plaque b { font: 400 var(--fs-sm)/1.15 var(--display); }
+    .plaque small { font-size: var(--fs-xs); color: var(--muted); font-weight: 700; }
     .logo { --size: 34px; border-color: var(--gold); }
 
     .row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
@@ -331,30 +331,30 @@ export function photoRows(
     .figure i { position: absolute; left: 32%; top: 6%; width: 36%; aspect-ratio: 1; border-radius: 50%; background: var(--cream); }
     .figure u { position: absolute; left: 6%; right: 6%; bottom: -4%; height: 46%; border-radius: 50% 50% 0 0; background: var(--cream); }
     .pos {
-      position: absolute; top: 5px; left: 50%; transform: translateX(-50%); padding: 0 4px; border-radius: 3px;
-      font: 400 13px/1.3 var(--display); letter-spacing: .03em; color: var(--cream); background: rgb(29 43 83 / .55);
+      position: absolute; top: 5px; left: 50%; transform: translateX(-50%); padding: 0 4px; border-radius: var(--radius-sm);
+      font: 400 var(--fs-xs)/1.3 var(--display); letter-spacing: .03em; color: var(--cream); background: rgb(29 43 83 / .55);
     }
     .plate {
-      display: grid; max-width: 104px; padding: 2px 6px; border-radius: 4px; text-align: center; line-height: 1.15;
+      display: grid; max-width: 104px; padding: 2px 6px; border-radius: var(--radius-sm); text-align: center; line-height: 1.15;
       background: rgb(0 0 0 / .35); color: var(--cream);
     }
-    .plate small { font-size: 13px; white-space: nowrap; }
+    .plate small { font-size: var(--fs-xs); white-space: nowrap; }
     .plate small:last-of-type { opacity: .85; }
     /* "6.8 reb · 5.4 ast" breaks between its parts, never inside one. */
     .plate .part { display: inline-block; white-space: nowrap; }
-    .plate b { font-size: 14px; overflow-wrap: anywhere; }
+    .plate b { font-size: var(--fs-xs); overflow-wrap: anywhere; }
     .found .plate { background: var(--mustard); color: var(--navy); }
     .missed .plate { background: var(--red); color: var(--cream); }
 
     .count { margin: 0; text-align: center; font-weight: 700; color: var(--muted); }
-    .note { margin: 0; padding: 7px 10px; border-radius: 6px; background: var(--surface); border-left: 4px solid var(--red); }
+    .note { margin: 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
     .note.free { border-left-color: var(--teal); }
 
     .bench { display: grid; gap: 4px; }
     .bench ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
     .bench li {
-      display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border-radius: 999px;
-      background: var(--surface); border: 2px solid var(--teal); font-weight: 700; font-size: 15px;
+      display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border-radius: var(--radius-pill);
+      background: var(--surface); border: 2px solid var(--teal); font-weight: 700; font-size: var(--fs-sm);
     }
     .bench app-avatar, .misses app-avatar { --size: 26px; }
 

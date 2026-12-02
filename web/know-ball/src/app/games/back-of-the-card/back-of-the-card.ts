@@ -234,31 +234,31 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
-    .ask { margin: 0; font: 400 20px/1.2 var(--display); }
+    .ask { margin: 0; font: 400 var(--fs-lg)/1.2 var(--display); }
 
     /* The card back: navy border, a red name strip, cream stock and a stat table. */
     .back {
       display: grid; gap: 6px; padding: 8px 10px 10px; background: var(--surface);
-      border: 5px solid var(--navy); border-radius: 6px;
+      border: 5px solid var(--navy); border-radius: var(--radius-md);
       box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--red), var(--card-lift);
     }
     .strip {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 5px 10px; background: var(--red); color: var(--cream); border-radius: 3px;
+      padding: 5px 10px; background: var(--red); color: var(--cream); border-radius: var(--radius-sm);
     }
-    .strip .name { font: 400 20px/1.1 var(--script); overflow-wrap: anywhere; }
-    .strip .redact { color: var(--navy); font: 400 16px/1 var(--font); letter-spacing: -1px; }
-    .strip .no { flex: none; font: 400 13px/1 var(--display); letter-spacing: .06em; }
+    .strip .name { font: 400 var(--fs-lg)/1.1 var(--script); overflow-wrap: anywhere; }
+    .strip .redact { color: var(--navy); font: 400 var(--fs-sm)/1 var(--font); letter-spacing: -1px; }
+    .strip .no { flex: none; font: 400 var(--fs-xs)/1 var(--display); letter-spacing: .06em; }
     .redact { font-style: normal; color: var(--navy); opacity: .8; user-select: none; }
 
-    .bio { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 14px; }
+    .bio { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: var(--fs-xs); }
     .bio div { display: flex; gap: 5px; align-items: baseline; }
-    .bio dt { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .bio dt { font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
     .bio dd { margin: 0; font-weight: 700; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); line-height: 1.2; font-variant-numeric: tabular-nums; }
     thead th {
-      font: 400 13px/1 var(--display); color: var(--red); text-transform: uppercase; letter-spacing: .03em;
+      font: 400 var(--fs-xs)/1 var(--display); color: var(--red); text-transform: uppercase; letter-spacing: .03em;
       padding: 4px 3px 5px; border-bottom: 2px solid var(--navy); text-align: right;
     }
     td, tfoot th { padding: 3px; text-align: right; white-space: nowrap; }
@@ -270,21 +270,21 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
     .club b { font-weight: 700; white-space: nowrap; }
     .stamp {
       display: inline-block; margin-left: 6px; transform: rotate(-6deg); padding: 1px 4px 0;
-      font: 400 13px/1.3 var(--display); font-style: normal; text-transform: uppercase; letter-spacing: 0; white-space: nowrap;
-      color: var(--teal); border: 1.5px solid var(--teal); border-radius: 3px; background: var(--surface);
+      font: 400 var(--fs-xs)/1.3 var(--display); font-style: normal; text-transform: uppercase; letter-spacing: 0; white-space: nowrap;
+      color: var(--teal); border: 1.5px solid var(--teal); border-radius: var(--radius-sm); background: var(--surface);
     }
     .stamp.top { color: var(--red); border-color: var(--red); }
     .stamp .short { display: none; }
 
-    .fact { margin: 2px 0 0; padding: 6px 9px; font-size: 15px; border: 2px dashed var(--navy); border-radius: 4px; }
+    .fact { margin: 2px 0 0; padding: 6px 9px; font-size: var(--fs-sm); border: 2px dashed var(--navy); border-radius: var(--radius-sm); }
     .fact b { color: var(--red); }
-    .fact.locked { text-align: center; color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .fact.locked { text-align: center; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 
     /* What each miss uncovers, as ticket stubs: dashed until earned. */
     .ladder { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .ladder li {
-      text-align: center; padding: 4px 2px; border: 2px solid var(--navy); border-radius: 999px;
-      font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+      text-align: center; padding: 4px 2px; border: 2px solid var(--navy); border-radius: var(--radius-pill);
+      font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
     }
     .ladder .open { background: var(--navy); color: var(--cream); }
     .ladder .next { border-style: dashed; color: var(--navy); }
@@ -302,7 +302,7 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
     .misses s { flex: 1; min-width: 0; font-weight: 700; text-decoration-color: var(--bad); text-decoration-thickness: 2px; overflow-wrap: anywhere; }
 
     @media (max-width: 380px) {
-      table { font-size: 13.5px; }
+      table { font-size: var(--fs-xs); }
       td, tfoot th { padding: 3px 2px; }
       /* Short stamps keep each season on one line; the full name stays for screen readers. */
       td.club { white-space: nowrap; }

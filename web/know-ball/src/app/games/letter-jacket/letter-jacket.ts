@@ -288,17 +288,17 @@ export function shareResult(attempts: readonly Attempt[], won: boolean, wordLeng
     .lengths .kb-label { margin-right: -2px; }
     .lengths button {
       width: 32px; height: 32px; padding: 0; border: 2px solid var(--line); border-radius: 50%;
-      background: var(--surface); color: var(--text); font: 700 16px/1 var(--font); cursor: pointer;
+      background: var(--surface); color: var(--text); font: 700 var(--fs-sm)/1 var(--font); cursor: pointer;
     }
     .lengths button.selected { background: var(--navy); color: var(--cream); }
     .lengths button:disabled { cursor: default; }
     .lengths button:disabled:not(.selected) { opacity: .5; }
-    .status { font-size: 17px; font-style: italic; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .status { font-size: var(--fs-md); font-style: italic; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     /* Hints look like ticket stubs: dashed until torn off, filled once revealed. */
     .btn.hint {
-      border: 2px dashed var(--line); border-radius: 4px; background: none; color: var(--text); padding: 3px 11px;
-      font: 700 15px/1.2 var(--font); cursor: pointer; white-space: nowrap;
+      border: 2px dashed var(--line); border-radius: var(--radius-sm); background: none; color: var(--text); padding: 3px 11px;
+      font: 700 var(--fs-sm)/1.2 var(--font); cursor: pointer; white-space: nowrap;
     }
     .btn.hint:hover:not(:disabled) { background: var(--surface-2); }
     .btn.hint:disabled { opacity: .5; cursor: default; }
@@ -307,8 +307,8 @@ export function shareResult(attempts: readonly Attempt[], won: boolean, wordLeng
 
     /* The result: the answer's first letter as a tile, then the word in the card face. */
     .tile-mark {
-      width: 58px; height: 58px; display: grid; place-items: center; border: 2px solid var(--navy); border-radius: 4px;
-      background: var(--miss); color: var(--miss-ink); font: 400 30px/1 var(--display); text-transform: uppercase;
+      width: 58px; height: 58px; display: grid; place-items: center; border: 2px solid var(--navy); border-radius: var(--radius-sm);
+      background: var(--miss); color: var(--miss-ink); font: 400 var(--fs-3xl)/1 var(--display); text-transform: uppercase;
     }
     .outcome.won .tile-mark { background: var(--ok); color: var(--ok-ink); }
     .outcome strong { letter-spacing: .08em; text-transform: uppercase; }
@@ -335,10 +335,10 @@ export function shareResult(attempts: readonly Attempt[], won: boolean, wordLeng
       .letter-jacket { --chrome: 250px; }
     }
 
-    .kb-dialog h2 small { display: block; margin-top: 4px; font: 500 15px/1.3 var(--font); letter-spacing: 0; color: var(--muted); }
+    .kb-dialog h2 small { display: block; margin-top: 4px; font: 500 var(--fs-sm)/1.3 var(--font); letter-spacing: 0; color: var(--muted); }
     .muted, .fine { color: var(--muted); }
-    .fine { font-size: 15px; }
-    .hint-result { font: 400 24px/1.2 var(--display); color: var(--accent); }
+    .fine { font-size: var(--fs-sm); }
+    .hint-result { font: 400 var(--fs-xl)/1.2 var(--display); color: var(--accent); }
     .error { color: var(--bad); font-weight: 700; }
     .choices, .resets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .resets p { flex-basis: 100%; margin: 4px 0; color: var(--muted); }
@@ -346,31 +346,31 @@ export function shareResult(attempts: readonly Attempt[], won: boolean, wordLeng
     .help { display: grid; gap: 4px; }
     .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .legend li { display: flex; gap: 10px; align-items: baseline; }
-    .legend i { flex: none; width: 16px; height: 16px; border: 2px solid var(--navy); border-radius: 3px; translate: 0 2px; }
+    .legend i { flex: none; width: 16px; height: 16px; border: 2px solid var(--navy); border-radius: var(--radius-sm); translate: 0 2px; }
     .legend .ok { background: var(--ok); }
     .legend .close { background: var(--close); }
     .legend .miss { background: var(--miss); }
 
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
-    .stats div { padding: 12px 6px; border: 2px solid var(--navy); border-radius: 4px; background: var(--cream); text-align: center; }
-    .stats dd { margin: 0; font: 400 26px/1.1 var(--display); }
-    .stats dt { margin-top: 3px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .stats div { padding: 12px 6px; border: 2px solid var(--navy); border-radius: var(--radius-sm); background: var(--cream); text-align: center; }
+    .stats dd { margin: 0; font: 400 var(--fs-2xl)/1.1 var(--display); }
+    .stats dt { margin-top: 3px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
     .bars { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 4px; }
     .bars li { display: grid; grid-template-columns: 14px 1fr; align-items: center; gap: 8px; font-weight: 700; }
     .bars i {
-      min-width: 26px; padding: 1px 7px; border-radius: 3px; background: var(--navy); color: var(--cream);
-      font-style: normal; font-size: 15px; text-align: right; box-sizing: border-box;
+      min-width: 26px; padding: 1px 7px; border-radius: var(--radius-sm); background: var(--navy); color: var(--cream);
+      font-style: normal; font-size: var(--fs-sm); text-align: right; box-sizing: border-box;
     }
     .bars .latest { background: var(--ok); }
     .bars .zero { background: var(--miss); color: var(--miss-ink); }
 
     @media (max-width: 420px) {
-      .tile-mark { width: 48px; height: 48px; font-size: 25px; }
+      .tile-mark { width: 48px; height: 48px; font-size: var(--fs-2xl); }
     }
     /* On the narrowest phones the word lengths and the guess count must still share one row. */
     @media (max-width: 360px) {
       .lengths { gap: 6px; }
-      .status { font-size: 15px; }
+      .status { font-size: var(--fs-sm); }
     }
   `,
 })

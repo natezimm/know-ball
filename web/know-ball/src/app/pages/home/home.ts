@@ -197,18 +197,18 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .hero { padding: 12px 0 34px; max-width: 720px; }
-    .kicker { margin: 0 0 10px; color: var(--accent); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .18em; }
+    .kicker { margin: 0 0 10px; color: var(--accent); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .18em; }
     h1 { margin: 0; font: 400 clamp(32px, 6vw, 54px)/1.1 var(--display); }
     .script {
       display: inline-block; font: 400 1.3em/1 var(--script); color: var(--red); white-space: nowrap;
       text-shadow: 1.5px 1.5px 0 var(--cream), 3px 3px 0 var(--navy); transform: rotate(-3deg);
     }
-    .lede { color: var(--muted); font-size: 20px; margin: 18px 0 0; }
+    .lede { color: var(--muted); font-size: var(--fs-lg); margin: 18px 0 0; }
     /* On a phone the games come first: a shorter welcome, so the second card shows without scrolling. */
     @media (max-width: 500px) {
       .hero { padding: 0 0 20px; }
-      .kicker { margin-bottom: 6px; font-size: 13px; }
-      .lede { font-size: 17px; margin-top: 10px; }
+      .kicker { margin-bottom: 6px; font-size: var(--fs-xs); }
+      .lede { font-size: var(--fs-md); margin-top: 10px; }
     }
 
     /* Three across on a wide screen, with a short last row centred under the full one rather than left behind. */
@@ -230,34 +230,34 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
     /* Each game is a card from the same set: trim colour outside, then a cream gap and a navy line. */
     .card {
       position: relative; isolation: isolate; min-height: 220px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 6px;
-      background: var(--surface); border: 6px solid var(--trim); border-radius: 8px;
+      background: var(--surface); border: 6px solid var(--trim); border-radius: var(--radius-lg);
       box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--navy), var(--card-lift);
-      transition: transform .12s ease, box-shadow .12s ease;
+      transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
     }
     .card.off { opacity: .75; }
     .top { display: flex; align-items: center; justify-content: space-between; }
-    .no { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
-    .streak { margin-left: auto; margin-right: 8px; font-weight: 700; font-size: 15px; }
+    .no { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+    .streak { margin-left: auto; margin-right: 8px; font-weight: 700; font-size: var(--fs-sm); }
     .glyph {
       width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
       background: var(--navy); color: var(--cream); box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--trim);
     }
     .glyph svg { display: block; }
-    h2 { margin: 8px 0 0; font: 400 21px/1.15 var(--display); }
-    p { margin: 0; flex: 1; color: var(--muted); font-size: 17px; line-height: 1.3; }
+    h2 { margin: 8px 0 0; font: 400 var(--fs-lg)/1.15 var(--display); }
+    p { margin: 0; flex: 1; color: var(--muted); font-size: var(--fs-md); line-height: 1.3; }
     .badge {
-      align-self: flex-start; margin-top: 10px; padding: 3px 12px; border: 2px solid var(--navy); border-radius: 999px;
-      font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+      align-self: flex-start; margin-top: 10px; padding: 3px 12px; border: 2px solid var(--navy); border-radius: var(--radius-pill);
+      font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
     }
     .badge.play { background: var(--accent); color: var(--accent-ink); text-decoration: none; }
     /* A game with editions in other leagues shows a tile for each league, two to a row. */
     .leagues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
     .badge.league {
-      margin: 0; align-self: stretch; min-height: 50px; padding: 5px 6px 6px; border-radius: 8px;
+      margin: 0; align-self: stretch; min-height: 50px; padding: 5px 6px 6px; border-radius: var(--radius-lg);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       text-align: center; letter-spacing: .04em; box-shadow: 2px 2px 0 var(--navy);
     }
-    .league .lg { display: inline-flex; align-items: center; gap: 6px; font: 400 15px/1 var(--display); letter-spacing: .06em; }
+    .league .lg { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--fs-sm)/1 var(--display); letter-spacing: .06em; }
     .league .ball { flex: none; display: block; }
     .league .st { line-height: 1.15; text-wrap: balance; }
     .league .nw { white-space: nowrap; }
@@ -265,23 +265,23 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
     .leagues.odd > :first-child { grid-column: 1 / -1; flex-direction: row; gap: 10px; }
     /* The first league's link covers the card; each other league is a link of its own above it. */
     .badge.edition { position: relative; z-index: 4; }
-    .badge.play.edition::after { inset: 0; z-index: auto; border-radius: 8px; }
+    .badge.play.edition::after { inset: 0; z-index: auto; border-radius: var(--radius-lg); }
     .badge.done { background: var(--ok); color: var(--ok-ink); }
     /* A miss is finished too, but it doesn't wear a solve's green. */
     .badge.done.missed { background: var(--miss); color: var(--miss-ink); }
     /* Stretch the link over the whole card so the card itself is the tap target. */
-    .badge.play::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: 4px; }
+    .badge.play::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: var(--radius-sm); }
     /* The card's number in the set, on a tab that breaks the bottom border. */
     .set-no {
-      position: absolute; right: 16px; bottom: -13px; padding: 2px 7px 1px; border: 2px solid var(--trim); border-radius: 4px;
-      background: var(--surface); color: var(--navy); font: 400 13px/1.2 var(--display); letter-spacing: .06em;
+      position: absolute; right: 16px; bottom: -13px; padding: 2px 7px 1px; border: 2px solid var(--trim); border-radius: var(--radius-sm);
+      background: var(--surface); color: var(--navy); font: 400 var(--fs-xs)/1.2 var(--display); letter-spacing: .06em;
     }
     .card:has(.play):hover { transform: translateY(-3px) rotate(-.6deg); }
     /* With a mouse the card turns toward the pointer and lifts off the table. */
     .card:has(.play).tilting {
       transform: perspective(800px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-4px);
       box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--navy), 6px 12px 0 rgb(29 43 83 / .14);
-      transition: box-shadow .12s ease;
+      transition: box-shadow var(--dur-fast) ease;
     }
 
     @media (prefers-reduced-motion: reduce) {

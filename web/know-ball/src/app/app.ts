@@ -33,7 +33,7 @@ import { noteReturningPlayer } from './core/first-visit';
   styles: `
     /* The first stop for the Tab key, off screen until it has focus. */
     .skip {
-      position: absolute; left: 8px; top: -60px; z-index: 30; padding: 8px 14px; border: 2px solid var(--navy); border-radius: 4px;
+      position: absolute; left: 8px; top: -60px; z-index: 30; padding: 8px 14px; border: 2px solid var(--navy); border-radius: var(--radius-sm);
       background: var(--cream); color: var(--navy); font-weight: 700; text-decoration: none;
     }
     .skip:focus { top: 8px; }
@@ -41,18 +41,18 @@ import { noteReturningPlayer } from './core/first-visit';
     .bar {
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
       padding: 12px 20px; position: sticky; top: 0; z-index: 10;
-      background: var(--navy); color: var(--cream);
+      background: var(--navy); color: var(--cream); --focus: var(--mustard);
       border-bottom: 5px solid var(--red); box-shadow: 0 2px 0 var(--cream), 0 4px 0 var(--navy);
     }
     .brand {
       display: flex; align-items: center; gap: 9px; text-decoration: none; white-space: nowrap;
-      font-family: var(--display); font-weight: 400; font-size: 19px; letter-spacing: .06em;
+      font-family: var(--display); font-weight: 400; font-size: var(--fs-lg); letter-spacing: .06em;
     }
-    .mark { color: var(--mustard); font-size: 18px; line-height: 1; }
+    .mark { color: var(--mustard); font-size: var(--fs-base); line-height: 1; }
     nav { display: flex; gap: 2px; }
     nav a {
       text-decoration: none; padding: 6px 10px; white-space: nowrap; color: rgb(246 236 210 / .72);
-      font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+      font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
     }
     nav a:hover { color: var(--cream); }
     nav a.active { color: var(--mustard); }
@@ -60,21 +60,21 @@ import { noteReturningPlayer } from './core/first-visit';
     .footer {
       max-width: 1040px; margin: 0 auto; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px));
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px;
-      border-top: 1px solid var(--tan); color: var(--muted); font-size: 15px;
+      border-top: 1px solid var(--tan); color: var(--muted); font-size: var(--fs-sm);
     }
     .footer > span a { text-underline-offset: 3px; }
     .footer nav { flex-wrap: wrap; }
-    .footer nav a { color: var(--muted); font-size: 13px; white-space: normal; }
+    .footer nav a { color: var(--muted); font-size: var(--fs-xs); white-space: normal; }
     .footer a:hover { color: var(--navy); }
-    .disclaimer { flex-basis: 100%; margin: 0; font-size: 13px; }
+    .disclaimer { flex-basis: 100%; margin: 0; font-size: var(--fs-xs); }
     @media (max-width: 480px) {
       .bar { padding: 10px 14px; gap: 8px; }
-      .brand { font-size: 16px; gap: 7px; }
+      .brand { font-size: var(--fs-sm); gap: 7px; }
       nav { gap: 0; }
-      nav a { padding: 6px 7px; font-size: 13px; letter-spacing: .05em; }
+      nav a { padding: 6px 7px; font-size: var(--fs-xs); letter-spacing: .05em; }
     }
     @media (max-width: 380px) {
-      .brand { font-size: 15px; }
+      .brand { font-size: var(--fs-sm); }
       nav a { padding: 6px 5px; letter-spacing: .03em; }
     }
   `,
