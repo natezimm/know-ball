@@ -1,0 +1,84 @@
+name: Visual
+
+# Screenshot comparisons of the pages whose look does not depend on the day's puzzle (playwright.visual.config.ts).
+# Every push to main that touches the web app saves fresh baselines in the Actions cache; a pull request is
+# compared against the latest of them, and any page that moved by more than 1% of its pixels fails the run with
+# the before, after and diff images in its artifact. Apart from CI, so it reports and never holds a deploy:
+# a change meant to move pixels is fine to merge, and main's next run makes the new look the baseline.
+on:
+  push:
+    branches: [main]
+    paths: ["web/know-ball/**", ".github/workflows/visual.yml"]
+  pull_request:
+    paths: ["web/know-ball/**", ".github/workflows/visual.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      TriviaTfm: net11.0
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    defaults:
+      run:
+        working-directory: web/know-ball
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/know-ball/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+
+      - name: Restore main's baselines
+        if: github.ref != 'refs/heads/main'
+        id: baseline
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: web/know-ball/visual/__screenshots__
+          key: visual-baseline-${{ github.sha }}
+          restore-keys: visual-baseline-
+
+      - name: Compare with main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          if [ "${{ steps.baseline.outputs.cache-matched-key }}" = "" ]; then
+            echo "No baselines from main yet; recording them without comparing." >> "$GITHUB_STEP_SUMMARY"
+            npx playwright test -c playwright.visual.config.ts --update-snapshots=all
+          else
+            npx playwright test -c playwright.visual.config.ts
+          fi
+
+      - name: Record baselines
+        if: github.ref == 'refs/heads/main'
+        run: npx playwright test -c playwright.visual.config.ts --update-snapshots=all
+      - name: Save baselines
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: web/know-ball/visual/__screenshots__
+          key: visual-baseline-${{ github.sha }}
+
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-report
+          path: |
+            web/know-ball/visual-report
+            web/know-ball/test-results/visual
+          retention-days: 14
