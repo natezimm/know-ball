@@ -319,3 +319,8 @@ dialog.kb-dialog::backdrop { background: rgb(29 43 83 / .6); }
 /* In a game, the notice hangs just under the guess box, so it never hides the title or the league switch.
    It sits under the search results (z-index 5) and lets taps through, so typing the next guess is never blocked. */
 .kb-toast.below { position: absolute; top: calc(100% + 8px); z-index: 4; width: max-content; max-width: 100%; font-size: var(--fs-sm); pointer-events: none; }
+
+/* Loading placeholders: a shape where content will land, breathing gently so it reads as "on its way". */
+@keyframes kb-pulse { from { opacity: .55; } to { opacity: 1; } }
+.kb-skeleton { display: block; border-radius: var(--radius-sm); background: var(--surface-2); animation: kb-pulse 1.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .kb-skeleton { animation: none; } }

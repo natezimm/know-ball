@@ -2,7 +2,10 @@ import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@a
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { GameApi, GameSlug, GameStats, LEAGUE_NAMES, League, OTHER_LEAGUES, TodayEntry } from '../../core/game-api';
-import { NumbersToday, numbersStreak, numbersToday } from '../../core/numbers-today';
+import { easternDate, nextEasternMidnight } from '../../core/games';
+import { numbersStreak, numbersToday } from '../../core/numbers-today';
+import { PuzzleStatus, cardStatus, quizStatus, todayPlan } from '../../core/today-plan';
+import { Countdown } from '../../shared/countdown/countdown';
 import { Tilt } from '../../shared/tilt/tilt';
 
 interface GameCard {
@@ -25,67 +28,53 @@ interface GameCard {
   quiz?: boolean;
 }
 
-/**
- * What a card says under its blurb, and whether it can be opened. A daily solved today turns foil, in gold when it
- * took one guess, so the cards you have won today look like the ones worth keeping.
- */
-export function cardStatus(
-  card: Pick<GameCard, 'daily' | 'play' | 'limitsMisses'>, today: TodayEntry | undefined, loaded: boolean | null,
-): { label: string; open: boolean; done?: boolean; missed?: boolean; foil?: 'gold' | 'holo' } {
-  if (!card.daily) return { label: card.play ?? 'Play anytime', open: true };
-  if (loaded === null) return { label: 'Checking today…', open: false };
-  if (!today) return loaded ? { label: 'Coming soon', open: false } : { label: 'Play today', open: true };
-  if (!today.available) return { label: 'No puzzle today', open: false };
-
-  if (card.limitsMisses) {
-    switch (today.status) {
-      case 'won':
-        return { label: 'Full photo', open: true, done: true, foil: today.guesses === 0 ? 'gold' : 'holo' };
-      case 'playing':
-        return { label: `Carry on · ${today.guesses} of ${today.maxGuesses} misses`, open: true };
-    }
-  }
-
-  switch (today.status) {
-    case 'won':
-      return { label: today.guesses === 1 ? 'Solved in 1 guess' : `Solved in ${today.guesses}`, open: true, done: true, foil: today.guesses === 1 ? 'gold' : 'holo' };
-    case 'lost':
-      return { label: 'Missed', open: true, done: true, missed: true };
-    case 'playing':
-      return { label: `Carry on · ${today.guesses} of ${today.maxGuesses}`, open: true };
-    default:
-      return { label: `Play No. ${today.number}`, open: true };
-  }
-}
-
-/** The quiz card: today's score once finished, in foil for three or more right and gold for all five. */
-export function quizStatus(play: string, today: NumbersToday | null): ReturnType<typeof cardStatus> {
-  if (!today) return { label: play, open: true };
-  if (today.complete) {
-    return { label: `Scored ${today.correct} of 5`, open: true, done: true, foil: today.correct === 5 ? 'gold' : today.correct >= 3 ? 'holo' : undefined };
-  }
-  return today.answered ? { label: `Carry on · ${today.answered} of 5`, open: true } : { label: play, open: true };
-}
+export { cardStatus, quizStatus };
 
 /** A daily's edition in one league: a tile on the card, with its own link. */
 interface Edition {
   league: League;
   name: string;
   link: string;
-  status: ReturnType<typeof cardStatus>;
+  status: PuzzleStatus;
 }
 
-const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
 @Component({
   selector: 'app-home',
-  imports: [NgTemplateOutlet, RouterLink, Tilt],
+  imports: [NgTemplateOutlet, RouterLink, Tilt, Countdown],
   template: `
     <section class="hero">
       <p class="kicker">Daily sports trivia</p>
       <h1>{{ countWord() }} ways to prove you <span class="script">know ball.</span></h1>
       <p class="lede">A new puzzle in every daily game at midnight Eastern, and Letter Jacket whenever you want it.</p>
     </section>
+
+    <!-- Today at a glance: how many of today's puzzles are done, and the one to play next. -->
+    @if (plan(); as plan) {
+      <section class="today" aria-labelledby="today-title">
+        <div class="today-count">
+          <h2 id="today-title" class="kb-label">Today · {{ dateLabel() }}</h2>
+          <p><strong>{{ plan.played }}</strong> of {{ plan.total }} played@if (bestStreak()) {<span class="today-streak"> · {{ bestStreak() }}-day streak</span>}</p>
+          <span class="meter" role="progressbar" aria-label="Today's puzzles played" [attr.aria-valuenow]="plan.played" aria-valuemin="0" [attr.aria-valuemax]="plan.total">
+            <i [style.width.%]="plan.total ? plan.played / plan.total * 100 : 0"></i>
+          </span>
+        </div>
+        @if (plan.next; as next) {
+          <a class="kb-btn primary today-go" [routerLink]="next.link">{{ next.status.playing ? 'Carry on' : 'Play next' }}: {{ next.title }} <span aria-hidden="true">→</span></a>
+        } @else {
+          <p class="today-done">All done. New puzzles in <app-countdown [until]="midnight()" (done)="rollover()" /></p>
+          <a class="kb-btn today-go" routerLink="/stats">Your stats</a>
+        }
+      </section>
+    } @else if (plan() === null && todayFailed()) {
+      <section class="today failed" role="status">
+        <p>Today's progress could not be loaded. The games still open below.</p>
+        <button type="button" class="kb-btn" (click)="loadToday()">Try again</button>
+      </section>
+    } @else {
+      <div class="today skeleton" aria-hidden="true"><span></span><span></span></div>
+    }
 
     <ul class="grid" aria-label="Games">
       @for (card of cards(); track card.name; let i = $index) {
@@ -141,7 +130,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
             <div class="leagues" [class.odd]="card.leagues.length % 2">
               @for (l of card.leagues; track l.league; let first = $first) {
                 @if (l.status.open) {
-                  <a class="badge play league" [class.edition]="!first" [class.done]="l.status.done" [class.missed]="l.status.missed" [routerLink]="l.link" [attr.aria-label]="card.name + ' ' + l.name + ': ' + l.status.label">
+                  <a class="badge play league" [class.edition]="!first" [class.playing]="l.status.playing" [class.done]="l.status.done" [class.missed]="l.status.missed" [routerLink]="l.link" [attr.aria-label]="card.name + ' ' + l.name + ': ' + l.status.label">
                     <ng-container *ngTemplateOutlet="ball; context: { $implicit: l }" />
                   </a>
                 } @else {
@@ -152,7 +141,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
               }
             </div>
           } @else if (card.status.open) {
-            <a class="badge play" [class.done]="card.status.done" [class.missed]="card.status.missed" [routerLink]="card.link" [attr.aria-label]="card.name + ': ' + card.status.label">{{ card.status.label }}</a>
+            <a class="badge play" [class.playing]="card.status.playing" [class.done]="card.status.done" [class.missed]="card.status.missed" [routerLink]="card.link" [attr.aria-label]="card.name + ': ' + card.status.label">{{ card.status.label }}</a>
           } @else {
             <span class="badge">{{ card.status.label }}</span>
           }
@@ -211,6 +200,34 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
       .lede { font-size: var(--fs-md); margin-top: 10px; }
     }
 
+    /* The scoreboard above the grid: navy like the header, with the day's count and the one red button on the page. */
+    .today {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6);
+      margin: 0 0 var(--space-7); padding: var(--space-4) var(--space-5); min-height: 92px;
+      background: var(--navy); color: var(--cream); border-radius: var(--radius-lg);
+      box-shadow: inset 0 0 0 2px var(--navy), inset 0 0 0 4px var(--cream), var(--card-lift); --focus: var(--mustard);
+    }
+    .today-count { display: grid; gap: var(--space-1); flex: 1 1 240px; }
+    .today h2 { margin: 0; color: var(--mustard); font: 700 var(--fs-xs)/1.2 var(--font); letter-spacing: .1em; }
+    .today p { flex: none; margin: 0; color: var(--cream); font-size: var(--fs-lg); line-height: 1.3; }
+    .today strong { font: 400 var(--fs-2xl)/1 var(--display); }
+    .today-streak { color: rgb(246 236 210 / .8); font-size: var(--fs-md); }
+    .meter { display: block; height: 8px; max-width: 360px; border-radius: var(--radius-pill); background: rgb(246 236 210 / .2); overflow: hidden; }
+    .meter i { display: block; height: 100%; background: var(--mustard); border-radius: inherit; transition: width var(--dur-slow) var(--ease-out); }
+    .today .kb-btn { padding: 10px 18px; font-size: var(--fs-sm); border-color: var(--cream); }
+    .today .kb-btn:not(.primary) { background: transparent; color: var(--cream); }
+    .today .kb-btn:not(.primary):hover { background: rgb(246 236 210 / .12); }
+    .today-done { font-size: var(--fs-md) !important; }
+    .today.failed p { font-size: var(--fs-md); }
+    /* Holds the strip's place while today's progress loads, so the grid does not jump. */
+    .today.skeleton { justify-content: flex-start; flex-direction: column; align-items: flex-start; }
+    .today.skeleton span { display: block; height: 14px; width: 40%; border-radius: var(--radius-pill); background: rgb(246 236 210 / .18); animation: kb-pulse 1.2s ease-in-out infinite alternate; }
+    .today.skeleton span + span { width: 24%; height: 10px; }
+    @media (max-width: 500px) {
+      .today { margin-bottom: var(--space-6); padding: var(--space-4); }
+      .today-go { flex: 1 1 100%; text-align: center; white-space: normal; }
+    }
+
     /* Three across on a wide screen, with a short last row centred under the full one rather than left behind. */
     .grid {
       list-style: none; margin: 0; padding: 0;
@@ -249,7 +266,10 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
       align-self: flex-start; margin-top: 10px; padding: 3px 12px; border: 2px solid var(--navy); border-radius: var(--radius-pill);
       font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
     }
-    .badge.play { background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+    /* Tiles are quiet: red belongs to the one "Play next" button above the grid. Colour on a tile means a state. */
+    .badge.play { background: var(--surface); color: var(--navy); text-decoration: none; transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+    .badge.play:hover { background: var(--surface-2); }
+    .badge.play.playing { background: var(--close); color: var(--close-ink); }
     /* A game with editions in other leagues shows a tile for each league, two to a row. */
     .leagues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
     .badge.league {
@@ -257,6 +277,8 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       text-align: center; letter-spacing: .04em; box-shadow: 2px 2px 0 var(--navy);
     }
+    a.badge.league:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--navy); }
+    a.badge.league:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--navy); }
     .league .lg { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--fs-sm)/1 var(--display); letter-spacing: .06em; }
     .league .ball { flex: none; display: block; }
     .league .st { line-height: 1.15; text-wrap: balance; }
@@ -287,6 +309,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
     @media (prefers-reduced-motion: reduce) {
       .card { transition: none; }
       .card:has(.play):hover, .card:has(.play).tilting { transform: none; }
+      .today.skeleton span { animation: none; }
     }
   `,
 })
@@ -318,8 +341,10 @@ export class Home {
   private readonly today = signal<TodayEntry[] | null | undefined>(undefined);
   private readonly stats = signal<GameStats[]>([]);
   private readonly paused = signal<string[]>([]);
-  private readonly quiz = numbersToday();
-  private readonly quizStreak = numbersStreak();
+  /** Today's Eastern date, moved on by rollover() so a page left open overnight starts the new day whole. */
+  private readonly day = signal(easternDate());
+  private readonly quizState = computed(() => numbersToday(this.day()));
+  private readonly quizStreak = computed(() => numbersStreak(this.day()));
 
   protected readonly cards = computed(() => {
     const today = this.today();
@@ -330,8 +355,8 @@ export class Home {
       rows?.find((r) => r.game === game && (r.league ?? 'nba') === league);
     return this.games.map((card) => {
       const none = { leagues: [] as Edition[], anyEditionOpen: false };
-      if (paused.includes(card.link.slice(1))) return { ...card, status: { label: 'Taking a break', open: false } as ReturnType<typeof cardStatus>, ...none, streak: 0 };
-      if (card.quiz) return { ...card, status: quizStatus(card.play!, this.quiz), ...none, streak: this.quizStreak };
+      if (paused.includes(card.link.slice(1))) return { ...card, status: { label: 'Taking a break', open: false } as PuzzleStatus, ...none, streak: 0 };
+      if (card.quiz) return { ...card, status: quizStatus(card.play!, this.quizState()), ...none, streak: this.quizStreak() };
       const status = cardStatus(card, find(today, card.daily, 'nba'), loaded);
       // Another league's edition shows only once the API lists it for today.
       const editions: Edition[] = OTHER_LEAGUES.flatMap((league) => {
@@ -353,15 +378,45 @@ export class Home {
     });
   });
   protected readonly leagueNames = LEAGUE_NAMES;
-  protected readonly countWord = computed(() => this.today() === undefined ? 'Six' : COUNT_WORDS[this.cards().filter((c) => c.status.open).length] ?? 'Six');
+  /** The number of games in words, from the list itself, so a new game never leaves the welcome out of date. */
+  private readonly allGames = COUNT_WORDS[this.games.length] ?? String(this.games.length);
+  protected readonly plan = computed(() => {
+    const today = this.today();
+    return today ? todayPlan(today, this.quizState(), this.paused()) : null;
+  });
+  /** The longest run going in any daily, league or the quiz. */
+  protected readonly bestStreak = computed(() => Math.max(this.quizStreak(), ...this.stats().map((s) => s.currentStreak ?? 0)));
+  protected readonly dateLabel = computed(() => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' })
+    .format(new Date(`${this.day()}T12:00:00-05:00`)));
+  protected readonly midnight = signal(nextEasternMidnight());
+  protected readonly todayFailed = computed(() => this.today() === null);
+  private readonly api = inject(GameApi);
+  protected readonly countWord = computed(() => this.today() === undefined ? this.allGames : COUNT_WORDS[this.cards().filter((c) => c.status.open).length] ?? this.allGames);
 
   constructor() {
     // If the API is down the cards still link to the games, which report the problem themselves.
-    const api = inject(GameApi);
-    api.today().subscribe({ next: (entries) => this.today.set(entries), error: () => this.today.set(null) });
-    // Streaks are a bonus; the cards work without them.
-    api.stats().subscribe({ next: (stats) => this.stats.set(stats), error: () => {} });
+    const api = this.api;
+    this.loadToday();
+    this.loadStats();
     // A game paused by its feature flag shows as taking a break; without this list every game stays open.
     api.paused().subscribe({ next: (paused) => this.paused.set(paused), error: () => {} });
+  }
+
+  /** At midnight Eastern: the date, the quiz, streaks and the day's puzzles all move on together. */
+  protected rollover(): void {
+    this.day.set(easternDate());
+    this.midnight.set(nextEasternMidnight());
+    this.loadToday();
+    this.loadStats();
+  }
+
+  /** Streaks are a bonus; the cards work without them. */
+  private loadStats(): void {
+    this.api.stats().subscribe({ next: (stats) => this.stats.set(stats), error: () => {} });
+  }
+
+  protected loadToday(): void {
+    this.today.set(undefined);
+    this.api.today().subscribe({ next: (entries) => this.today.set(entries), error: () => this.today.set(null) });
   }
 }
