@@ -36,7 +36,7 @@ interface Row {
       display: grid; place-items: center; user-select: none; text-transform: uppercase;
       font-family: var(--display); font-weight: 400; font-size: calc(var(--tile, 52px) * .5); line-height: 1;
     }
-    .tile { border-color: rgb(29 43 83 / .4); }
+    .tile { border-color: color-mix(in srgb, var(--line) 40%, transparent); }
     .row.active .tile { border-color: var(--line); }
     .row.active .tile.filled { border-color: var(--accent); animation: pop 120ms ease-out; }
     .row.active .tile.cursor { box-shadow: inset 0 -5px 0 var(--mustard); }
@@ -45,6 +45,8 @@ interface Row {
 
     .tile.correct { --status: var(--ok); --status-ink: var(--ok-ink); }
     .tile.present { --status: var(--close); --status-ink: var(--close-ink); }
+    /* Stripes on a letter in the word but out of place, so it never rests on telling mustard from green. */
+    .tile.present.scored { background-image: var(--clue-stripes); }
     .tile.absent { --status: var(--miss); --status-ink: var(--miss-ink); }
     /* The static colours are the end state; the animation hides them until each tile's turn. */
     .tile.scored {

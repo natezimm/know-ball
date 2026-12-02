@@ -181,7 +181,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
         <p>After each guess the tiles show how close you are:</p>
         <ul class="legend">
           <li><i class="ok"></i><span><b>Teal</b>: the letter is in the word, in that spot.</span></li>
-          <li><i class="close"></i><span><b>Mustard</b>: the letter is in the word, somewhere else.</span></li>
+          <li><i class="close"></i><span><b>Striped mustard</b>: the letter is in the word, somewhere else.</span></li>
           <li><i class="miss"></i><span><b>Tan</b>: the letter is not in the word.</span></li>
         </ul>
         <p>Stuck? The Category and Letter hints are free and never use up a guess.</p>
@@ -306,7 +306,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     }
     .btn.hint:hover:not(:disabled) { background: var(--surface-2); }
     .btn.hint:disabled { opacity: .5; cursor: default; }
-    .btn.hint.revealed { border-style: solid; background: var(--mustard); }
+    .btn.hint.revealed { border-style: solid; background: var(--mustard); color: var(--mustard-ink); }
     .hint.revealed:disabled { opacity: 1; }
 
     /* The result: the answer's first letter as a tile, then the word in the card face. */
@@ -352,7 +352,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     .legend li { display: flex; gap: 10px; align-items: baseline; }
     .legend i { flex: none; width: 16px; height: 16px; border: 2px solid var(--navy); border-radius: var(--radius-sm); translate: 0 2px; }
     .legend .ok { background: var(--ok); }
-    .legend .close { background: var(--close); }
+    .legend .close { background: var(--close) var(--clue-stripes); }
     .legend .miss { background: var(--miss); }
 
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }

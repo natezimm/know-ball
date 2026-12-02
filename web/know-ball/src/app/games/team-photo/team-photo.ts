@@ -296,7 +296,7 @@ export function photoRows(
       border: 6px solid var(--cream); outline: 3px solid var(--navy);
       background:
         repeating-linear-gradient(180deg, transparent 0 22px, rgb(255 255 255 / .03) 22px 24px),
-        linear-gradient(180deg, #2b4a7d 0%, var(--navy) 60%, #7a5530 60%, #5e4024 100%);
+        linear-gradient(180deg, #2b4a7d 0%, var(--print-navy) 60%, #7a5530 60%, #5e4024 100%);
       box-shadow: var(--card-lift);
     }
     .plaque {
@@ -328,22 +328,22 @@ export function photoRows(
     @keyframes pose { from { transform: scale(.6); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .found .face { animation: none; } }
     .figure { position: relative; width: 70%; height: 78%; opacity: .35; }
-    .figure i { position: absolute; left: 32%; top: 6%; width: 36%; aspect-ratio: 1; border-radius: 50%; background: var(--cream); }
-    .figure u { position: absolute; left: 6%; right: 6%; bottom: -4%; height: 46%; border-radius: 50% 50% 0 0; background: var(--cream); }
+    .figure i { position: absolute; left: 32%; top: 6%; width: 36%; aspect-ratio: 1; border-radius: 50%; background: var(--print-cream); }
+    .figure u { position: absolute; left: 6%; right: 6%; bottom: -4%; height: 46%; border-radius: 50% 50% 0 0; background: var(--print-cream); }
     .pos {
       position: absolute; top: 5px; left: 50%; transform: translateX(-50%); padding: 0 4px; border-radius: var(--radius-sm);
-      font: 400 var(--fs-xs)/1.3 var(--display); letter-spacing: .03em; color: var(--cream); background: rgb(29 43 83 / .55);
+      font: 400 var(--fs-xs)/1.3 var(--display); letter-spacing: .03em; color: var(--print-cream); background: rgb(29 43 83 / .55);
     }
     .plate {
       display: grid; max-width: 104px; padding: 2px 6px; border-radius: var(--radius-sm); text-align: center; line-height: 1.15;
-      background: rgb(0 0 0 / .35); color: var(--cream);
+      background: rgb(0 0 0 / .35); color: var(--print-cream);
     }
     .plate small { font-size: var(--fs-xs); white-space: nowrap; }
     .plate small:last-of-type { opacity: .85; }
     /* "6.8 reb · 5.4 ast" breaks between its parts, never inside one. */
     .plate .part { display: inline-block; white-space: nowrap; }
     .plate b { font-size: var(--fs-xs); overflow-wrap: anywhere; }
-    .found .plate { background: var(--mustard); color: var(--navy); }
+    .found .plate { background: var(--mustard); color: var(--mustard-ink); }
     .missed .plate { background: var(--red); color: var(--cream); }
 
     .count { margin: 0; text-align: center; font-weight: 700; color: var(--muted); }

@@ -184,7 +184,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     .panel {display:grid;gap:12px;padding:20px;background:var(--surface);border:2px solid var(--navy);border-radius:var(--radius-lg);box-shadow:4px 4px 0 var(--navy);}
     fieldset {border:0;padding:0;margin:0;min-width:0;}
     .qmeta {font-size:var(--fs-xs);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
-    .hot {justify-self:start;padding:2px 8px;border-radius:var(--radius-sm);background:var(--mustard);color:var(--navy);font-weight:700;font-size:var(--fs-sm);}
+    .hot {justify-self:start;padding:2px 8px;border-radius:var(--radius-sm);background:var(--mustard);color:var(--mustard-ink);font-weight:700;font-size:var(--fs-sm);}
 
     /* Each answer is a card: a lettered badge, the name, and once locked, its real number with a bar to scale. */
     .choice {position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:8px 0;padding:11px 12px;
@@ -192,7 +192,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     .choice input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2;}
     .choice:hover:not(.locked) {background:var(--surface-2);}
     .choice:has(input:checked):not(.locked) {background:var(--navy);color:var(--cream);transform:translateX(4px);}
-    .choice:has(input:checked):not(.locked) .letter {background:var(--mustard);color:var(--navy);}
+    .choice:has(input:checked):not(.locked) .letter {background:var(--mustard);color:var(--mustard-ink);}
     .choice:has(input:focus-visible) {outline:3px solid var(--mustard);outline-offset:2px;}
     .choice.locked {cursor:default;} .choice.locked input {cursor:default;}
     .letter {position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;border:2px solid currentColor;border-radius:50%;

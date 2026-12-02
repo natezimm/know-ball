@@ -148,7 +148,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
       color: var(--muted); font-weight: 700; line-height: 1.15; min-width: 0; overflow-wrap: anywhere;
     }
     .hints small { font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; }
-    .hints .open { border-style: solid; background: var(--mustard); color: var(--navy); }
+    .hints .open { border-style: solid; background: var(--mustard); color: var(--mustard-ink); }
     /* A hint opened by the guess just made turns over like a card. */
     .hints .fresh { animation: hint-flip .5s ease-out both; }
     @keyframes hint-flip { from { transform: rotateY(90deg); } }
@@ -160,7 +160,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
     .misses app-avatar { --size: 26px; }
     .misses s { flex: 1; min-width: 0; font-weight: 700; text-decoration-color: var(--bad); text-decoration-thickness: 2px; overflow-wrap: anywhere; }
     .misses small { flex: none; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--miss); color: var(--miss-ink); font-size: var(--fs-xs); font-weight: 700; }
-    .misses small.shared { background: var(--close); color: var(--close-ink); }
+    .misses small.shared { background: var(--close) var(--clue-stripes); color: var(--close-ink); }
     /* On a phone the name gets the whole line and its tag sits under it. */
     @media (max-width: 400px) {
       .misses li { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; row-gap: 2px; }
