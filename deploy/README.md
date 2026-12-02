@@ -58,6 +58,11 @@ sudo certbot --nginx -d knowball.nathanzimmerman.com
 Certbot needs the DNS record from step 1 to be live. It adds the HTTPS server and the redirect from HTTP, and
 renews the certificate with the others.
 
+The config sets `server_tokens off` so responses do not name the nginx version. On a VM set up before that line
+was added, add it by hand to each `server` block certbot left in the live file (or once in the `http` block of
+`/etc/nginx/nginx.conf`), then `sudo nginx -t && sudo systemctl reload nginx`. The site sends its own safety
+headers (nosniff, no framing, HSTS), so nginx needs nothing more.
+
 ### 5. A deploy key for GitHub Actions
 
 ```sh

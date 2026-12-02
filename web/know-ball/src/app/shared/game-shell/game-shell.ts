@@ -60,7 +60,14 @@ function atRest(): boolean {
 
       @switch (store.phase()) {
         @case ('loading') {
-          <p class="state" role="status">Loading the puzzle…</p>
+          <!-- The shape of a game board, so nothing jumps when the puzzle lands. -->
+          <div class="state loading" role="status">
+            <span class="visually-hidden">Loading the puzzle…</span>
+            <span class="kb-skeleton bar" aria-hidden="true"></span>
+            @for (row of [1, 2, 3, 4]; track row) {
+              <span class="kb-skeleton row" aria-hidden="true"></span>
+            }
+          </div>
         }
         @case ('error') {
           <div class="state" role="alert">
@@ -245,6 +252,10 @@ function atRest(): boolean {
 
     .state { margin: 40px 0; text-align: center; font-size: var(--fs-lg); }
     .state p { margin: 0 0 14px; }
+    .state.loading { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; }
+    .state.loading .bar { height: 54px; border-radius: var(--radius-md); }
+    .state.loading .row { height: 44px; }
+    .state.loading .row:nth-child(n + 4) { opacity: .7; }
 
     .result app-avatar { --size: 64px; }
 

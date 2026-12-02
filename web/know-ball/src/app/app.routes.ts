@@ -187,5 +187,18 @@ export const routes: Routes = [
     data: { noindex: true } satisfies PageMetaData,
     loadChildren: () => import('./mockups/mockups.routes').then((m) => m.MOCKUP_ROUTES),
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: 'about',
+    title: 'About — Know Ball',
+    data: {
+      description: 'About Know Ball: how the daily sports trivia games work, what the site keeps about you (no accounts, no ads, no trackers) and where the data comes from.',
+    } satisfies PageMetaData,
+    loadComponent: () => import('./pages/about/about').then((m) => m.About),
+  },
+  // Old bookmarks for the retired photo game and admin page go home rather than to the 404 page.
+  { path: 'whos-that', redirectTo: '/' },
+  { path: 'whos-that/puzzle/:puzzleId', redirectTo: '/' },
+  { path: 'admin', redirectTo: '/' },
+  // Anything else is a page that does not exist; the server sends it with a 404 status too.
+  { path: '**', title: 'Page not found — Know Ball', data: { noindex: true } satisfies PageMetaData, loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound) },
 ];

@@ -2,16 +2,17 @@ import { expect, test } from './support';
 
 test('portfolio navigation, metadata and social preview describe the game site', async ({ page, request }) => {
   await page.goto('/');
-  // The way back to the games shows inside a game, not on the home page where they already are; Stats shows everywhere.
+  // The same three links on every page, with the one you are on marked.
   const main = page.getByRole('navigation', { name: 'Main', exact: true });
-  await expect(main.getByRole('link')).toHaveText(['Stats']);
+  await expect(main.getByRole('link')).toHaveText(['Games', 'Stats', 'About']);
+  await expect(main.getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page');
   await page.goto('/letter-jacket');
   await main.getByRole('link', { name: 'Games' }).click();
   await expect(page).toHaveURL(/\/$/);
   const footer = page.getByRole('contentinfo');
   await expect(footer.getByRole('link', { name: 'Nathan Zimmerman' })).toHaveAttribute('href', 'https://www.nathanzimmerman.com/');
   await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/natezimm/know-ball');
-  await expect(footer.getByRole('link')).toHaveText(['Nathan Zimmerman', 'GitHub']);
+  await expect(footer.getByRole('link')).toHaveText(['Nathan Zimmerman', 'About', 'Privacy', 'Your stats', 'Report a problem', 'GitHub']);
   await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', /photo/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://knowball.nathanzimmerman.com/social-card.png');
   const image = await request.get('/social-card.png');
@@ -20,6 +21,16 @@ test('portfolio navigation, metadata and social preview describe the game site',
   const bytes = await image.body();
   expect(bytes.readUInt32BE(16)).toBe(1200);
   expect(bytes.readUInt32BE(20)).toBe(630);
+});
+
+test('an address that is no page shows the 404 page with a 404 status', async ({ page }) => {
+  const response = await page.goto('/no-such-page');
+  expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle('Page not found — Know Ball');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('out of bounds');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  await page.getByRole('link', { name: 'All games' }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('search engines get a robots file, a sitemap and one address per game', async ({ page, request }) => {

@@ -38,13 +38,55 @@ public sealed class StaticSiteTests(ApiFactory factory) : IDisposable
     }
 
     [Fact]
-    public async Task The_app_shell_is_compressed_but_not_kept()
+    public async Task The_app_shell_is_compressed_and_checked_each_visit()
     {
-        var response = await Site().SendAsync(Get("/some/game/route"));
+        var response = await Site().SendAsync(Get("/scouting-report/nfl"));
 
         response.EnsureSuccessStatusCode();
         Assert.Single(response.Content.Headers.ContentEncoding);
-        Assert.Null(response.Headers.CacheControl);
+        Assert.Equal("no-cache", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task An_address_that_is_no_page_gets_the_shell_with_a_404()
+    {
+        var response = await Site().GetAsync("/no-such-page");
+
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("<app-root>", await response.Content.ReadAsStringAsync());
+        Assert.Equal(System.Net.HttpStatusCode.OK, (await Site().GetAsync("/")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Every_response_carries_the_browser_safety_headers()
+    {
+        foreach (var path in new[] { "/", "/api/stats/summary" })
+        {
+            var response = await Site().GetAsync(path);
+            Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+            Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+            Assert.Contains("frame-ancestors 'none'", response.Headers.GetValues("Content-Security-Policy").Single());
+            Assert.True(response.Headers.Contains("Referrer-Policy"));
+            Assert.True(response.Headers.Contains("Permissions-Policy"));
+            // The test server speaks plain http, so the site must not pin it to HTTPS.
+            Assert.False(response.Headers.Contains("Strict-Transport-Security"));
+        }
+    }
+
+    [Fact]
+    public void The_server_knows_every_page_the_app_routes_to()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "KnowBall.sln"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var routes = File.ReadAllText(Path.Combine(dir.FullName, "web", "know-ball", "src", "app", "app.routes.ts"));
+        var segments = System.Text.RegularExpressions.Regex.Matches(routes, @"path: '([^'*]*)'")
+            .Select(m => m.Groups[1].Value.Split('/')[0])
+            .Distinct()
+            .ToList();
+
+        Assert.NotEmpty(segments);
+        Assert.All(segments, segment => Assert.Contains(segment, KnowBall.Api.Endpoints.SiteShell.PageSegments));
     }
 
     [Fact]

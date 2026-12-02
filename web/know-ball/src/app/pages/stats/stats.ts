@@ -31,7 +31,10 @@ const TRIM: Record<string, string> = {
     </section>
 
     @if (loading()) {
-      <p class="state" role="status">Loading your stats…</p>
+      <div class="state loading" role="status">
+        <span class="visually-hidden">Loading your stats…</span>
+        <span class="kb-skeleton" aria-hidden="true"></span>
+      </div>
     } @else {
       <section class="card overall" style="--trim: var(--navy)" aria-labelledby="overall-title">
         <div class="head">
@@ -157,6 +160,8 @@ const TRIM: Record<string, string> = {
     }
     .lede { color: var(--muted); font-size: var(--fs-lg); margin: 14px 0 0; }
     .state { margin: 40px 0; text-align: center; font-size: var(--fs-lg); }
+    .state.loading { margin: 0; }
+    .state.loading .kb-skeleton { height: 320px; border-radius: var(--radius-lg); }
 
     /* Each panel is a card from the home page's set: trim outside, a cream gap, then a navy line. */
     .card {

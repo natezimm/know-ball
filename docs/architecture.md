@@ -69,7 +69,9 @@ Dotted lines are OpenTelemetry, sent only when an endpoint is configured ([obser
   sends it as `X-Anon-Id` on every API call (`core/anon-id.ts`). The service worker caches the app shell only;
   gameplay always goes to the API.
 - **API.** Applies EF Core migrations on start, rate limits every request per address, and serves the Angular
-  build from `wwwroot` with a fallback to `index.html` for client routes. Endpoints are listed in [api.md](api.md).
+  build from `wwwroot` with a fallback to `index.html` for client routes (a 404 status for an address that is no
+  page, from the list in `Api/Endpoints/SiteShell.cs`), and adds browser safety headers (nosniff, no framing,
+  referrer and permissions policies, HSTS over HTTPS) to every response. Endpoints are listed in [api.md](api.md).
 - **Importer.** The same image with a different entry point. It reloads the history every 30 days, loads rosters
   nightly and keeps 30 days of daily puzzles queued ahead. See [importer.md](importer.md).
 - **Database.** PostgreSQL in production. Tests and quick local runs use SQLite through the same EF Core model.
