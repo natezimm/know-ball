@@ -26,12 +26,14 @@ export function shareResult(attempts: readonly Attempt[], won: boolean, wordLeng
  * Letter Jacket: guess the sports word in six tries. A random word per
  * game, 4, 5 or 6 letters, category and letter hints, and stats per word length, in Know Ball's look.
  */
+import { TodayRail } from '../../shared/today-rail/today-rail';
 @Component({
   selector: 'app-letter-jacket',
-  imports: [NextGame, LetterJacketGrid, LetterJacketKeyboard, Tilt],
+  imports: [NextGame, LetterJacketGrid, LetterJacketKeyboard, Tilt, TodayRail],
   providers: [LetterJacketGame],
   host: { '(window:keydown)': 'onKeydown($event)' },
   template: `
+    <div class="kb-with-rail">
     <section class="letter-jacket" aria-label="Letter Jacket game">
       <header class="top kb-game-top">
         <h1 class="kb-wordmark">Letter Jacket</h1>
@@ -166,6 +168,8 @@ export function shareResult(attempts: readonly Attempt[], won: boolean, wordLeng
         <p class="kb-toast" role="status">{{ message }}</p>
       }
     </section>
+    <app-today-rail current="letter-jacket" />
+    </div>
 
     <dialog #helpDialog class="kb-dialog" aria-labelledby="letter-jacket-help-title" (click)="closeOnBackdrop($event)">
       <div class="kb-dialog-head">
