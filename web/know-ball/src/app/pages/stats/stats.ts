@@ -12,6 +12,7 @@ const TRIM: Record<string, string> = {
   'career-path': 'var(--mustard)',
   'back-of-the-card': 'var(--gold)',
   'team-photo': 'var(--red)',
+  'wrong-locker': 'var(--teal)',
   'numbers-dont-lie': 'var(--navy)',
 };
 

@@ -5,6 +5,7 @@ const scoutingReport = () => import('./games/scouting-report/scouting-report').t
 const careerPath = () => import('./games/career-path/career-path').then((m) => m.CareerPath);
 const backOfTheCard = () => import('./games/back-of-the-card/back-of-the-card').then((m) => m.BackOfTheCard);
 const teamPhoto = () => import('./games/team-photo/team-photo').then((m) => m.TeamPhoto);
+const wrongLocker = () => import('./games/wrong-locker/wrong-locker').then((m) => m.WrongLocker);
 
 // A game's bare address is today's puzzle; "/puzzle/:puzzleId" is one from the archive or a practice round.
 // Search engines index each game's bare address and skip archive puzzles and the design lab (core/page-meta.ts).
@@ -181,6 +182,24 @@ export const routes: Routes = [
     loadComponent: teamPhoto,
   },
   { path: 'team-photo/puzzle/:puzzleId', title: 'Team Photo — Know Ball', data: archive, loadComponent: teamPhoto },
+  {
+    path: 'wrong-locker',
+    title: 'Wrong Locker — Know Ball',
+    data: {
+      description: 'Wrong Locker: four NBA players to a locker room and one does not belong. Find him in five rooms before your third miss. A new puzzle every day.',
+    } satisfies PageMetaData,
+    loadComponent: wrongLocker,
+  },
+  {
+    path: 'wrong-locker/nfl',
+    title: 'Wrong Locker NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: 'Wrong Locker NFL: four NFL players to a locker room and one does not belong. Find him in five rooms before your third miss. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: wrongLocker,
+  },
+  { path: 'wrong-locker/puzzle/:puzzleId', title: 'Wrong Locker — Know Ball', data: archive, loadComponent: wrongLocker },
   {
     path: 'mockups',
     title: 'Mockups — Know Ball',

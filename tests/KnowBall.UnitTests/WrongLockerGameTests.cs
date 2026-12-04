@@ -1,0 +1,282 @@
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using KnowBall.Application.Games;
+using KnowBall.Application.Games.WrongLocker;
+using KnowBall.Application.Import;
+using KnowBall.Domain;
+
+namespace KnowBall.UnitTests;
+
+public class WrongLockerGameTests : IDisposable
+{
+    private const string Me = "player-one-1234";
+    private const string Slug = WrongLockerGame.GameSlug;
+    private static readonly string[] Colleges = ["Duke", "Kentucky", "UCLA", "Kansas", "Michigan", "Arizona", "Texas"];
+    private static readonly string[] AwardTypesInPlay = [AwardTypes.Mvp, AwardTypes.Rookie, AwardTypes.DefensivePlayer, AwardTypes.SixthMan];
+
+    private readonly TestDb _db = new();
+    private readonly FakeTimeProvider _clock = new(GameWorld.Start);
+    private readonly Dictionary<string, int> _ids = [];
+    private int _seattle;
+    private int _okc;
+
+    /// <summary>
+    /// A made-up league of 70 players whose schools, draft classes, teams and awards overlap in a regular pattern,
+    /// so there are plenty of rooms to build and plenty of near misses for the clarity check to throw out.
+    /// </summary>
+    public WrongLockerGameTests()
+    {
+        using var ctx = _db.NewContext();
+        var nba = new League { Code = "nba", Name = "NBA", Sport = "Basketball" };
+        var teams = new[] { ("BOS", "Boston", "Celtics"), ("NYK", "New York", "Knicks"), ("DEN", "Denver", "Nuggets"), ("OKC", "Oklahoma City", "Thunder"), ("MIA", "Miami", "Heat") }
+            .Select(t => new Team { League = nba, ExternalId = t.Item1, Abbreviation = t.Item1, City = t.Item2, Name = t.Item3 })
+            .ToList();
+        var sea = new Team { League = nba, ExternalId = "SEA", Abbreviation = "SEA", City = "Seattle", Name = "SuperSonics", Franchise = teams[3] };
+        ctx.Teams.AddRange(teams);
+        ctx.Teams.Add(sea);
+
+        for (var i = 0; i < 70; i++)
+        {
+            var name = $"Player {i:00}";
+            var team = teams[i % teams.Count];
+            var start = 1995 + (i * 3) % 20;
+            var player = new Player
+            {
+                League = nba, ExternalId = $"p{i}", FirstName = "Player", LastName = $"{i:00}", FullName = name, NormalizedName = name.ToLowerInvariant(),
+                // Every ninth player went straight from high school, so his school is not on record.
+                College = i % 9 == 4 ? null : Colleges[i % Colleges.Length],
+                DraftYear = i % 11 == 5 ? null : 1994 + (i * 5) % 13,
+                FromYear = start, ToYear = start + 4, Popularity = 100 - i, HeadshotUrl = $"https://heads/{i}.png",
+            };
+            player.Stints.Add(new PlayerTeamStint { Team = team, StartSeason = start, EndSeason = start + 4, Seasons = 5, Order = 0 });
+            if (i % 8 == 0) player.Awards.Add(new Award { Season = start + 2, Type = AwardTypesInPlay[(i / 8) % AwardTypesInPlay.Length] });
+            if (i % 6 == 0) player.Awards.Add(new Award { Season = start + 1, Type = AwardTypes.AllStar });
+            ctx.Players.Add(player);
+        }
+
+        // Two players for the franchise rule: one with the Sonics only, and a Thunder great.
+        ctx.Players.Add(new Player
+        {
+            League = nba, ExternalId = "sonic", FullName = "Sonic Only", NormalizedName = "sonic only", College = "Gonzaga", DraftYear = 1990, Popularity = 1,
+            Stints = [new PlayerTeamStint { Team = sea, StartSeason = 1990, EndSeason = 1994, Seasons = 5 }],
+        });
+        ctx.SaveChanges();
+        foreach (var p in ctx.Players) _ids[p.FullName] = p.Id;
+        _seattle = sea.Id;
+        _okc = teams[3].Id;
+    }
+
+    public void Dispose() => _db.Dispose();
+
+    private (GameService Service, PuzzleScheduler Scheduler, Infrastructure.Persistence.TriviaDbContext Ctx) Engine(int seed = 1)
+    {
+        var ctx = _db.NewContext();
+        var calendar = new PuzzleCalendar(_clock);
+        var registry = new GameRegistry([new WrongLockerGame(ctx)]);
+        var scheduler = new PuzzleScheduler(ctx, calendar, _clock, NullLogger<PuzzleScheduler>.Instance) { Random = new Random(seed) };
+        return (new GameService(ctx, registry, scheduler, calendar, _clock), scheduler, ctx);
+    }
+
+    private async Task<(GameState State, LockerSecret Secret)> Today(int seed = 1)
+    {
+        var (service, _, ctx) = Engine(seed);
+        var outcome = await service.GetDailyAsync(Slug, Me, default);
+        Assert.True(outcome.Ok, outcome.Error);
+        var puzzle = await ctx.Puzzles.SingleAsync(p => p.Id == outcome.Result!.PuzzleId);
+        return (outcome.Result!, System.Text.Json.JsonSerializer.Deserialize<LockerSecret>(puzzle.SecretJson, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!);
+    }
+
+    private async Task<GameState> Tap(int puzzleId, int playerId)
+    {
+        var outcome = await Engine().Service.GuessAsync(Slug, puzzleId, playerId, Me, default);
+        Assert.True(outcome.Ok, outcome.Error);
+        return outcome.Result!;
+    }
+
+    private static List<List<int>> Rooms(GameState state) =>
+        state.Payload["rounds"]!.AsArray().Select(r => r!["players"]!.AsArray().Select(p => p!["id"]!.GetValue<int>()).ToList()).ToList();
+
+    [Fact]
+    public async Task A_day_is_five_rooms_of_four_different_players_with_no_answer_in_sight()
+    {
+        var (state, secret) = await Today();
+        var rooms = Rooms(state);
+
+        Assert.Equal(WrongLockerGame.RoundCount, rooms.Count);
+        Assert.All(rooms, r => Assert.Equal(4, r.Count));
+        Assert.Equal(20, rooms.SelectMany(r => r).Distinct().Count());
+        for (var i = 0; i < rooms.Count; i++) Assert.Contains(secret.Rounds[i].Odd.Id, rooms[i]);
+
+        Assert.Equal(3, state.MaxGuesses);
+        Assert.Null(state.Answer);
+        Assert.Null(state.Clues);
+        var visible = state.Payload.ToJsonString();
+        Assert.DoesNotContain("All three", visible);
+        Assert.DoesNotContain("college", visible);
+        Assert.DoesNotContain("Duke", visible);
+        Assert.True(secret.Rounds.GroupBy(r => r.Kind).All(g => g.Count() <= WrongLockerGame.MaxRoundsPerKind));
+        Assert.True(secret.Rounds.Select(r => r.Kind).Distinct().Count() >= 3);
+    }
+
+    [Fact]
+    public async Task Every_room_is_proved_from_the_records()
+    {
+        for (var seed = 1; seed <= 12; seed++)
+        {
+            var (state, secret) = await Today(seed);
+            var rooms = Rooms(state);
+            using var ctx = _db.NewContext();
+            for (var i = 0; i < rooms.Count; i++)
+            {
+                var round = secret.Rounds[i];
+                var three = await ctx.Players.Include(p => p.Stints).ThenInclude(s => s.Team).Include(p => p.Awards)
+                    .Where(p => rooms[i].Contains(p.Id) && p.Id != round.Odd.Id).ToListAsync();
+                var odd = await ctx.Players.Include(p => p.Stints).ThenInclude(s => s.Team).Include(p => p.Awards).SingleAsync(p => p.Id == round.Odd.Id);
+                var value = round.Key[(round.Key.IndexOf(':') + 1)..];
+                switch (round.Kind)
+                {
+                    case LockerKinds.College:
+                        Assert.All(three, p => Assert.Equal(value, p.College!.ToLowerInvariant()));
+                        Assert.NotNull(odd.College);
+                        Assert.NotEqual(value, odd.College!.ToLowerInvariant());
+                        Assert.Equal($"All three went to {three[0].College}.", round.Link);
+                        break;
+                    case LockerKinds.Draft:
+                        Assert.All(three, p => Assert.Equal(int.Parse(value), p.DraftYear));
+                        Assert.NotNull(odd.DraftYear);
+                        Assert.NotEqual(int.Parse(value), odd.DraftYear);
+                        break;
+                    case LockerKinds.Season:
+                        var parts = value.Split(':').Select(int.Parse).ToArray();
+                        bool Played(Player p, int team, int season) => p.Stints.Any(s => s.TeamId == team && s.StartSeason <= season && s.EndSeason >= season);
+                        Assert.All(three, p => Assert.True(Played(p, parts[0], parts[1])));
+                        Assert.DoesNotContain(odd.Stints, s => s.TeamId == parts[0]);
+                        Assert.StartsWith("All three played for the ", round.Link);
+                        break;
+                    case LockerKinds.Award:
+                        Assert.All(three, p => Assert.Contains(p.Awards, a => a.Type == value));
+                        Assert.DoesNotContain(odd.Awards, a => a.Type == value);
+                        break;
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void A_room_is_clear_only_when_no_other_three_share_anything()
+    {
+        ISet<string> S(params string[] links) => new HashSet<string>(links);
+        var three = new List<ISet<string>> { S("college:duke", "draft:2003"), S("college:duke", "draft:2004"), S("college:duke", "draft:2005") };
+
+        Assert.True(WrongLockerGame.IsClear(three, S("college:ucla", "draft:2006"), "college:duke"));
+        // The odd one shares the link.
+        Assert.False(WrongLockerGame.IsClear(three, S("college:duke"), "college:duke"));
+        // The odd one and two of the three share a draft class, so the third could be the odd one out.
+        var tangled = new List<ISet<string>> { S("college:duke", "draft:2003"), S("college:duke", "draft:2003"), S("college:duke", "draft:2005") };
+        Assert.False(WrongLockerGame.IsClear(tangled, S("college:ucla", "draft:2003"), "college:duke"));
+        // A softer link counts too: three All-Stars make the fourth look like the odd one.
+        var stars = new List<ISet<string>> { S("college:duke", "all-star"), S("college:duke", "all-star"), S("college:duke") };
+        Assert.False(WrongLockerGame.IsClear(stars, S("college:ucla", "all-star"), "college:duke"));
+        // All four sharing something is no clue at all.
+        var everyone = new List<ISet<string>> { S("college:duke", "all-star"), S("college:duke", "all-star"), S("college:duke", "all-star") };
+        Assert.True(WrongLockerGame.IsClear(everyone, S("college:ucla", "all-star"), "college:duke"));
+    }
+
+    [Fact]
+    public async Task A_right_tap_names_the_link_a_wrong_one_gives_a_hint_and_three_wrong_taps_lose()
+    {
+        var (state, secret) = await Today();
+        var rooms = Rooms(state);
+
+        var right = await Tap(state.PuzzleId, secret.Rounds[0].Odd.Id);
+        Assert.True(right.Guesses[0].Correct);
+        Assert.Equal(0, right.Guesses[0].Feedback!["round"]!.GetValue<int>());
+        Assert.Equal(secret.Rounds[0].Link, right.Guesses[0].Feedback!["link"]!.GetValue<string>());
+
+        var wrong = rooms[1].Where(id => id != secret.Rounds[1].Odd.Id).ToList();
+        var missed = await Tap(state.PuzzleId, wrong[0]);
+        Assert.False(missed.Guesses[1].Correct);
+        Assert.Equal(1, missed.Guesses[1].Feedback!["round"]!.GetValue<int>());
+        Assert.Equal(LockerKinds.Hint(secret.Rounds[1].Kind), missed.Guesses[1].Feedback!["hint"]!.GetValue<string>());
+        Assert.Null(missed.Guesses[1].Feedback!["link"]);
+        Assert.Equal(GameStatus.Playing, missed.Status);
+
+        await Tap(state.PuzzleId, wrong[1]);
+        var lost = await Tap(state.PuzzleId, wrong[2]);
+        Assert.Equal(GameStatus.Lost, lost.Status);
+        var answers = lost.Answer!["rounds"]!.AsArray();
+        Assert.Equal(5, answers.Count);
+        Assert.Equal(secret.Rounds[4].Odd.Id, answers[4]!["odd"]!["id"]!.GetValue<int>());
+        Assert.Equal(secret.Rounds[4].Link, answers[4]!["link"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Finding_all_five_wins_and_scores_by_the_misses()
+    {
+        var (state, secret) = await Today();
+        var rooms = Rooms(state);
+        await Tap(state.PuzzleId, rooms[2].First(id => id != secret.Rounds[2].Odd.Id));
+        GameState last = state;
+        foreach (var round in secret.Rounds) last = await Tap(state.PuzzleId, round.Odd.Id);
+
+        Assert.Equal(GameStatus.Won, last.Status);
+        Assert.NotNull(last.Answer);
+        var stats = (await Engine().Service.GetStatsAsync(Me, default)).Single();
+        Assert.Equal(1, stats.Wins);
+        Assert.Equal([0, 1, 0], stats.Distribution);
+    }
+
+    [Fact]
+    public async Task A_player_from_outside_the_rooms_is_a_miss()
+    {
+        var (state, _) = await Today();
+        var outsider = _ids.Values.First(id => !Rooms(state).SelectMany(r => r).Contains(id));
+
+        var after = await Tap(state.PuzzleId, outsider);
+        Assert.False(after.Guesses[0].Correct);
+        Assert.True(after.Guesses[0].IsMiss);
+    }
+
+    [Fact]
+    public async Task Queued_days_do_not_repeat_a_link_and_practice_works()
+    {
+        var (service, scheduler, ctx) = Engine(7);
+        var game = new WrongLockerGame(ctx);
+        Assert.Equal(6, await scheduler.FillQueueAsync(game, 6, default));
+        var keys = (await ctx.Puzzles.Where(p => p.GameType == GameType.WrongLocker).ToListAsync())
+            .SelectMany(p => System.Text.Json.JsonSerializer.Deserialize<LockerSecret>(p.SecretJson, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!.Rounds)
+            .Select(r => r.Key)
+            .ToList();
+        Assert.True(keys.Count >= 20);
+        Assert.Equal(keys.Count, keys.Distinct().Count());
+
+        var practice = await service.StartPracticeAsync(Slug, default);
+        Assert.True(practice.Ok, practice.Error);
+        Assert.True(practice.Result!.Practice);
+    }
+
+    [Fact]
+    public async Task A_team_link_never_has_an_odd_one_from_the_same_franchise()
+    {
+        for (var seed = 1; seed <= 30; seed++)
+        {
+            var (_, secret) = await Today(seed);
+            foreach (var round in secret.Rounds.Where(r => r.Kind == LockerKinds.Season && r.Key.StartsWith($"season:{_okc}:", StringComparison.Ordinal)))
+                Assert.NotEqual(_ids["Sonic Only"], round.Odd.Id);
+            using var ctx = _db.NewContext();
+            ctx.Puzzles.RemoveRange(ctx.Puzzles);
+            await ctx.SaveChangesAsync();
+        }
+        Assert.NotEqual(0, _seattle);
+    }
+
+    [Theory]
+    [InlineData(AwardTypes.Mvp, LeagueCodes.Nba, "MVP")]
+    [InlineData(AwardTypes.Mvp, LeagueCodes.Nhl, "the Hart Trophy")]
+    [InlineData(AwardTypes.SuperBowlMvp, LeagueCodes.Nfl, "Super Bowl MVP")]
+    [InlineData(AwardTypes.AllStar, LeagueCodes.Nba, null)]
+    public void Awards_have_names_in_words(string type, string league, string? expected) =>
+        Assert.Equal(expected, WrongLockerGame.AwardName(type, league));
+}

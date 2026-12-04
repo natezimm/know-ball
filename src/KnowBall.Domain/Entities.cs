@@ -175,6 +175,8 @@ public enum GameType
     BackOfTheCard = 9,
     /// <summary>Name the starting five of a team that reached the Finals.</summary>
     TeamPhoto = 10,
+    /// <summary>Find the player who does not belong with the other three, five rooms a day.</summary>
+    WrongLocker = 13,
 }
 
 public enum PuzzleStatus

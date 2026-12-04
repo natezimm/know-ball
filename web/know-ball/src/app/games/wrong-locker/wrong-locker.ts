@@ -1,0 +1,255 @@
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
+import { GameState, GuessRecord, League } from '../../core/game-api';
+import { GameStore } from '../../core/game-store';
+import { loadFromRoute } from '../../core/puzzle-route';
+import { Avatar } from '../../shared/avatar/avatar';
+import { GameShell } from '../../shared/game-shell/game-shell';
+
+export interface LockerPlayer {
+  id: number;
+  name: string;
+  headshotUrl: string | null;
+}
+
+/** Five rooms, each with four players in the order they stand. */
+export interface LockerPayload {
+  rounds: { players: LockerPlayer[] }[];
+}
+
+/** A right tap names the link; a wrong one in a room hints at the kind of link. Neither for a player outside the rooms. */
+export type LockerFeedback = { round: number; link: string } | { round: number; hint: string } | Record<string, never>;
+
+/** Sent once the game is over: each room's odd one out and what the other three share. */
+export interface LockerAnswer {
+  rounds: { odd: LockerPlayer; link: string }[];
+}
+
+/** One room as the board shows it. */
+export interface LockerRoom {
+  index: number;
+  players: LockerPlayer[];
+  /** The odd one out, once found or once the game is over. */
+  odd: LockerPlayer | null;
+  /** Found by a tap, rather than shown after a loss. */
+  found: boolean;
+  /** What the other three share, once known. */
+  link: string | null;
+  /** Players tapped wrongly in this room. */
+  wrong: Set<number>;
+  /** The latest hint a wrong tap gave in this room. */
+  hint: string | null;
+}
+
+const roundOf = (g: GuessRecord) => (g.feedback as { round?: number } | null)?.round;
+
+/** Works out each room from the taps so far and, once the game is over, the answer. */
+export function lockerRooms(payload: LockerPayload, guesses: GuessRecord[], answer: LockerAnswer | null): LockerRoom[] {
+  return payload.rounds.map((round, index): LockerRoom => {
+    const mine = guesses.filter((g) => roundOf(g) === index);
+    const right = mine.find((g) => g.correct);
+    const wrong = mine.filter((g) => !g.correct);
+    const revealed = answer?.rounds[index] ?? null;
+    const odd = right ? round.players.find((p) => p.id === right.playerId) ?? null : revealed?.odd ?? null;
+    return {
+      index,
+      players: round.players,
+      odd,
+      found: !!right,
+      link: (right?.feedback as { link?: string } | null)?.link ?? revealed?.link ?? null,
+      wrong: new Set(wrong.map((g) => g.playerId)),
+      hint: (wrong.at(-1)?.feedback as { hint?: string } | null)?.hint ?? null,
+    };
+  });
+}
+
+/** The share line: a filled dot for a room cleared on the first tap, a half dot after a wrong tap, an empty one for a room not cleared. */
+export function shareMarks(rooms: LockerRoom[]): string {
+  return rooms.map((r) => (!r.found ? '○' : r.wrong.size ? '◐' : '●')).join(' ');
+}
+
+/**
+ * Wrong Locker: five locker rooms of four players. In each, three share something (a school, a draft class, a team in
+ * one season or an award) and one does not belong. Tap him to clear the room. Three wrong taps over the day lose.
+ */
+@Component({
+  selector: 'app-wrong-locker',
+  imports: [Avatar, GameShell],
+  providers: [GameStore],
+  template: `
+    <app-game-shell
+      name="Wrong Locker" trim="var(--teal)" limitsMisses taps includeInactive practice [leagues]="['nba', 'nfl']"
+      [shareRows]="share()" resultName="Wrong Locker"
+    >
+      <div help>
+        <p>
+          Each locker room has four {{ football() ? 'NFL' : 'NBA' }} players. Three of them share something, and one does
+          not belong. Tap the one who is in the wrong locker.
+        </p>
+        <p>
+          What the three share is one of these: they went to the same school, came out of the same draft class, were
+          teammates in one season, or won the same award. Only one player in each room can be the odd one out.
+        </p>
+        <p>
+          Finding him clears the room and shows what the other three share. A wrong tap is a miss and tells you what kind
+          of link to look for. Clear all five rooms before your third miss.
+        </p>
+      </div>
+
+      @if (state()?.answer) {
+        <span answer class="kb-result-detail">{{ cleared() }} of {{ rooms().length }} rooms cleared</span>
+      }
+
+      @if (state(); as s) {
+        @if (current(); as room) {
+          <section class="room" [attr.aria-label]="'Room ' + (room.index + 1) + ' of ' + rooms().length">
+            <header class="sign">
+              <span class="kb-label">Room {{ room.index + 1 }} of {{ rooms().length }}</span>
+              <ol class="pips" aria-hidden="true">
+                @for (r of rooms(); track r.index) {
+                  <li [class.done]="r.found" [class.here]="r.index === room.index"></li>
+                }
+              </ol>
+            </header>
+            <p class="ask">Who's in the wrong locker?</p>
+            <ul class="lockers">
+              @for (p of room.players; track p.id) {
+                <li>
+                  <button
+                    type="button" class="locker" [class.wrong]="room.wrong.has(p.id)"
+                    [disabled]="room.wrong.has(p.id) || busy()"
+                    [attr.aria-label]="room.wrong.has(p.id) ? p.name + ', not him' : p.name"
+                    (click)="tap(p.id)"
+                  >
+                    <span class="vents" aria-hidden="true"></span>
+                    <app-avatar [src]="p.headshotUrl" [name]="p.name" />
+                    <span class="plate">{{ p.name }}</span>
+                    @if (room.wrong.has(p.id)) {
+                      <span class="stamp" aria-hidden="true">Belongs</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (room.hint) {
+              <p class="note" role="status"><b>Not him.</b> {{ room.hint }}</p>
+            }
+          </section>
+        }
+
+        @if (done().length) {
+          <ol class="cleared" [attr.aria-label]="s.answer ? 'Every room' : 'Rooms cleared'">
+            @for (r of done(); track r.index) {
+              <li [class.missed]="!r.found">
+                <span class="num">{{ r.index + 1 }}</span>
+                @if (r.odd; as odd) {
+                  <app-avatar [src]="odd.headshotUrl" [name]="odd.name" />
+                  <div>
+                    <b>{{ odd.name }}</b>
+                    <small>{{ r.found ? "didn't belong." : 'was the odd one out.' }} {{ r.link }}</small>
+                    <small class="others">{{ others(r) }}</small>
+                  </div>
+                }
+              </li>
+            }
+          </ol>
+        }
+      }
+    </app-game-shell>
+  `,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styles: `
+    .room { display: grid; gap: var(--space-3); }
+    .sign { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+    .pips { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-1); }
+    .pips li { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--navy); }
+    .pips li.done { background: var(--mustard); }
+    .pips li.here { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .ask { margin: 0; text-align: center; font: 400 var(--fs-lg)/1.2 var(--display); }
+
+    /* A row of steel lockers: vents at the top, the player's face, and a name plate. */
+    .lockers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+    .locker {
+      position: relative; width: 100%; min-height: 168px; display: grid; justify-items: center; align-content: start; gap: var(--space-2);
+      padding: var(--space-3) var(--space-1) var(--space-2); border-radius: var(--radius-md); cursor: pointer;
+      border: 3px solid var(--navy); color: var(--print-cream); font: inherit;
+      background: linear-gradient(90deg, rgb(0 0 0 / .12) 0 3px, transparent 3px), linear-gradient(180deg, #2f6f6b, #1d4f4c);
+      box-shadow: var(--card-lift); transition: transform var(--dur-fast) ease;
+    }
+    .locker:hover:not(:disabled) { transform: translateY(-3px); }
+    .locker:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
+    .locker:disabled { cursor: default; }
+    .vents { width: 60%; height: 14px; background: repeating-linear-gradient(180deg, rgb(0 0 0 / .35) 0 2px, transparent 2px 5px); border-radius: 2px; }
+    .locker app-avatar { --size: 64px; border-color: var(--print-cream); }
+    .plate {
+      max-width: 100%; padding: 2px 6px; border-radius: var(--radius-sm); background: var(--print-cream); color: var(--print-navy);
+      font-weight: 700; font-size: var(--fs-xs); line-height: 1.15; text-align: center; overflow-wrap: anywhere;
+    }
+    .locker.wrong { filter: grayscale(.9); opacity: .7; }
+    .stamp {
+      position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg); padding: 0 6px;
+      border: 3px solid var(--red); border-radius: var(--radius-sm); color: var(--red); background: rgb(251 245 226 / .9);
+      font: 400 var(--fs-sm)/1.3 var(--display); letter-spacing: .03em; text-transform: uppercase;
+    }
+    @media (prefers-reduced-motion: reduce) { .locker { transition: none; } .locker:hover:not(:disabled) { transform: none; } }
+
+    .note { margin: 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
+
+    .cleared { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+    .cleared li {
+      display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-md);
+      background: var(--surface); border-left: 4px solid var(--teal);
+    }
+    .cleared li.missed { border-left-color: var(--red); }
+    .cleared li.missed app-avatar { filter: grayscale(1); }
+    .cleared app-avatar { --size: 40px; }
+    .cleared div { display: grid; min-width: 0; line-height: 1.25; }
+    .cleared small { font-size: var(--fs-sm); }
+    .cleared .others { color: var(--muted); font-size: var(--fs-xs); }
+    .num { font: 400 var(--fs-md)/1 var(--display); color: var(--muted); width: 1.2em; text-align: center; }
+
+    /* Four across is too tight on a phone: two by two. */
+    @media (max-width: 520px) {
+      .lockers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .locker { min-height: 150px; }
+    }
+  `,
+})
+export class WrongLocker {
+  /** From the address: a past or practice puzzle's id; absent for today's. */
+  readonly puzzleId = input<string>();
+  /** From the route's data: "nfl" on that edition's address. */
+  readonly league = input<League>();
+
+  private readonly store = inject(GameStore);
+
+  protected readonly football = computed(() => this.store.league() === 'nfl');
+  protected readonly busy = this.store.busy;
+  protected readonly state = computed(
+    () => this.store.state() as GameState<LockerPayload, null, LockerFeedback, LockerAnswer> | null,
+  );
+  protected readonly rooms = computed(() => {
+    const s = this.state();
+    return s ? lockerRooms(s.payload, s.guesses, s.answer) : [];
+  });
+  /** The first room still to clear, while the game is on. */
+  protected readonly current = computed(() => (this.state()?.answer ? null : this.rooms().find((r) => !r.found) ?? null));
+  /** Rooms cleared so far, or every room once the game is over. */
+  protected readonly done = computed(() => (this.state()?.answer ? this.rooms() : this.rooms().filter((r) => r.found)));
+  protected readonly cleared = computed(() => this.rooms().filter((r) => r.found).length);
+  protected readonly share = computed(() => [shareMarks(this.rooms())]);
+
+  constructor() {
+    loadFromRoute(this.store, 'wrong-locker', this.puzzleId, this.league);
+  }
+
+  protected tap(playerId: number): void {
+    if (!this.store.busy()) this.store.guess(playerId);
+  }
+
+  /** "With Smith, Jones and Brown": the three who did belong. */
+  protected others(room: LockerRoom): string {
+    const names = room.players.filter((p) => p.id !== room.odd?.id).map((p) => p.name);
+    return names.length ? `With ${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : '';
+  }
+}
+
