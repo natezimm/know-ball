@@ -75,7 +75,7 @@ export interface TodayPlan {
   next: TodayItem | null;
 }
 
-const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo'];
+const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'draft-class'];
 
 /** Every puzzle a player can play today and how far they are through them. Letter Jacket has no daily, so it is not here. */
 export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paused: readonly string[] = []): TodayPlan {

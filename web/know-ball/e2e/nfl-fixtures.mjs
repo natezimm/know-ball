@@ -2,6 +2,8 @@
 // enough current players to lose a game of Scouting Report, enough well-travelled ones for Career Path, five
 // seasons of stats for Back of the Card, and a Kansas City offense (quarterback, running back, two receivers and a
 // tight end) for Team Photo, whose dailies are the Super Bowl teams: Kansas City played in three from 2022 to 2024.
+// Seven of them were drafted in the first season, after the first round so the picks add nothing to anyone's fame, for
+// Draft Class; the kicker among them never makes its board.
 // The seasons run up to this year, so the importer reads them as recent whatever the date.
 // Usage: node nfl-fixtures.mjs <out-dir>; prints the first season, for Sources__Nflverse__FirstSeason.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -39,6 +41,9 @@ const players = [
 
 for (const p of players) p[5].unshift(p[5][0]);
 
+// Draft Class: overall picks in the first season's draft, by name.
+const picks = { 'Milo Gunslinger': 33, 'Dash Burner': 40, 'Skye Hands': 47, 'Tate Seam': 58, 'Storm Rusher': 66, 'Lock Shutdown': 81, 'Lefty Boot': 99 };
+
 const id = (i) => `00-01${String(i + 1).padStart(5, '0')}`;
 const csv = (rows) => rows.map((r) => r.join(',')).join('\n') + '\n';
 const write = (path, rows) => {
@@ -52,7 +57,7 @@ write('players/players.csv', [
   ...players.map(([name, pos, height, jersey, born, teams], i) => {
     const [first, last] = name.split(' ');
     return [id(i), name, first, first, last, `${born}-03-0${(i % 9) + 1}`, pos, pos, height, 220, '', 'State', jersey,
-      seasons[0], seasons.at(-1), teams.at(-1), 'ACT', '', '', '', ''];
+      seasons[0], seasons.at(-1), teams.at(-1), 'ACT', picks[name] ? seasons[0] : '', '', picks[name] ?? '', ''];
   }),
 ]);
 

@@ -50,6 +50,16 @@ public interface IGame
     JsonNode Reveal(Puzzle puzzle);
 }
 
+/// <summary>
+/// A game played by putting the puzzle's players in order rather than by naming players, such as Draft Class. The
+/// engine saves each submitted order as one guess, so streaks, stats and the archive work as for the other games.
+/// </summary>
+public interface IOrderGame : IGame
+{
+    /// <summary>Judges one submitted order of player ids, or returns null when it is not an order of this puzzle's players.</summary>
+    GuessEvaluation? EvaluateOrder(Puzzle puzzle, IReadOnlyList<int> order);
+}
+
 /// <param name="AsOf">The day the puzzle will be played; ages are worked out as of this day.</param>
 /// <param name="RecentAnswerIds">Players used as answers too recently to use again.</param>
 /// <param name="RecentSecrets">

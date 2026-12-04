@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo';
+export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'draft-class';
 /** The leagues a game can have an edition in. NBA is every game's first; the player games also have an NFL one, and some MLB and NHL ones. */
 export type League = 'nba' | 'nfl' | 'mlb' | 'nhl';
 export const LEAGUE_NAMES: Record<League, string> = { nba: 'NBA', nfl: 'NFL', mlb: 'MLB', nhl: 'NHL' };
@@ -126,6 +126,11 @@ export class GameApi {
 
   guess(game: GameSlug, puzzleId: number, playerId: number, requestId?: string): Observable<GameState> {
     return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { playerId, requestId });
+  }
+
+  /** A try at the whole order, in a game played by ordering its players (Draft Class). */
+  order(game: GameSlug, puzzleId: number, order: number[], requestId?: string): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/order`, { order, requestId });
   }
 
   practice(game: GameSlug, league: League = 'nba'): Observable<GameState> {

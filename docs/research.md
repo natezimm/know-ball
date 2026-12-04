@@ -307,6 +307,8 @@ lives on a path of the Know Ball domain.
 | Box Score | The word game | Many stat sites and apps use the phrase | Several BOX SCORE and BOXSCORE filings, including Boxscore Gaming LLC and Box Score Sports | Ruled out |
 | Letterman | The word game | An old LaunchBox game entry | LETTERMAN (serial 76227266), and the name is David Letterman's | Ruled out |
 | Back of the Card | The stat-line game | None found (searched again 2026-11-08) | None found for "BACK OF THE CARD"; nearest are unrelated card marks such as BAC-A-CARD and GIVE BACK CARD | **Chosen** |
+| On the Clock | The draft-order game | The OnTheClock NBA and NFL draft app, which has daily games such as "Who Went First"; Fanspeak's "On The Clock" draft simulator | ON THE CLOCK for a card game (serial 98813140, pending) | Ruled out (2026-12-04) |
+| Draft Class | The draft-order game | None found as a game or app (searched 2026-12-04) | None found for DRAFT CLASS | **Chosen** |
 
 Rules that came out of this, for every game:
 

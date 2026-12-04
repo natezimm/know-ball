@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using KnowBall.Application.Games;
 using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.CareerPath;
+using KnowBall.Application.Games.DraftClass;
 using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.TeamPhoto;
 
@@ -17,7 +18,7 @@ public static partial class GameEndpoints
     public const string AnonHeader = "X-Anon-Id";
 
     // Named in the route so "/api/{game}/..." cannot swallow other endpoints.
-    private const string Game = "{game:regex(^(" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + ")$)}";
+    private const string Game = "{game:regex(^(" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + "|" + DraftClassGame.GameSlug + ")$)}";
 
     public static IEndpointRouteBuilder MapGames(this IEndpointRouteBuilder api)
     {
@@ -40,6 +41,14 @@ public static partial class GameEndpoints
             .RequireRateLimiting(RateLimits.GamePlay)
             .WithName("SubmitGuess")
             .WithSummary("Guess a player. Returns the puzzle with the new guess judged.");
+
+        games.MapPost($"/{Game}/{{puzzleId:int}}/order", (string game, int puzzleId, OrderRequest? request, HttpContext http, GameService service, CancellationToken ct) =>
+                WithPlayer(http, async user => request?.Order is { } order
+                    ? Respond(await service.SubmitOrderAsync(game, puzzleId, order, user, ct, request.RequestId))
+                    : Error(GameFailure.Invalid, "Put every player in this puzzle in order.")))
+            .RequireRateLimiting(RateLimits.GamePlay)
+            .WithName("SubmitOrder")
+            .WithSummary("Submit an order of the puzzle's players, in a game played that way (Draft Class). Returns the puzzle with the try judged.");
 
         games.MapPost($"/{Game}/practice", (string game, string? league, HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async _ => Respond(await service.StartPracticeAsync(game, ct, league))))
@@ -93,4 +102,6 @@ public static partial class GameEndpoints
     private static partial Regex AnonId();
 
     private sealed record GuessRequest(int? PlayerId, Guid? RequestId = null);
+
+    private sealed record OrderRequest(int[]? Order, Guid? RequestId = null);
 }

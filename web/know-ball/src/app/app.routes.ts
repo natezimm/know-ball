@@ -5,6 +5,7 @@ const scoutingReport = () => import('./games/scouting-report/scouting-report').t
 const careerPath = () => import('./games/career-path/career-path').then((m) => m.CareerPath);
 const backOfTheCard = () => import('./games/back-of-the-card/back-of-the-card').then((m) => m.BackOfTheCard);
 const teamPhoto = () => import('./games/team-photo/team-photo').then((m) => m.TeamPhoto);
+const draftClass = () => import('./games/draft-class/draft-class').then((m) => m.DraftClass);
 
 // A game's bare address is today's puzzle; "/puzzle/:puzzleId" is one from the archive or a practice round.
 // Search engines index each game's bare address and skip archive puzzles and the design lab (core/page-meta.ts).
@@ -181,6 +182,24 @@ export const routes: Routes = [
     loadComponent: teamPhoto,
   },
   { path: 'team-photo/puzzle/:puzzleId', title: 'Team Photo — Know Ball', data: archive, loadComponent: teamPhoto },
+  {
+    path: 'draft-class',
+    title: 'Draft Class — Know Ball',
+    data: {
+      description: 'Draft Class: five players from one NBA draft class. Put them back in the order they were picked, in three tries. A new puzzle every day.',
+    } satisfies PageMetaData,
+    loadComponent: draftClass,
+  },
+  {
+    path: 'draft-class/nfl',
+    title: 'Draft Class NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: 'Draft Class NFL: five players from one NFL draft class. Put them back in the order they were picked, in three tries. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: draftClass,
+  },
+  { path: 'draft-class/puzzle/:puzzleId', title: 'Draft Class — Know Ball', data: archive, loadComponent: draftClass },
   {
     path: 'mockups',
     title: 'Mockups — Know Ball',
