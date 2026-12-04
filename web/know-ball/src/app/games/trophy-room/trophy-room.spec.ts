@@ -18,9 +18,9 @@ const payload: TrophyPayload = {
 };
 const none: TrophyClues = { open: 0, hints: payload.trophies.map(() => ({})) };
 const team = { city: 'Philadelphia', name: '76ers', abbreviation: 'PHI', logoUrl: null };
-const winner = (name: string, slots: number[], id = 100): GuessRecord => guess(name, true, { slots }, id);
+const winner = (name: string, slots: number[], id = 100): GuessRecord => guess(name, true, { slots, team: { ...team, logoUrl: 'https://logos/PHI.svg' } }, id);
 const answer = {
-  winners: ['Joel Embiid', 'Jaren Jackson Jr.', 'Paolo Banchero', "De'Aaron Fox", "De'Aaron Fox"].map((name, i) => ({ playerId: 100 + i, name, headshotUrl: `https://heads/${i}.png` })),
+  winners: ['Joel Embiid', 'Jaren Jackson Jr.', 'Paolo Banchero', "De'Aaron Fox", "De'Aaron Fox"].map((name, i) => ({ playerId: 100 + i, name, headshotUrl: `https://heads/${i}.png`, team: { ...team, logoUrl: 'https://logos/PHI.svg' } })),
 };
 
 describe('Trophy Room', () => {
@@ -62,7 +62,8 @@ describe('Trophy Room', () => {
     expect(el.querySelectorAll('.trophy.found').length).toBe(2);
     expect(el.querySelector('.count')?.textContent).toBe('2 of 5 on the shelf');
     expect(el.querySelector('.hints')?.textContent).toContain('Philadelphia 76ers');
-    expect(el.querySelector('.hints .team img')?.getAttribute('src')).toBe('https://logos/PHI.svg');
+    // The team hint puts the club's logo in the empty trophy's frame; named winners show a face.
+    expect(el.querySelector('.trophy:not(.found) .face.clue img')?.getAttribute('src')).toBe('https://logos/PHI.svg');
     expect(el.querySelector('.note')?.textContent).toContain('Jamal Murray won nothing on this shelf · miss · team hint open');
     expect(el.querySelector('.next-hint')?.textContent).toBe("Next miss shows each winner's position.");
     expect([...el.querySelectorAll('.misses s')].map((s) => s.textContent)).toEqual(['Jamal Murray']);
@@ -79,13 +80,14 @@ describe('Trophy Room', () => {
     expect(el.querySelector('.kb-result-who .kb-label')?.textContent).toBe('Out of misses');
     expect(el.querySelector('.kb-result-who strong')?.textContent).toBe('2022–23 NBA awards');
     // Headshots on the shelf, and the MVP's on the result card.
-    expect(el.querySelectorAll('.trophy .plate img').length).toBe(4); // the named one's guess carried no headshot
+    expect(el.querySelectorAll('.trophy .face .head img').length).toBe(4); // the named one's guess carried no headshot
+    expect(el.querySelectorAll('.trophy .face .badge img').length).toBe(5);
     expect(el.querySelector('.result app-avatar img')?.getAttribute('src')).toBe('https://heads/0.png');
   });
 
   it('labels a baseball award by league and names a one-year season', () => {
     const mlb: TrophyPayload = { season: 2012, trophies: [{ award: 'MVP', short: 'MVP', name: 'Most Valuable Player', group: 'AL' }] };
     const spots = shelf(mlb, null, [], null);
-    expect(spots[0]).toEqual({ index: 0, trophy: mlb.trophies[0], hint: {}, winner: null, missed: false });
+    expect(spots[0]).toEqual({ index: 0, trophy: mlb.trophies[0], hint: {}, winner: null, missed: false, team: null });
   });
 });
