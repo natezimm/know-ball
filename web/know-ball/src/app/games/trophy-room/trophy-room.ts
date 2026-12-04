@@ -187,25 +187,25 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
   styles: `
     /* A wood-panelled case with brass plates under each cup. */
     .room {
-      display: grid; gap: var(--space-3); padding: 12px 10px 14px; border-radius: var(--radius-md);
+      display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-2) var(--space-3); border-radius: var(--radius-md);
       border: 6px solid var(--cream); outline: 3px solid var(--navy); box-shadow: var(--card-lift);
       background:
         repeating-linear-gradient(90deg, transparent 0 46px, rgb(0 0 0 / .06) 46px 48px),
         linear-gradient(180deg, #6b4526 0%, #4f321b 100%);
     }
     .banner {
-      display: grid; justify-items: center; justify-self: center; max-width: 100%; padding: 4px 16px; text-align: center;
+      display: grid; justify-items: center; justify-self: center; max-width: 100%; padding: var(--space-1) var(--space-4); text-align: center;
       border-radius: var(--radius-pill); background: var(--stock); color: var(--navy); border: 2px solid var(--gold);
     }
     .banner b { font: 400 var(--fs-sm)/1.2 var(--display); }
     .banner .kb-label { font-size: var(--fs-xs); }
 
     /* Three to a shelf, or two by two for four; a short last shelf is centred rather than left with a lone trophy at one end. */
-    .shelf { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 6px; }
-    .shelf > li { flex: 0 0 calc((100% - 12px) / 3); }
-    .shelf.pairs > li { flex-basis: calc((100% - 6px) / 2); }
+    .shelf { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3) var(--space-2); }
+    .shelf > li { flex: 0 0 calc((100% - 2 * var(--space-2)) / 3); }
+    .shelf.pairs > li { flex-basis: calc((100% - var(--space-2)) / 2); }
     .trophy {
-      display: grid; align-content: start; justify-items: center; gap: 4px; min-width: 0; padding-bottom: 8px; text-align: center;
+      display: grid; align-content: start; justify-items: center; gap: var(--space-1); min-width: 0; padding-bottom: var(--space-2); text-align: center;
       border-bottom: 6px solid #2f1d0f; box-shadow: 0 3px 0 rgb(255 255 255 / .08);
     }
     .cup svg { display: block; fill: rgb(246 236 210 / .35); stroke: rgb(246 236 210 / .35); }
@@ -216,11 +216,11 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
 
     .label { display: grid; line-height: 1.15; color: var(--print-cream); min-width: 0; }
     .label b { font: 400 var(--fs-sm)/1.2 var(--display); letter-spacing: .03em; }
-    .label .group { margin-left: 4px; padding: 0 4px; border-radius: var(--radius-sm); background: rgb(29 43 83 / .6); font-size: var(--fs-xs); }
+    .label .group { margin-left: var(--space-1); padding: 0 var(--space-1); border-radius: var(--radius-sm); background: rgb(29 43 83 / .6); font-size: var(--fs-xs); }
     .label small { font-size: var(--fs-xs); opacity: .8; overflow-wrap: anywhere; }
 
     .plate {
-      display: grid; justify-items: center; gap: 2px; width: 100%; max-width: 120px; min-height: 30px; padding: 3px 6px; align-content: center;
+      display: grid; justify-items: center; gap: 2px; width: 100%; max-width: 120px; min-height: 30px; padding: var(--space-1) var(--space-2); align-content: center;
       border-radius: var(--radius-sm); background: linear-gradient(180deg, #d8b45a, #a9862f); color: var(--navy);
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
     }
@@ -233,26 +233,26 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
 
     .hints { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; width: 100%; max-width: 120px; }
     .hints li {
-      padding: 1px 4px; border-radius: var(--radius-sm); background: rgb(0 0 0 / .35); color: var(--print-cream);
+      padding: 0 var(--space-1); border-radius: var(--radius-sm); background: rgb(0 0 0 / .35); color: var(--print-cream);
       font-size: var(--fs-xs); line-height: 1.25; overflow-wrap: anywhere;
     }
     /* "33.1 pts · 10.2 reb · 4.2 ast" breaks between its parts, never inside one. */
     .hints .part { display: inline-block; white-space: nowrap; }
-    .hints .team { display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .hints .team { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
     .hints .team app-avatar { --size: 18px; flex: none; }
 
     .count { margin: 0; text-align: center; font-weight: 700; color: var(--muted); }
-    .note { margin: 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
+    .note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
     .note .opened { color: var(--muted); font-weight: 700; }
     .next-hint { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
 
     .misses { list-style: none; margin: 0; padding: 0; display: grid; }
-    .misses li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px dashed var(--miss-line); }
+    .misses li { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; border-bottom: 1px dashed var(--miss-line); }
     .misses app-avatar { --size: 26px; }
     .misses s { flex: 1; min-width: 0; font-weight: 700; text-decoration-color: var(--bad); text-decoration-thickness: 2px; overflow-wrap: anywhere; }
 
     @media (max-width: 420px) {
-      .shelf > li { flex-basis: calc((100% - 6px) / 2); }
+      .shelf > li { flex-basis: calc((100% - var(--space-2)) / 2); }
     }
   `,
 })
