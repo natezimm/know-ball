@@ -51,7 +51,7 @@ export interface RecentResult {
 }
 
 /** Games that count misses rather than guesses. */
-const MISS_GAMES: ReadonlySet<string> = new Set<GameSlug>(['team-photo']);
+const MISS_GAMES: ReadonlySet<string> = new Set<GameSlug>(['team-photo', 'pass-it-on']);
 
 /** Solves weighted by how many guesses (or misses) each took, averaged. */
 export function averageSolve(distribution: number[], countsMisses = false): number | null {
@@ -157,6 +157,7 @@ export function recentResults(history: HistoryEntry[], numbers: NumbersStats | n
 function outcomeOf(h: HistoryEntry): string {
   if (MISS_GAMES.has(h.game)) {
     if (h.status === 'lost') return 'Missed';
+    if (h.game === 'pass-it-on') return h.guesses === 0 ? 'Chain complete, no misses' : `Chain complete, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
     return h.guesses === 0 ? 'Full photo, no misses' : `Full photo, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
   }
   if (h.status === 'lost') return 'Missed';

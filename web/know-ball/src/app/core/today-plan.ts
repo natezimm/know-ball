@@ -75,7 +75,9 @@ export interface TodayPlan {
   next: TodayItem | null;
 }
 
-const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo'];
+const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'pass-it-on'];
+/** The dailies that count misses rather than guesses. */
+const MISS_DAILIES: readonly GameSlug[] = ['team-photo', 'pass-it-on'];
 
 /** Every puzzle a player can play today and how far they are through them. Letter Jacket has no daily, so it is not here. */
 export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paused: readonly string[] = []): TodayPlan {
@@ -98,7 +100,7 @@ export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paus
         game: game.slug,
         league,
         link: league === 'nba' ? `/${game.slug}` : `/${game.slug}/${league}`,
-        status: cardStatus({ daily, limitsMisses: daily === 'team-photo' }, entry, true),
+        status: cardStatus({ daily, limitsMisses: MISS_DAILIES.includes(daily) }, entry, true),
       });
     }
   }

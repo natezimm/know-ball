@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo';
+export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on';
 /** The leagues a game can have an edition in. NBA is every game's first; the player games also have an NFL one, and some MLB and NHL ones. */
 export type League = 'nba' | 'nfl' | 'mlb' | 'nhl';
 export const LEAGUE_NAMES: Record<League, string> = { nba: 'NBA', nfl: 'NFL', mlb: 'MLB', nhl: 'NHL' };

@@ -14,7 +14,7 @@ interface GameCard {
   /** What kind of game it is, in a word or two, above its name. */
   kind: string;
   /** Which badge sits in the navy circle; drawn as inline SVG so it is centred whatever the font. */
-  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chart';
+  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chain' | 'chart';
   /** The play label for a game without a tracked daily puzzle. */
   play?: string;
   /** The colour of this game's card border. One theme for the site, one trim per game. */
@@ -112,6 +112,12 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
                     <circle cx="12" cy="9.5" r="1.6" fill="var(--mustard)" stroke="none" />
                     <circle cx="16" cy="10" r="1.6" fill="currentColor" stroke="none" />
                     <path d="M5.5 16.5c.4-2 1.4-3 2.5-3s2.1 1 2.5 3M9.5 16c.4-2 1.4-3 2.5-3s2.1 1 2.5 3M13.5 16.5c.4-2 1.4-3 2.5-3s2.1 1 2.5 3" />
+                  }
+                  @case ('chain') {
+                    <path d="M6 17.5 12 7l6 10.5" stroke-dasharray="2.2 2" />
+                    <circle cx="6" cy="17.5" r="2.4" fill="currentColor" stroke="none" />
+                    <circle cx="12" cy="7" r="2.4" fill="var(--mustard)" stroke="none" />
+                    <circle cx="18" cy="17.5" r="2.4" fill="currentColor" stroke="none" />
                   }
                   @case ('chart') {
                     <path d="M4 20.5h16" />
@@ -314,7 +320,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
   `,
 })
 export class Home {
-  /** The six games, in the order the home page shows them. */
+  /** The games, in the order the home page shows them. */
   private readonly games: GameCard[] = [
     { name: 'Letter Jacket', kind: 'Word game', link: '/letter-jacket', icon: 'tile', trim: 'var(--red)', blurb: 'Six guesses to find a sports word of 4, 5 or 6 letters.' },
     {
@@ -332,6 +338,10 @@ export class Home {
     {
       name: 'Team Photo', kind: 'Daily', link: '/team-photo', daily: 'team-photo', icon: 'photo', trim: 'var(--red)', limitsMisses: true,
       blurb: 'A blank team photo of a Finals, Super Bowl, World Series or Stanley Cup Final team. Name the starters before your fourth miss.',
+    },
+    {
+      name: 'Pass It On', kind: 'Daily', link: '/pass-it-on', daily: 'pass-it-on', icon: 'chain', trim: 'var(--teal)', limitsMisses: true,
+      blurb: 'Get from one player to another by naming teammates, one link at a time.',
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', icon: 'chart', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },
