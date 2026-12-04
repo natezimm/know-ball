@@ -161,7 +161,7 @@ export function shareMarks(rooms: LockerRoom[]): string {
     .room { display: grid; gap: var(--space-3); }
     .sign { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
     .pips { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-1); }
-    .pips li { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--navy); }
+    .pips li { width: var(--space-3); height: var(--space-3); border-radius: var(--radius-pill); border: 2px solid var(--navy); }
     .pips li.done { background: var(--mustard); }
     .pips li.here { outline: 2px solid var(--teal); outline-offset: 2px; }
     .ask { margin: 0; text-align: center; font: 400 var(--fs-lg)/1.2 var(--display); }
@@ -172,27 +172,32 @@ export function shareMarks(rooms: LockerRoom[]): string {
       position: relative; width: 100%; min-height: 168px; display: grid; justify-items: center; align-content: start; gap: var(--space-2);
       padding: var(--space-3) var(--space-1) var(--space-2); border-radius: var(--radius-md); cursor: pointer;
       border: 3px solid var(--navy); color: var(--print-cream); font: inherit;
-      background: linear-gradient(90deg, rgb(0 0 0 / .12) 0 3px, transparent 3px), linear-gradient(180deg, #2f6f6b, #1d4f4c);
+      background:
+        linear-gradient(90deg, color-mix(in srgb, var(--print-navy) 18%, transparent) 0 var(--space-1), transparent var(--space-1)),
+        linear-gradient(180deg, var(--teal), color-mix(in srgb, var(--teal) 70%, var(--print-navy)));
       box-shadow: var(--card-lift); transition: transform var(--dur-fast) ease;
     }
     .locker:hover:not(:disabled) { transform: translateY(-3px); }
     .locker:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
     .locker:disabled { cursor: default; }
-    .vents { width: 60%; height: 14px; background: repeating-linear-gradient(180deg, rgb(0 0 0 / .35) 0 2px, transparent 2px 5px); border-radius: 2px; }
+    .vents {
+      width: 60%; height: var(--space-3); border-radius: var(--radius-sm);
+      background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--print-navy) 40%, transparent) 0 2px, transparent 2px 5px);
+    }
     .locker app-avatar { --size: 64px; border-color: var(--print-cream); }
     .plate {
-      max-width: 100%; padding: 2px 6px; border-radius: var(--radius-sm); background: var(--print-cream); color: var(--print-navy);
+      max-width: 100%; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--print-cream); color: var(--print-navy);
       font-weight: 700; font-size: var(--fs-xs); line-height: 1.15; text-align: center; overflow-wrap: anywhere;
     }
     .locker.wrong { filter: grayscale(.9); opacity: .7; }
     .stamp {
-      position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg); padding: 0 6px;
-      border: 3px solid var(--red); border-radius: var(--radius-sm); color: var(--red); background: rgb(251 245 226 / .9);
+      position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg); padding: 0 var(--space-2);
+      border: 3px solid var(--red); border-radius: var(--radius-sm); color: var(--red); background: color-mix(in srgb, var(--print-cream) 90%, transparent);
       font: 400 var(--fs-sm)/1.3 var(--display); letter-spacing: .03em; text-transform: uppercase;
     }
     @media (prefers-reduced-motion: reduce) { .locker { transition: none; } .locker:hover:not(:disabled) { transform: none; } }
 
-    .note { margin: 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
+    .note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
 
     .cleared { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
     .cleared li {

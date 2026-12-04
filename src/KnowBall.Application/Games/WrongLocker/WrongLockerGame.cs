@@ -294,7 +294,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
             .ToLookup(s => s.PlayerId);
         var stints = (await db.PlayerTeamStints.AsNoTracking()
                 .Where(s => ids.Contains(s.PlayerId))
-                .Select(s => new { s.PlayerId, s.TeamId, s.StartSeason, s.EndSeason })
+                .Select(s => new { s.PlayerId, s.TeamId, s.StartSeason, s.EndSeason, s.Seasons })
                 .ToListAsync(ct))
             .ToLookup(s => s.PlayerId);
         var awards = (await db.Awards.AsNoTracking()
@@ -325,13 +325,17 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
                 labels[key] = $"{year}";
             }
 
-            // Team-seasons from the season lines, and from the stints for players without lines (NFL linemen).
+            // Team-seasons from the season lines, and from the stints for players without lines (NFL linemen). A stint
+            // can join two spells with the same team across a gap, so its range counts only when it has a season for
+            // every year in it. Every stint still counts for the franchise, which only ever rules a player out.
             var seasons = lines[p.Id].Select(s => (s.TeamId, s.Season)).ToHashSet();
             var lastLine = seasons.Count > 0 ? seasons.Max(s => s.Season) : (int?)null;
             foreach (var s in stints[p.Id])
             {
+                if (teams.TryGetValue(s.TeamId, out var stintTeam)) links.Add($"franchise:{stintTeam.FranchiseId ?? stintTeam.Id}");
                 var end = s.EndSeason ?? Math.Max(s.StartSeason, lastLine ?? p.ToYear ?? s.StartSeason);
-                for (var season = s.StartSeason; season <= end && season - s.StartSeason < 30; season++) seasons.Add((s.TeamId, season));
+                if (end - s.StartSeason + 1 > s.Seasons) continue;
+                for (var season = s.StartSeason; season <= end; season++) seasons.Add((s.TeamId, season));
             }
             foreach (var (teamId, season) in seasons)
             {

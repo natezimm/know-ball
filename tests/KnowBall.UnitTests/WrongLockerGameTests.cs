@@ -23,7 +23,7 @@ public class WrongLockerGameTests : IDisposable
     private int _okc;
 
     /// <summary>
-    /// A made-up league of 70 players whose schools, draft classes, teams and awards overlap in a regular pattern,
+    /// A made-up league of 90 players whose schools, draft classes, teams and awards overlap in a regular pattern,
     /// so there are plenty of rooms to build and plenty of near misses for the clarity check to throw out.
     /// </summary>
     public WrongLockerGameTests()
@@ -37,7 +37,7 @@ public class WrongLockerGameTests : IDisposable
         ctx.Teams.AddRange(teams);
         ctx.Teams.Add(sea);
 
-        for (var i = 0; i < 70; i++)
+        for (var i = 0; i < 90; i++)
         {
             var name = $"Player {i:00}";
             var team = teams[i % teams.Count];
@@ -55,6 +55,13 @@ public class WrongLockerGameTests : IDisposable
             if (i % 6 == 0) player.Awards.Add(new Award { Season = start + 1, Type = AwardTypes.AllStar });
             ctx.Players.Add(player);
         }
+
+        // A famous Celtic whose one stint joins two spells across a long gap: its range proves no single season.
+        ctx.Players.Add(new Player
+        {
+            League = nba, ExternalId = "gap", FullName = "Gap Years", NormalizedName = "gap years", College = "Villanova", DraftYear = 1993, Popularity = 500,
+            Stints = [new PlayerTeamStint { Team = teams[0], StartSeason = 1995, EndSeason = 2014, Seasons = 2 }],
+        });
 
         // Two players for the franchise rule: one with the Sonics only, and a Thunder great.
         ctx.Players.Add(new Player
@@ -150,7 +157,7 @@ public class WrongLockerGameTests : IDisposable
                         break;
                     case LockerKinds.Season:
                         var parts = value.Split(':').Select(int.Parse).ToArray();
-                        bool Played(Player p, int team, int season) => p.Stints.Any(s => s.TeamId == team && s.StartSeason <= season && s.EndSeason >= season);
+                        bool Played(Player p, int team, int season) => p.Stints.Any(s => s.TeamId == team && s.StartSeason <= season && s.EndSeason >= season && s.EndSeason - s.StartSeason + 1 <= s.Seasons);
                         Assert.All(three, p => Assert.True(Played(p, parts[0], parts[1])));
                         Assert.DoesNotContain(odd.Stints, s => s.TeamId == parts[0]);
                         Assert.StartsWith("All three played for the ", round.Link);
