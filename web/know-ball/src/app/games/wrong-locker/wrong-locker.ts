@@ -17,11 +17,11 @@ export interface LockerPayload {
 }
 
 /** A right tap names the link; a wrong one in a room hints at the kind of link. Neither for a player outside the rooms. */
-export type LockerFeedback = { round: number; link: string } | { round: number; hint: string } | Record<string, never>;
+export type LockerFeedback = { round: number; link: string; logo?: string | null } | { round: number; hint: string } | Record<string, never>;
 
 /** Sent once the game is over: each room's odd one out and what the other three share. */
 export interface LockerAnswer {
-  rounds: { odd: LockerPlayer; link: string }[];
+  rounds: { odd: LockerPlayer; link: string; logo?: string | null }[];
 }
 
 /** One room as the board shows it. */
@@ -34,6 +34,8 @@ export interface LockerRoom {
   found: boolean;
   /** What the other three share, once known. */
   link: string | null;
+  /** For a team link, the team's logo. */
+  logo: string | null;
   /** Players tapped wrongly in this room. */
   wrong: Set<number>;
   /** The latest hint a wrong tap gave in this room. */
@@ -56,6 +58,7 @@ export function lockerRooms(payload: LockerPayload, guesses: GuessRecord[], answ
       odd,
       found: !!right,
       link: (right?.feedback as { link?: string } | null)?.link ?? revealed?.link ?? null,
+      logo: (right?.feedback as { logo?: string | null } | null)?.logo ?? revealed?.logo ?? null,
       wrong: new Set(wrong.map((g) => g.playerId)),
       hint: (wrong.at(-1)?.feedback as { hint?: string } | null)?.hint ?? null,
     };
@@ -143,11 +146,19 @@ export function shareMarks(rooms: LockerRoom[]): string {
                 <span class="num">{{ r.index + 1 }}</span>
                 @if (r.odd; as odd) {
                   <app-avatar [src]="odd.headshotUrl" [name]="odd.name" />
-                  <div>
+                  <div class="why">
                     <b>{{ odd.name }}</b>
                     <small>{{ r.found ? "didn't belong." : 'was the odd one out.' }} {{ r.link }}</small>
-                    <small class="others">{{ others(r) }}</small>
+                    <span class="three">
+                      @for (p of belonged(r); track p.id) {
+                        <app-avatar [src]="p.headshotUrl" [name]="p.name" [attr.title]="p.name" />
+                      }
+                      <small class="others">{{ others(r) }}</small>
+                    </span>
                   </div>
+                  @if (r.logo) {
+                    <app-avatar class="logo" [src]="r.logo" [name]="r.link ?? ''" />
+                  }
                 }
               </li>
             }
@@ -184,7 +195,7 @@ export function shareMarks(rooms: LockerRoom[]): string {
       width: 60%; height: var(--space-3); border-radius: var(--radius-sm);
       background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--print-navy) 40%, transparent) 0 2px, transparent 2px 5px);
     }
-    .locker app-avatar { --size: 64px; border-color: var(--print-cream); }
+    .locker app-avatar { --size: 72px; border-color: var(--print-cream); }
     .plate {
       max-width: 100%; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--print-cream); color: var(--print-navy);
       font-weight: 700; font-size: var(--fs-xs); line-height: 1.15; text-align: center; overflow-wrap: anywhere;
@@ -207,7 +218,11 @@ export function shareMarks(rooms: LockerRoom[]): string {
     .cleared li.missed { border-left-color: var(--red); }
     .cleared li.missed app-avatar { filter: grayscale(1); }
     .cleared app-avatar { --size: 40px; }
-    .cleared div { display: grid; min-width: 0; line-height: 1.25; }
+    .cleared .why { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
+    .three { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; margin-top: var(--space-1); }
+    .three app-avatar { --size: 26px; border-width: 1px; }
+    .three .others { margin-left: var(--space-1); }
+    .cleared .logo { --size: 44px; border-color: var(--gold); }
     .cleared small { font-size: var(--fs-sm); }
     .cleared .others { color: var(--muted); font-size: var(--fs-xs); }
     .num { font: 400 var(--fs-md)/1 var(--display); color: var(--muted); width: 1.2em; text-align: center; }
@@ -251,9 +266,14 @@ export class WrongLocker {
     if (!this.store.busy()) this.store.guess(playerId);
   }
 
+  /** The three who did belong. */
+  protected belonged(room: LockerRoom): LockerPlayer[] {
+    return room.players.filter((p) => p.id !== room.odd?.id);
+  }
+
   /** "With Smith, Jones and Brown": the three who did belong. */
   protected others(room: LockerRoom): string {
-    const names = room.players.filter((p) => p.id !== room.odd?.id).map((p) => p.name);
+    const names = this.belonged(room).map((p) => p.name);
     return names.length ? `With ${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : '';
   }
 }

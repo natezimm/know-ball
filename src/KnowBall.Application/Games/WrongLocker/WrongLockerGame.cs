@@ -17,7 +17,8 @@ public sealed record LockerPayload(IReadOnlyList<LockerRound> Rounds);
 /// <param name="Kind">What sort of link the other three share: one of <see cref="LockerKinds"/>.</param>
 /// <param name="Key">The link itself, such as "college:duke" or "season:12:2015", which keeps it from coming back too soon.</param>
 /// <param name="Link">The link in words: "All three went to Duke."</param>
-public sealed record LockerAnswer(LockerPlayer Odd, string Kind, string Key, string Link);
+/// <param name="Logo">For a team link, that team's logo; null for the other kinds.</param>
+public sealed record LockerAnswer(LockerPlayer Odd, string Kind, string Key, string Link, string? Logo = null);
 
 public sealed record LockerSecret(IReadOnlyList<LockerAnswer> Rounds);
 
@@ -105,7 +106,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
         {
             var round = secret.Rounds[i];
             if (round.Odd.Id == guess.Id)
-                return Task.FromResult(new GuessEvaluation(true, new JsonObject { ["round"] = i, ["link"] = round.Link }));
+                return Task.FromResult(new GuessEvaluation(true, new JsonObject { ["round"] = i, ["link"] = round.Link, ["logo"] = round.Logo }));
             if (payload.Rounds[i].Players.Any(p => p.Id == guess.Id))
                 return Task.FromResult(new GuessEvaluation(false, new JsonObject { ["round"] = i, ["hint"] = LockerKinds.Hint(round.Kind) }));
         }
@@ -119,7 +120,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
         new JsonObject
         {
             ["rounds"] = new JsonArray(GameJson.Read<LockerSecret>(puzzle.SecretJson).Rounds
-                .Select(r => (JsonNode)new JsonObject { ["odd"] = GameJson.Node(r.Odd), ["link"] = r.Link })
+                .Select(r => (JsonNode)new JsonObject { ["odd"] = GameJson.Node(r.Odd), ["link"] = r.Link, ["logo"] = r.Logo })
                 .ToArray()),
         };
 
@@ -225,7 +226,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
                 foreach (var odd in candidates)
                 {
                     if (!IsClear(three.Select(p => (ISet<string>)p.Links).ToList(), odd.Links, link)) continue;
-                    var answer = new LockerAnswer(odd.Ref, kind, link, Describe(link, three[0], context.League.Code));
+                    var answer = new LockerAnswer(odd.Ref, kind, link, Describe(link, three[0], context.League.Code), three[0].Logos.GetValueOrDefault(link));
                     return (answer, [.. three, odd]);
                 }
             }
@@ -270,7 +271,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
     /// <param name="Franchises">For each team-season link, the link of that team's franchise.</param>
     private sealed record Person(
         int Id, string Name, string? HeadshotUrl, double Popularity, bool HasCollege, bool HasDraft, int First, int Last,
-        HashSet<string> Links, Dictionary<string, string> Labels, Dictionary<string, string> Franchises)
+        HashSet<string> Links, Dictionary<string, string> Labels, Dictionary<string, string> Franchises, Dictionary<string, string> Logos)
     {
         public LockerPlayer Ref => new(Id, Name, HeadshotUrl);
     }
@@ -286,7 +287,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
             .ToListAsync(ct);
         var ids = players.Select(p => p.Id).ToList();
         var teams = await db.Teams.AsNoTracking().Where(t => t.LeagueId == league.Id)
-            .Select(t => new { t.Id, t.City, t.Name, t.FranchiseId }).ToDictionaryAsync(t => t.Id, ct);
+            .Select(t => new { t.Id, t.City, t.Name, t.FranchiseId, t.LogoUrl }).ToDictionaryAsync(t => t.Id, ct);
         var lines = (await db.PlayerSeasonStats.AsNoTracking()
                 .Where(s => ids.Contains(s.PlayerId) && s.TeamId != null)
                 .Select(s => new { s.PlayerId, s.Season, TeamId = s.TeamId!.Value })
@@ -310,6 +311,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
             var links = new HashSet<string>(StringComparer.Ordinal);
             var labels = new Dictionary<string, string>(StringComparer.Ordinal);
             var franchises = new Dictionary<string, string>(StringComparer.Ordinal);
+            var logos = new Dictionary<string, string>(StringComparer.Ordinal);
 
             var college = string.IsNullOrWhiteSpace(p.College) || p.College.Trim() is "NA" or "None" ? null : p.College.Trim();
             if (college is not null)
@@ -345,6 +347,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
                 links.Add(key);
                 links.Add(franchise);
                 franchises[key] = franchise;
+                if (team.LogoUrl is { } logo) logos[key] = logo;
                 var name = splitYears ? $"{season}-{(season + 1) % 100:00}" : $"{season}";
                 labels[key] = $"{name} {team.City} {team.Name}".Trim();
             }
@@ -364,7 +367,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
             var first = seasons.Count > 0 ? seasons.Min(s => s.Season) : p.FromYear ?? p.DraftYear ?? 0;
             var last = seasons.Count > 0 ? seasons.Max(s => s.Season) : p.ToYear ?? first;
             people.Add(new Person(p.Id, p.FullName, p.HeadshotUrl, p.Popularity, college is not null, p.DraftYear is not null,
-                first, last, links, labels, franchises));
+                first, last, links, labels, franchises, logos));
         }
         return people;
     }

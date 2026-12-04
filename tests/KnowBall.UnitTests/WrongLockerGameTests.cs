@@ -31,7 +31,7 @@ public class WrongLockerGameTests : IDisposable
         using var ctx = _db.NewContext();
         var nba = new League { Code = "nba", Name = "NBA", Sport = "Basketball" };
         var teams = new[] { ("BOS", "Boston", "Celtics"), ("NYK", "New York", "Knicks"), ("DEN", "Denver", "Nuggets"), ("OKC", "Oklahoma City", "Thunder"), ("MIA", "Miami", "Heat") }
-            .Select(t => new Team { League = nba, ExternalId = t.Item1, Abbreviation = t.Item1, City = t.Item2, Name = t.Item3 })
+            .Select(t => new Team { League = nba, ExternalId = t.Item1, Abbreviation = t.Item1, City = t.Item2, Name = t.Item3, LogoUrl = $"https://logos/{t.Item1}.svg" })
             .ToList();
         var sea = new Team { League = nba, ExternalId = "SEA", Abbreviation = "SEA", City = "Seattle", Name = "SuperSonics", Franchise = teams[3] };
         ctx.Teams.AddRange(teams);
@@ -149,6 +149,7 @@ public class WrongLockerGameTests : IDisposable
                         Assert.NotNull(odd.College);
                         Assert.NotEqual(value, odd.College!.ToLowerInvariant());
                         Assert.Equal($"All three went to {three[0].College}.", round.Link);
+                        Assert.Null(round.Logo);
                         break;
                     case LockerKinds.Draft:
                         Assert.All(three, p => Assert.Equal(int.Parse(value), p.DraftYear));
@@ -161,6 +162,7 @@ public class WrongLockerGameTests : IDisposable
                         Assert.All(three, p => Assert.True(Played(p, parts[0], parts[1])));
                         Assert.DoesNotContain(odd.Stints, s => s.TeamId == parts[0]);
                         Assert.StartsWith("All three played for the ", round.Link);
+                        Assert.Equal((await ctx.Teams.SingleAsync(t => t.Id == parts[0])).LogoUrl, round.Logo);
                         break;
                     case LockerKinds.Award:
                         Assert.All(three, p => Assert.Contains(p.Awards, a => a.Type == value));

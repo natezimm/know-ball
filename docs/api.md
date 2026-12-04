@@ -88,11 +88,11 @@ as his backup.
 Wrong Locker has five answers too, one a room. Its payload is five `rounds`, each with four `players`
 (`id`, `name`, `headshotUrl`) in the order they stand; nothing in it says what any of them share. Three in each room
 share one link (the same school, draft class, team in one season or award) and one does not. Tapping him is correct
-with feedback `{ "round": 0, "link": "All three went to Duke." }`; tapping one of the other three is a miss with
+with feedback `{ "round": 0, "link": "All three went to Duke." }`, plus `logo` (the team's logo) for a team link; tapping one of the other three is a miss with
 feedback `{ "round": 0, "hint": "Three of them went to the same school." }`, which names the kind of link but not
 the link. A player is in only one room a day, so the tap names its room. `maxGuesses` (3) is a limit on misses, and
 the game is won once all five odd ones are found. The answer is `{ "rounds": [{ "odd": { "id", "name", "headshotUrl" },
-"link" }] }` in room order. It has NBA and NFL editions. The generator builds a room only when it can prove it: the
+"link", "logo" }] }` in room order. It has NBA and NFL editions. The generator builds a room only when it can prove it: the
 odd player's school or draft year is on record and differs, for a team link he never played for that franchise, and
 no other three of the four share any link it knows of (including softer ones: a franchise, an All-Star, All-League or
 Pro Bowl pick, a title, the Hall of Fame). A link rests for 30 puzzles before it comes back.

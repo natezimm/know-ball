@@ -86,6 +86,16 @@ describe('Wrong Locker', () => {
     expect([...el.querySelectorAll('.dots i')].map((i) => i.className)).toEqual(['miss', '', '']);
   });
 
+  it('shows the three who belonged as headshots, and a team link with its logo', async () => {
+    const team = guess('Player 2', true, { round: 0, link: 'All three played for the 2015-16 Golden State Warriors.', logo: 'https://logos/GSW.svg' }, 2);
+    await open({ guesses: [team] });
+
+    const row = el.querySelector('.cleared li')!;
+    expect([...row.querySelectorAll('.three app-avatar')].map((a) => a.getAttribute('title'))).toEqual(['Player 1', 'Player 3', 'Player 4']);
+    expect(row.querySelector('.logo img')?.getAttribute('src')).toBe('https://logos/GSW.svg');
+    expect(lockers()[0].querySelector('app-avatar')).not.toBeNull();
+  });
+
   it('lists every room with its link after a loss', async () => {
     await open({ status: 'lost', guesses: [right(0), wrong(1, 1), wrong(1, 3), wrong(1, 4)], answer });
 
