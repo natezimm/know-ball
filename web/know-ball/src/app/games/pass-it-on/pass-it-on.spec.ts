@@ -16,7 +16,7 @@ const payload: PassPayload = {
   },
   end: {
     playerId: 9, name: 'Kevin Garnett', headshotUrl: null, from: 1995, to: 2015,
-    teams: [{ abbreviation: 'MIN', team: 'Minnesota Timberwolves', from: 1995, to: 2006 }, { abbreviation: 'BOS', team: 'Boston Celtics', from: 2007, to: 2012 }],
+    teams: [{ abbreviation: 'MIN', team: 'Minnesota Timberwolves', from: 1995, to: 2006, logoUrl: 'https://logos/min.svg' }, { abbreviation: 'BOS', team: 'Boston Celtics', from: 2007, to: 2012 }],
   },
   maxLinks: 6,
 };
@@ -76,6 +76,22 @@ describe('Pass It On', () => {
     expect(el.querySelector('.hint')?.textContent).toBe('Try the 1965–66 Boston Celtics.');
     expect(dots()).toEqual(['miss', '', '']);
     expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Teammate of Don Nelson');
+  });
+
+  it('shows team logos beside the abbreviations, and the abbreviation alone when a logo is missing or breaks', async () => {
+    const withLogo = link('Don Nelson', 1, 'BOS', 1965);
+    withLogo.feedback!.via!.logoUrl = 'https://logos/bos.svg';
+    await open({ guesses: [withLogo, guess('Magic Johnson', false, { notTeammate: true, hint: { abbreviation: 'BOS', team: 'Boston Celtics', season: 1965, logoUrl: 'https://logos/bos.svg' } }, 60)] });
+
+    const logos = () => [...el.querySelectorAll<HTMLImageElement>('img.logo')].map((i) => i.getAttribute('src'));
+    expect(logos()).toEqual(['https://logos/min.svg', 'https://logos/bos.svg', 'https://logos/bos.svg']);
+    expect(text('.end:last-of-type .teams li')).toEqual(['MIN 1995–07', 'BOS 2007–13']);
+    expect(text('.chain .via')[0]).toBe('1965–66 BOS');
+    expect(el.querySelector('.hint')?.textContent).toBe('Try the 1965–66 Boston Celtics.');
+
+    el.querySelector('.via img.logo')!.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(logos()).toEqual(['https://logos/min.svg']);
   });
 
   it('says when a name cost nothing', async () => {

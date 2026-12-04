@@ -87,12 +87,12 @@ as his backup.
 
 Pass It On has no hidden player: its payload shows both ends, `start` and `end`, each `{ "playerId", "name",
 "headshotUrl", "from", "to", "teams" }` (`from` and `to` the first and last season on record, `teams` the player's
-stints as `{ "abbreviation", "team", "from", "to" }`), and `maxLinks` (6). Two players are teammates when they share a
+stints as `{ "abbreviation", "team", "from", "to", "logoUrl" }`), and `maxLinks` (6). Two players are teammates when they share a
 team-season, from per-team season lines or from stints, which also cover players with no line (NFL linemen). A guess
 that shared a team-season with the last player in the chain links: it is wrong with `"miss": false` and feedback
-`{ "link": 2, "via": { "abbreviation", "team", "season" }, "teams": [...] }`, and the end player's link is the correct
+`{ "link": 2, "via": { "abbreviation", "team", "season", "logoUrl" }, "teams": [...] }`, and the end player's link is the correct
 guess that wins. The sixth link that is not the end player loses. Anyone else is a miss with feedback
-`{ "notTeammate": true, "hint": { "abbreviation", "team", "season" } }`, the hint a team-season the last player shared
+`{ "notTeammate": true, "hint": { "abbreviation", "team", "season", "logoUrl" } }`, the hint a team-season the last player shared
 with someone a link nearer the end. A player missed earlier may be named again; the same miss for the same player
 costs nothing (`{ "again": true }`), nor does a player already in the chain (`{ "inChain": true }`). `maxGuesses` (3)
 limits misses. The answer is `{ "par", "path": [{ "playerId", "name", "headshotUrl", "via" }] }`, one shortest chain from

@@ -7,13 +7,13 @@ using KnowBall.Domain;
 namespace KnowBall.Application.Games.PassItOn;
 
 /// <summary>A team a player spent part of their career with, as the chain shows it. <see cref="To"/> is null while they are still there.</summary>
-public sealed record PassStop(string Abbreviation, string Team, int From, int? To);
+public sealed record PassStop(string Abbreviation, string Team, int From, int? To, string? LogoUrl = null);
 
 /// <summary>A player at one end of the chain, or one named along it.</summary>
 public sealed record PassPlayer(int PlayerId, string Name, string? HeadshotUrl, int? From, int? To, IReadOnlyList<PassStop> Teams);
 
 /// <summary>The team-season two players shared: what joins them in the chain. <see cref="Season"/> is the start year.</summary>
-public sealed record PassVia(string Abbreviation, string Team, int Season);
+public sealed record PassVia(string Abbreviation, string Team, int Season, string? LogoUrl = null);
 
 /// <param name="MaxLinks">The most names the chain may take, the end player's included.</param>
 public sealed record PassPayload(PassPlayer Start, PassPlayer End, int MaxLinks);
@@ -184,19 +184,19 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         var stints = await db.PlayerTeamStints.AsNoTracking()
             .Where(s => s.PlayerId == playerId)
             .OrderBy(s => s.Order).ThenBy(s => s.StartSeason)
-            .Select(s => new { s.Team!.Abbreviation, s.Team.City, s.Team.Name, s.StartSeason, s.EndSeason })
+            .Select(s => new { s.Team!.Abbreviation, s.Team.City, s.Team.Name, s.Team.LogoUrl, s.StartSeason, s.EndSeason })
             .ToListAsync(ct);
-        if (stints.Count > 0) return stints.Select(s => new PassStop(s.Abbreviation, $"{s.City} {s.Name}".Trim(), s.StartSeason, s.EndSeason)).ToList();
+        if (stints.Count > 0) return stints.Select(s => new PassStop(s.Abbreviation, $"{s.City} {s.Name}".Trim(), s.StartSeason, s.EndSeason, s.LogoUrl)).ToList();
 
         var rows = await db.PlayerSeasonStats.AsNoTracking()
             .Where(s => s.PlayerId == playerId && s.TeamId != null)
-            .Select(s => new { s.Season, s.Team!.Abbreviation, s.Team.City, s.Team.Name })
+            .Select(s => new { s.Season, s.Team!.Abbreviation, s.Team.City, s.Team.Name, s.Team.LogoUrl })
             .ToListAsync(ct);
         var stops = new List<PassStop>();
         foreach (var row in rows.OrderBy(r => r.Season))
         {
             if (stops.Count > 0 && stops[^1].Abbreviation == row.Abbreviation) stops[^1] = stops[^1] with { To = row.Season };
-            else stops.Add(new PassStop(row.Abbreviation, $"{row.City} {row.Name}".Trim(), row.Season, row.Season));
+            else stops.Add(new PassStop(row.Abbreviation, $"{row.City} {row.Name}".Trim(), row.Season, row.Season, row.LogoUrl));
         }
         return stops;
     }
@@ -204,7 +204,7 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
     private async Task<PassVia> ViaAsync((int TeamId, int Season) spell, CancellationToken ct)
     {
         var team = await db.Teams.AsNoTracking().FirstAsync(t => t.Id == spell.TeamId, ct);
-        return new PassVia(team.Abbreviation, team.FullName, spell.Season);
+        return new PassVia(team.Abbreviation, team.FullName, spell.Season, team.LogoUrl);
     }
 
     private async Task<PassVia?> HintAsync(Puzzle puzzle, int current, int endId, IReadOnlyCollection<int> chain, CancellationToken ct)

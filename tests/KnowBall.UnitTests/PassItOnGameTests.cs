@@ -23,7 +23,7 @@ public class PassItOnGameTests : IDisposable
     {
         using var ctx = _db.NewContext();
         var nba = new League { Code = "nba", Name = "NBA", Sport = "Basketball" };
-        Team Team(string abbr, string city, string name) => new() { League = nba, ExternalId = abbr, Abbreviation = abbr, City = city, Name = name };
+        Team Team(string abbr, string city, string name) => new() { League = nba, ExternalId = abbr, Abbreviation = abbr, City = city, Name = name, LogoUrl = abbr == "BBB" ? null : $"https://logos/{abbr}.svg" };
         var teams = new Dictionary<string, Team>
         {
             ["AAA"] = Team("AAA", "Alpha", "Aces"), ["BBB"] = Team("BBB", "Beta", "Bears"), ["CCC"] = Team("CCC", "Gamma", "Cats"),
@@ -135,6 +135,7 @@ public class PassItOnGameTests : IDisposable
         var old = StartName(state) == "Old Star" ? state.Payload["start"]! : state.Payload["end"]!;
         Assert.Equal((1990, 1994), (old["from"]!.GetValue<int>(), old["to"]!.GetValue<int>()));
         Assert.Equal("AAA", old["teams"]![0]!["abbreviation"]!.GetValue<string>());
+        Assert.Equal("https://logos/AAA.svg", old["teams"]![0]!["logoUrl"]!.GetValue<string>());
 
         var json = state.Payload.ToJsonString();
         Assert.DoesNotContain("Link ", json);
@@ -161,6 +162,7 @@ public class PassItOnGameTests : IDisposable
         Assert.Equal(StartName(state) == "Old Star" ? ("AAA", 1994) : ("DDD", 2012),
             (link.Feedback["via"]!["abbreviation"]!.GetValue<string>(), link.Feedback["via"]!["season"]!.GetValue<int>()));
         Assert.NotEmpty(link.Feedback["teams"]!.AsArray());
+        Assert.StartsWith("https://logos/", link.Feedback["via"]!["logoUrl"]!.GetValue<string>());
 
         foreach (var name in chain.Skip(1).SkipLast(1))
             Assert.Equal(GameStatus.Playing, (await Guess(state.PuzzleId, name)).Result!.Status);

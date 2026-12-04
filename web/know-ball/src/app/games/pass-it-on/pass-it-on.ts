@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { GameState, GuessRecord, League, isMiss } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { loadFromRoute } from '../../core/puzzle-route';
@@ -12,6 +12,8 @@ export interface PassStop {
   from: number;
   /** Null, or left out, while the player is still there. */
   to?: number | null;
+  /** Left out for teams that no longer exist; they show their abbreviation alone. */
+  logoUrl?: string | null;
 }
 
 /** A player at one end of the chain. */
@@ -29,6 +31,7 @@ export interface PassVia {
   abbreviation: string;
   team: string;
   season: number;
+  logoUrl?: string | null;
 }
 
 export interface PassPayload {
@@ -160,7 +163,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
               <small>{{ career(end) }}</small>
               <ul class="teams" [attr.aria-label]="end.name + ' played for'">
                 @for (t of end.teams; track $index) {
-                  <li [title]="t.team">{{ stop(t) }}</li>
+                  <li [title]="t.team">@if (showLogo(t)) { <img class="logo" [src]="t.logoUrl" alt="" (error)="logoFailed(t)" /> }{{ stop(t) }}</li>
                 }
               </ul>
             </article>
@@ -176,7 +179,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
           @for (link of chain(); track link.playerId; let first = $first; let last = $last) {
             <li class="link" [class.start]="first" [class.current]="last && s.status === 'playing'" [class.done]="last && s.status === 'won'">
               @if (link.via; as via) {
-                <span class="via" [title]="via.team">{{ via_(via) }}</span>
+                <span class="via" [title]="via.team">@if (showLogo(via)) { <img class="logo" [src]="via.logoUrl" alt="" (error)="logoFailed(via)" /> }{{ via_(via) }}</span>
               }
               <div class="who">
                 <app-avatar [src]="link.headshotUrl" [name]="link.name" />
@@ -186,7 +189,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
                   @if (!first) {
                     <ul class="teams">
                       @for (t of link.teams; track $index) {
-                        <li [title]="t.team">{{ stop(t) }}</li>
+                        <li [title]="t.team">@if (showLogo(t)) { <img class="logo" [src]="t.logoUrl" alt="" (error)="logoFailed(t)" /> }{{ stop(t) }}</li>
                       }
                     </ul>
                   }
@@ -212,7 +215,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
               } @else {
                 <b>{{ g.name }}</b> never played with {{ current()?.name }} · miss
                 @if (g.feedback?.hint; as hint) {
-                  <span class="hint">Try the {{ seasonOf(hint.season) }} {{ hint.team }}.</span>
+                  <span class="hint">@if (showLogo(hint)) { <img class="logo" [src]="hint.logoUrl" alt="" (error)="logoFailed(hint)" /> }Try the {{ seasonOf(hint.season) }} {{ hint.team }}.</span>
                 }
               }
             </p>
@@ -234,7 +237,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
               @for (step of a.path; track step.playerId) {
                 <li>
                   @if (step.via; as via) {
-                    <span class="via" [title]="via.team">{{ via_(via) }}</span>
+                    <span class="via" [title]="via.team">@if (showLogo(via)) { <img class="logo" [src]="via.logoUrl" alt="" (error)="logoFailed(via)" /> }{{ via_(via) }}</span>
                   }
                   <app-avatar [src]="step.headshotUrl" [name]="step.name" /><span>{{ step.name }}</span>
                 </li>
@@ -266,9 +269,13 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
 
     .teams { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
     .teams li {
+      display: inline-flex; align-items: center; gap: 3px;
       padding: 0 5px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--navy);
       font-size: var(--fs-xs); font-weight: 700; white-space: nowrap;
     }
+    /* Logos sit beside the abbreviation, never in place of it, so a broken or missing one changes nothing else. */
+    .logo { width: 16px; height: 16px; object-fit: contain; flex: none; }
+    .teams .logo { width: 14px; height: 14px; }
 
     .count { margin: 0; text-align: center; font-weight: 700; color: var(--muted); }
 
@@ -295,13 +302,14 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
     .next .who { border-style: dashed; color: var(--muted); font-weight: 700; background: transparent; }
     .blank { width: 40px; height: 40px; border-radius: 50%; border: 2px dashed var(--teal); flex: none; }
     .via {
-      justify-self: start; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--teal); color: var(--cream);
+      justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--teal); color: var(--cream);
       font-size: var(--fs-xs); font-weight: 700; letter-spacing: .03em;
     }
 
     .note { margin: 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
     .note.free { border-left-color: var(--teal); }
-    .hint { display: block; margin-top: 2px; font-weight: 700; color: var(--teal); }
+    .hint { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-weight: 700; color: var(--teal); }
+    .via .logo, .hint .logo { padding: 1px; border-radius: 50%; background: var(--cream); }
 
     .misses { list-style: none; margin: 0; padding: 0; display: grid; }
     .misses li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px dashed var(--miss-line); }
@@ -367,6 +375,17 @@ export class PassItOn {
 
   constructor() {
     loadFromRoute(this.store, 'pass-it-on', this.puzzleId, this.league);
+  }
+
+  /** Logos that failed to load show the abbreviation alone. */
+  private readonly brokenLogos = signal<ReadonlySet<string>>(new Set());
+
+  protected showLogo(t: { logoUrl?: string | null }): boolean {
+    return !!t.logoUrl && !this.brokenLogos().has(t.logoUrl);
+  }
+
+  protected logoFailed(t: { logoUrl?: string | null }): void {
+    if (t.logoUrl) this.brokenLogos.update((set) => new Set(set).add(t.logoUrl!));
   }
 
   protected stop(t: PassStop): string {
