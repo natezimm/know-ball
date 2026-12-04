@@ -1,4 +1,4 @@
-import { GameSlug, GameStats, HistoryEntry, LEAGUE_NAMES, League, NumbersStats } from '../../core/game-api';
+import { GameStats, HistoryEntry, LEAGUE_NAMES, League, MISS_GAMES, NumbersStats } from '../../core/game-api';
 import { GAMES, GameRoute } from '../../core/games';
 import { LengthStats, WORD_LENGTHS, WordLength } from '../../games/letter-jacket/letter-jacket-stats';
 
@@ -50,8 +50,6 @@ export interface RecentResult {
   link: string | null;
 }
 
-/** Games that count misses rather than guesses. */
-const MISS_GAMES: ReadonlySet<string> = new Set<GameSlug>(['team-photo']);
 
 /** Solves weighted by how many guesses (or misses) each took, averaged. */
 export function averageSolve(distribution: number[], countsMisses = false): number | null {
@@ -157,7 +155,8 @@ export function recentResults(history: HistoryEntry[], numbers: NumbersStats | n
 function outcomeOf(h: HistoryEntry): string {
   if (MISS_GAMES.has(h.game)) {
     if (h.status === 'lost') return 'Missed';
-    return h.guesses === 0 ? 'Full photo, no misses' : `Full photo, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
+    const full = h.game === 'trophy-room' ? 'Full shelf' : 'Full photo';
+    return h.guesses === 0 ? `${full}, no misses` : `${full}, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
   }
   if (h.status === 'lost') return 'Missed';
   return h.guesses === 1 ? 'Solved in 1 guess' : `Solved in ${h.guesses}`;
