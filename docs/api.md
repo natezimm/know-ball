@@ -85,6 +85,23 @@ then its top-scoring defenceman, the goalie who started the most games and the n
 uses other playoff teams since 1979-80 whose skaters each played 50 games and whose goalie started half as often again
 as his backup.
 
+## Born and Raised
+
+Born and Raised (`born-and-raised`, NBA only) runs on the same endpoints as the player games, but a guess is a state:
+`POST /api/born-and-raised/{puzzleId}/guess` takes `{ "state": "IL", "requestId": "<uuid>" }`, a postal code with
+DC counted as one, instead of `playerId`. The payload is five players (`players`: `playerId`, `name`, `headshotUrl`,
+`position`, `fromYear`, `toYear`, `college`) in the order they are played; their birthplaces stay in the secret.
+Each round allows two tries. A guess's `feedback` carries `round` and `state`, then `points` (2 on the first try, 1
+on the second) for a hit, or `miles` from the guessed state's middle to the birthplace, `direction` (one of eight
+compass points) and `nextDoor` (when the guess borders the right state) for a miss. The guess that ends a round adds
+`answer` (`state`, `stateName`, `place`), so the page can show where that player was born before the next one; the
+others stay hidden until the day is over. A result's `score` is points out of 10, and six or more is a win.
+
+Birthplaces are Wikidata's coordinates, placed in a state by the Census Bureau's cartographic boundaries (public
+domain, simplified by `web/know-ball/scripts/build-born-and-raised-map.mjs` into
+`src/KnowBall.Application/Games/BornAndRaised/Data/states.json`). A coastal birthplace within 15 miles of a state's
+outline counts as in it. Dailies draw from the 300 best-known players with a US birthplace, practice from 1,200.
+
 ## Letter Jacket
 
 | Endpoint | Purpose |
@@ -144,14 +161,14 @@ Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopbac
 ## Pausing a game
 
 Each game has a feature flag in the `FeatureManagement` section: `LetterJacket`, `ScoutingReport`, `CareerPath`,
-`BackOfTheCard`, `TeamPhoto` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
+`BackOfTheCard`, `TeamPhoto`, `BornAndRaised` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
 take that game off the site when its puzzles have gone wrong: its endpoints answer `503` with an `error` the game
 page shows, the home page shows its card as taking a break, and the other games, stats and today's progress carry
 on. `GET /api/games/paused` lists the paused slugs.
 
 On the server, `deploy/docker-compose.yml` passes each flag from `.env`: add `KNOWBALL_CAREER_PATH=false` (or
 `KNOWBALL_LETTER_JACKET`, `KNOWBALL_SCOUTING_REPORT`, `KNOWBALL_BACK_OF_THE_CARD`, `KNOWBALL_TEAM_PHOTO`,
-`KNOWBALL_NUMBERS_DONT_LIE`), then run `docker compose up -d site` in `~/know-ball` so the container takes the new
+`KNOWBALL_BORN_AND_RAISED`, `KNOWBALL_NUMBERS_DONT_LIE`), then run `docker compose up -d site` in `~/know-ball` so the container takes the new
 value. Remove the line, or set it to `true`, and run the same command to bring the game back.
 
 Flags are plain on/off here. `Microsoft.FeatureManagement` could also switch one by a time window or a share of

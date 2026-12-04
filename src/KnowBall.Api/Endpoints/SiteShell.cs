@@ -19,7 +19,7 @@ public static partial class SiteShell
     public static readonly IReadOnlySet<string> PageSegments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "", "about", "stats", "letter-jacket", "scouting-report", "career-path", "back-of-the-card", "team-photo",
-        "numbers-dont-lie", "mockups",
+        "born-and-raised", "numbers-dont-lie", "mockups",
         // Retired addresses the app sends home: the photo game and the old admin page.
         "whos-that", "admin",
     };
@@ -40,6 +40,7 @@ public static partial class SiteShell
         ["career-path"] = new("Career Path — Know Ball", "Every team they played for, in order. Who is it? A new NBA, NFL, MLB and NHL puzzle every day.", "career-path"),
         ["back-of-the-card"] = new("Back of the Card — Know Ball", "Every season's stats from a player's card, name blacked out. Who is it? A new puzzle every day.", "back-of-the-card"),
         ["team-photo"] = new("Team Photo — Know Ball", "A blank photo of a champion. Name the starters before your fourth miss. A new puzzle every day.", "team-photo"),
+        ["born-and-raised"] = new("Born and Raised — Know Ball", "Five players, one map. Tap the state each one was born in. A new puzzle every day.", "born-and-raised"),
         ["numbers-dont-lie"] = new("Numbers Don't Lie — Know Ball", "Five questions about sports records, nicknames, famous numbers and history. A new quiz every day.", "numbers-dont-lie"),
     };
 

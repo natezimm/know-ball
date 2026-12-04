@@ -18,6 +18,7 @@ const GAMES = [
   { slug: 'career-path', name: 'Career Path', trim: '#e0a526', line: 'Every team they played for, in order. Who is it?' },
   { slug: 'back-of-the-card', name: 'Back of the Card', trim: '#b8860b', line: "Every season's stats from a player's card, with the name blacked out." },
   { slug: 'team-photo', name: 'Team Photo', trim: '#b92d22', line: 'A blank photo of a champion. Name the starters before your fourth miss.' },
+  { slug: 'born-and-raised', name: 'Born and Raised', trim: '#1f6f6b', line: 'Five players, one map. Tap the state each one was born in.', leagues: 'NBA · A new puzzle every day' },
   { slug: 'numbers-dont-lie', name: "Numbers Don't Lie", trim: '#1d2b53', line: 'Five questions about records, nicknames, famous numbers and history.', leagues: 'A new quiz every day' },
 ];
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];

@@ -33,7 +33,7 @@ export const test = base.extend<{ firstVisit: boolean }>({
   firstVisit: [false, { option: true }],
   page: async ({ page, baseURL, firstVisit }, use) => {
     if (!firstVisit) {
-      const games = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'numbers-dont-lie', 'letter-jacket'];
+      const games = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'born-and-raised', 'numbers-dont-lie', 'letter-jacket'];
       await page.addInitScript((seen) => {
         if (!localStorage.getItem('knowball.helpSeen')) localStorage.setItem('knowball.helpSeen', JSON.stringify(seen));
       }, games);

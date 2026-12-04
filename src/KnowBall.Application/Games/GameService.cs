@@ -53,6 +53,8 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (games.Find(slug) is not { } game) return UnknownGame<GameState>();
         if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
 
+        if (game is IPlaceGame) return GameOutcome<GameState>.Invalid("Pick a state on the map.");
+
         var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId && p.LeagueId == puzzle.LeagueId, ct);
         if (player is null) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
 
@@ -90,33 +92,92 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             // A game that limits misses scores a win by its misses (1 is flawless), so it fits the same distribution.
             result.Score = solved ? (game.LimitsMisses ? misses + 1 : guesses.Count) : 0;
             result.CompletedAt = solved || spent >= game.MaxGuesses ? clock.GetUtcNow() : null;
-            if (isNew)
-            {
-                db.UserResults.Add(result);
-                try { await db.SaveChangesAsync(ct); }
-                catch (DbUpdateException)
-                {
-                    db.ClearTracked();
-                    if (!await db.UserResults.AnyAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct)) throw;
-                    continue;
-                }
-            }
-            else
-            {
-                var changed = await db.UserResults.Where(r => r.Id == result.Id && r.GuessesJson == original && r.CompletedAt == null)
-                    .ExecuteUpdateAsync(set => set
-                        .SetProperty(r => r.GuessesJson, result.GuessesJson)
-                        .SetProperty(r => r.HintsUsed, result.HintsUsed)
-                        .SetProperty(r => r.Solved, result.Solved)
-                        .SetProperty(r => r.Score, result.Score)
-                        .SetProperty(r => r.CompletedAt, result.CompletedAt), ct);
-                if (changed == 0) continue;
-            }
+            if (!await SaveAsync(result, isNew, original, ct)) continue;
             Record(game, puzzle, evaluation.Correct, result);
             return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
         }
         return GameOutcome<GameState>.Conflict("Progress changed. Reload your saved puzzle and retry.");
     }
+
+    /// <summary>A guess in a game played on a map: a place by its code, such as a state's "IL". Idempotent by request id, as player guesses are.</summary>
+    public async Task<GameOutcome<GameState>> GuessPlaceAsync(string slug, int puzzleId, string place, string userKey, CancellationToken ct, Guid? requestId = null)
+    {
+        if (games.Find(slug) is not { } found) return UnknownGame<GameState>();
+        if (found is not IPlaceGame game) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
+        if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
+        if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
+        place = place.Trim().ToUpperInvariant();
+
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            db.ClearTracked();
+            var result = await db.UserResults.AsNoTracking().FirstOrDefaultAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct);
+            var guesses = result is null ? [] : ReadGuesses(result);
+            if (requestId is { } receipt && guesses.FirstOrDefault(g => g.RequestId == receipt) is { } previous)
+                return previous.Place == place
+                    ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
+                    : GameOutcome<GameState>.Conflict("Request ID already used for another place.");
+            if (result?.CompletedAt is not null) return GameOutcome<GameState>.Conflict("This puzzle is finished.");
+
+            var judgement = game.Judge(puzzle, guesses, place, requestId);
+            if (judgement.Guess is not { } guess) return GameOutcome<GameState>.Invalid(judgement.Error ?? "Pick a place on the map.");
+            guesses.Add(guess);
+            var score = game.Score(guesses);
+            var original = result?.GuessesJson;
+            var isNew = result is null;
+            result ??= new UserResult { UserKey = userKey, PuzzleId = puzzle.Id, StartedAt = clock.GetUtcNow() };
+            result.GuessesJson = GameJson.Write(guesses);
+            result.HintsUsed = guesses.Count(g => g.IsMiss);
+            result.Solved = score.Solved;
+            // Points, so the stats count wins by points on the same 1-to-MaxGuesses scale.
+            result.Score = score.Points;
+            result.CompletedAt = score.Complete ? clock.GetUtcNow() : null;
+            if (!await SaveAsync(result, isNew, original, ct)) continue;
+            Record(game, puzzle, guess.Correct, result);
+            return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
+        }
+        return GameOutcome<GameState>.Conflict("Progress changed. Reload your saved puzzle and retry.");
+    }
+
+    /// <summary>
+    /// Saves a guess list over the one it was read from (<paramref name="original"/>), compare-and-swap, so separate API
+    /// instances share the same guard. False when another request got there first and the caller should read again.
+    /// </summary>
+    private async Task<bool> SaveAsync(UserResult result, bool isNew, string? original, CancellationToken ct)
+    {
+        if (isNew)
+        {
+            db.UserResults.Add(result);
+            try { await db.SaveChangesAsync(ct); }
+            catch (DbUpdateException)
+            {
+                db.ClearTracked();
+                if (!await db.UserResults.AnyAsync(r => r.PuzzleId == result.PuzzleId && r.UserKey == result.UserKey, ct)) throw;
+                return false;
+            }
+            return true;
+        }
+
+        var changed = await db.UserResults.Where(r => r.Id == result.Id && r.GuessesJson == original && r.CompletedAt == null)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(r => r.GuessesJson, result.GuessesJson)
+                .SetProperty(r => r.HintsUsed, result.HintsUsed)
+                .SetProperty(r => r.Solved, result.Solved)
+                .SetProperty(r => r.Score, result.Score)
+                .SetProperty(r => r.CompletedAt, result.CompletedAt), ct);
+        return changed > 0;
+    }
+
+    /// <summary>
+    /// What lists show a result by: points in a game played on a map, misses in a game that limits misses (Team Photo),
+    /// guesses in the others.
+    /// </summary>
+    private static int Used(IGame game, List<GuessRecord> guesses) => game switch
+    {
+        IPlaceGame place => place.Score(guesses).Points,
+        { LimitsMisses: true } => guesses.Count(g => g.IsMiss),
+        _ => guesses.Count,
+    };
 
     /// <summary>Past dailies, newest first, with how this player did on each.</summary>
     public async Task<GameOutcome<IReadOnlyList<ArchiveEntry>>> GetArchiveAsync(string slug, string userKey, CancellationToken ct, string? league = null)
@@ -141,7 +202,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             .Select(p =>
             {
                 results.TryGetValue(p.Id, out var result);
-                return new ArchiveEntry(p.Id, p.Number, p.Date!.Value, StatusOf(result), result is null ? 0 : ReadGuesses(result).Count);
+                return new ArchiveEntry(p.Id, p.Number, p.Date!.Value, StatusOf(result), result is null ? 0 : game is IPlaceGame place ? place.Score(ReadGuesses(result)).Points : ReadGuesses(result).Count);
             })
             .ToList();
         return GameOutcome<IReadOnlyList<ArchiveEntry>>.Success(entries);
@@ -190,8 +251,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         {
             // A game since retired, or a league switched off, drops out of the list.
             if (games.All.FirstOrDefault(g => g.Type == r.GameType) is not { } game || !games.LeaguesOf(game).Contains(r.League)) continue;
-            var guesses = ReadGuesses(r.Result);
-            var used = game.LimitsMisses ? guesses.Count(g => g.IsMiss) : guesses.Count;
+            var used = Used(game, ReadGuesses(r.Result));
             entries.Add(new HistoryEntry(game.Slug, game.Name, r.League, r.PuzzleId, r.Number, r.Date, StatusOf(r.Result), used, game.MaxGuesses));
             if (entries.Count == limit) break;
         }
@@ -214,8 +274,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
 
             var result = await FindResultAsync(puzzle.Id, userKey, ct);
             // A game that limits misses reports misses here, so "2 of 4" means the same thing as its dots.
-            var guesses = result is null ? [] : ReadGuesses(result);
-            var used = game.LimitsMisses ? guesses.Count(g => g.IsMiss) : guesses.Count;
+            var used = result is null ? 0 : Used(game, ReadGuesses(result));
             entries.Add(new TodayEntry(game.Slug, game.Name, true, puzzle.Number, StatusOf(result), used, game.MaxGuesses, league));
         }
         return entries;

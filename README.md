@@ -32,9 +32,12 @@ stays with your browser.
   Super Bowl teams since 1999, or one of MLB's World Series teams since 1960; name its starting five, its quarterback,
   running back, two receivers and tight end, or its eight fielders and ace, before your fourth miss. Naming a bench
   player is free.
+- **Born and Raised**: five US-born NBA players, one at a time; tap the state each was born in. A first-try hit
+  scores 2 and a second-try hit 1, and a miss says how many miles off it is, which way to go and whether it borders
+  the right state. Six points of ten win the day.
 - **Numbers Don't Lie**: five multiple-choice questions on records, nicknames, famous numbers and history across the
   NBA, NFL, MLB and NHL, with an explanation and source for every answer.
-- The four player games have practice rounds, an archive of past dailies, stats and streaks, and a
+- The player games and Born and Raised have practice rounds, an archive of past dailies, stats and streaks, and a
   spoiler-free share card. Letter Jacket keeps stats and streaks per word length. Numbers Don't Lie has a daily round
   with stats and a streak, filtered practice with a Playoff Moments topic and a share card; it has no archive yet.
 - A stats page shows each player's whole record: an overall line, recent results, and every game by league.

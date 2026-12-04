@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ArchiveEntry, GameApi, GameState, GameStats, LEAGUE_NAMES, League, dailyLink, isMiss } from '../../core/game-api';
 import { firstVisit } from '../../core/first-visit';
 import { GameStore } from '../../core/game-store';
-import { missHeadline, shareHeadline, shareText } from '../../core/share';
+import { missHeadline, pointsHeadline, shareHeadline, shareText } from '../../core/share';
 import { Avatar } from '../avatar/avatar';
 import { Countdown } from '../countdown/countdown';
 import { NextGame } from '../next-game/next-game';
@@ -103,7 +103,7 @@ function atRest(): boolean {
             </span>
           </div>
 
-          @if (!store.over()) {
+          @if (!store.over() && points() === null) {
             <div class="guess">
               <app-player-search
                 label="Guess a player"
@@ -187,15 +187,28 @@ function atRest(): boolean {
           <div><dd>{{ st.currentStreak }}</dd><dt>Streak</dt></div>
           <div><dd>{{ st.bestStreak }}</dd><dt>Best</dt></div>
         </dl>
-        <h3 class="kb-label">{{ limitsMisses() ? 'Misses in a solve' : 'Guesses to solve' }}</h3>
-        <ol class="bars">
-          @for (count of st.distribution; track $index) {
-            <li>
-              <span>{{ limitsMisses() ? $index : $index + 1 }}</span>
-              <i [style.width.%]="barWidth(st, count)" [class.zero]="count === 0">{{ count }}</i>
-            </li>
-          }
-        </ol>
+        @if (points() !== null) {
+          <!-- A points game counts wins by points, best first, from a perfect score down to the least that wins. -->
+          <h3 class="kb-label">Points in a win</h3>
+          <ol class="bars">
+            @for (row of pointRows(st); track row.points) {
+              <li>
+                <span>{{ row.points }}</span>
+                <i [style.width.%]="barWidth(st, row.count)" [class.zero]="row.count === 0">{{ row.count }}</i>
+              </li>
+            }
+          </ol>
+        } @else {
+          <h3 class="kb-label">{{ limitsMisses() ? 'Misses in a solve' : 'Guesses to solve' }}</h3>
+          <ol class="bars">
+            @for (count of st.distribution; track $index) {
+              <li>
+                <span>{{ limitsMisses() ? $index : $index + 1 }}</span>
+                <i [style.width.%]="barWidth(st, count)" [class.zero]="count === 0">{{ count }}</i>
+              </li>
+            }
+          </ol>
+        }
         <p class="fine">Daily puzzles only. Practice rounds are not counted.</p>
         <a class="kb-btn all-stats" routerLink="/stats" (click)="statsDialog.close()">All your stats</a>
       } @else {
@@ -337,6 +350,16 @@ export class GameShell {
   readonly resultName = input('');
   /** The picture beside {@link resultName}, such as a team logo. */
   readonly resultImage = input<string | null>(null);
+  /**
+   * For a game scored in points (Born and Raised): the points so far. Set, it takes the guess box away (the game has its
+   * own controls), tells the result and the share by points out of the API's <code>maxGuesses</code>, and counts the
+   * stats' wins by points.
+   */
+  readonly points = input<number | null>(null);
+  /** The least points that win, for a points game's stats. */
+  readonly winAt = input(0);
+  /** The dots in place of one per guess, for a points game: "hit", "half", "miss" or "" (still to come). */
+  readonly marks = input<string[] | null>(null);
 
   protected readonly stats = signal<GameStats | null>(null);
   protected readonly archive = signal<ArchiveEntry[] | null>(null);
@@ -351,6 +374,8 @@ export class GameShell {
   protected readonly dots = computed(() => {
     const state = this.store.state();
     if (!state) return [];
+    const marks = this.marks();
+    if (marks) return marks;
     if (this.limitsMisses()) {
       const misses = state.guesses.filter(isMiss).length;
       return Array.from({ length: state.maxGuesses }, (_, i) => (i < misses ? 'miss' : ''));
@@ -409,12 +434,16 @@ export class GameShell {
   }
 
   protected dotsLabel(state: GameState): string {
+    const points = this.points();
+    if (points !== null) return `${points} of ${state.maxGuesses} points`;
     return this.limitsMisses()
       ? `${state.guesses.filter(isMiss).length} of ${state.maxGuesses} misses used`
       : `${state.guesses.length} of ${state.maxGuesses} guesses used`;
   }
 
   protected verdict(state: GameState): string {
+    const points = this.points();
+    if (points !== null) return `${points} of ${state.maxGuesses} points`;
     if (this.limitsMisses()) {
       const misses = state.guesses.filter(isMiss).length;
       if (state.status !== 'won') return 'Out of misses';
@@ -427,11 +456,15 @@ export class GameShell {
   /** The finish the answer card comes up in: gold foil for a first-guess win, foil for any other win, plain for a loss. */
   protected tier(state: GameState): 'gold' | 'holo' | null {
     if (state.status !== 'won') return null;
+    const points = this.points();
+    if (points !== null) return points === state.maxGuesses ? 'gold' : 'holo';
     if (this.limitsMisses()) return state.guesses.some(isMiss) ? 'holo' : 'gold';
     return state.guesses.length === 1 ? 'gold' : 'holo';
   }
 
   protected stamp(state: GameState): string | null {
+    const points = this.points();
+    if (points !== null) return points === state.maxGuesses ? 'Perfect' : null;
     if (this.limitsMisses()) return state.status === 'won' && !state.guesses.some(isMiss) ? 'No misses' : null;
     return state.status === 'won' && state.guesses.length === 1 ? 'First try' : null;
   }
@@ -444,7 +477,10 @@ export class GameShell {
     const won = state.status === 'won';
     const name = state.league && state.league !== 'nba' ? `${this.name()} ${LEAGUE_NAMES[state.league]}` : this.name();
     const used = this.limitsMisses() ? state.guesses.filter(isMiss).length : state.guesses.length;
-    const headline = this.limitsMisses()
+    const points = this.points();
+    const headline = points !== null
+      ? pointsHeadline(name, state.practice ? null : state.number, points, state.maxGuesses)
+      : this.limitsMisses()
       ? missHeadline(name, state.practice ? null : state.number, used, state.maxGuesses, won)
       : shareHeadline(name, state.practice ? null : state.number, used, state.maxGuesses, won);
     const text = [headline, ...this.shareRows()].join('\n');
@@ -482,7 +518,17 @@ export class GameShell {
     return Math.round((count / most) * 100);
   }
 
+  /** A points game's wins by points, best first, down to the least that wins. */
+  protected pointRows(stats: GameStats): { points: number; count: number }[] {
+    return stats.distribution
+      .map((count, i) => ({ points: i + 1, count }))
+      .filter((row) => row.points >= this.winAt())
+      .reverse();
+  }
+
   protected archiveLabel(entry: ArchiveEntry): string {
+    // A points game's list gives points; every finished day has a score.
+    if (this.points() !== null && entry.status !== 'new') return entry.status === 'playing' ? `${entry.guesses} so far` : `${entry.guesses} points`;
     switch (entry.status) {
       case 'won':
         return this.limitsMisses() ? 'Solved' : `Solved in ${entry.guesses}`;

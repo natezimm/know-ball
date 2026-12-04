@@ -14,7 +14,8 @@ export class GameStore {
   private readonly api = inject(GameApi);
   private request?: Subscription;
   private requestedId?: number;
-  private pendingGuess?: { puzzleId: number; playerId: number; requestId: string };
+  /** The guess on its way, kept with its request id so a retry of the same guess is recognised: a player id, or "state:IL". */
+  private pendingGuess?: { puzzleId: number; key: string; requestId: string };
 
   readonly game = signal<GameSlug>('scouting-report');
   /** The edition on screen. A past or practice puzzle sets it from the puzzle itself. */
@@ -78,15 +79,24 @@ export class GameStore {
   }
 
   guess(playerId: number): void {
+    this.send(String(playerId), (state, requestId) => this.api.guess(state.game, state.puzzleId, playerId, requestId));
+  }
+
+  /** Born and Raised: guesses a state by its postal code. */
+  guessPlace(code: string): void {
+    this.send(`state:${code}`, (state, requestId) => this.api.guessPlace(state.game, state.puzzleId, code, requestId));
+  }
+
+  private send(key: string, call: (state: GameState, requestId: string) => Observable<GameState>): void {
     const state = this.state();
     if (!state || this.over() || this.busy()) return;
 
     this.busy.set(true);
     this.notice.set('');
     this.request?.unsubscribe();
-    if (this.pendingGuess?.puzzleId !== state.puzzleId || this.pendingGuess?.playerId !== playerId)
-      this.pendingGuess = { puzzleId: state.puzzleId, playerId, requestId: crypto.randomUUID() };
-    this.request = this.api.guess(state.game, state.puzzleId, playerId, this.pendingGuess.requestId).subscribe({
+    if (this.pendingGuess?.puzzleId !== state.puzzleId || this.pendingGuess?.key !== key)
+      this.pendingGuess = { puzzleId: state.puzzleId, key, requestId: crypto.randomUUID() };
+    this.request = call(state, this.pendingGuess.requestId).subscribe({
       next: (next) => {
         this.pendingGuess = undefined;
         this.busy.set(false);

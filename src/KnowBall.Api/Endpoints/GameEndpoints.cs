@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using KnowBall.Application.Games;
 using KnowBall.Application.Games.BackOfTheCard;
+using KnowBall.Application.Games.BornAndRaised;
 using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.TeamPhoto;
@@ -17,7 +18,7 @@ public static partial class GameEndpoints
     public const string AnonHeader = "X-Anon-Id";
 
     // Named in the route so "/api/{game}/..." cannot swallow other endpoints.
-    private const string Game = "{game:regex(^(" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + ")$)}";
+    private const string Game = "{game:regex(^(" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + "|" + BornAndRaisedGame.GameSlug + ")$)}";
 
     public static IEndpointRouteBuilder MapGames(this IEndpointRouteBuilder api)
     {
@@ -34,12 +35,15 @@ public static partial class GameEndpoints
             .WithSummary("A past daily or a practice round, with this player's progress.");
 
         games.MapPost($"/{Game}/{{puzzleId:int}}/guess", (string game, int puzzleId, GuessRequest? request, HttpContext http, GameService service, CancellationToken ct) =>
-                WithPlayer(http, async user => request?.PlayerId is { } playerId
-                    ? Respond(await service.GuessAsync(game, puzzleId, playerId, user, ct, request.RequestId))
-                    : Error(GameFailure.Invalid, "Pick a player from the list.")))
+                WithPlayer(http, async user => request switch
+                {
+                    { State: { } state } => Respond(await service.GuessPlaceAsync(game, puzzleId, state, user, ct, request.RequestId)),
+                    { PlayerId: { } playerId } => Respond(await service.GuessAsync(game, puzzleId, playerId, user, ct, request.RequestId)),
+                    _ => Error(GameFailure.Invalid, "Pick a player from the list."),
+                }))
             .RequireRateLimiting(RateLimits.GamePlay)
             .WithName("SubmitGuess")
-            .WithSummary("Guess a player. Returns the puzzle with the new guess judged.");
+            .WithSummary("Guess a player, or in Born and Raised a state by postal code (\"state\": \"IL\"). Returns the puzzle with the new guess judged.");
 
         games.MapPost($"/{Game}/practice", (string game, string? league, HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async _ => Respond(await service.StartPracticeAsync(game, ct, league))))
@@ -92,5 +96,5 @@ public static partial class GameEndpoints
     [GeneratedRegex("^[A-Za-z0-9-]{8,64}$")]
     private static partial Regex AnonId();
 
-    private sealed record GuessRequest(int? PlayerId, Guid? RequestId = null);
+    private sealed record GuessRequest(int? PlayerId, Guid? RequestId = null, string? State = null);
 }

@@ -14,7 +14,7 @@ interface GameCard {
   /** What kind of game it is, in a word or two, above its name. */
   kind: string;
   /** Which badge sits in the navy circle; drawn as inline SVG so it is centred whatever the font. */
-  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chart';
+  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'pin' | 'chart';
   /** The play label for a game without a tracked daily puzzle. */
   play?: string;
   /** The colour of this game's card border. One theme for the site, one trim per game. */
@@ -24,6 +24,8 @@ interface GameCard {
   daily?: GameSlug;
   /** A daily that counts misses rather than guesses (Team Photo), whose today entry reports misses. */
   limitsMisses?: boolean;
+  /** A daily scored in points (Born and Raised), whose today entry reports points. */
+  scoresPoints?: boolean;
   /** The daily quiz, whose state for today is remembered by this browser rather than listed by the API. */
   quiz?: boolean;
 }
@@ -112,6 +114,10 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
                     <circle cx="12" cy="9.5" r="1.6" fill="var(--mustard)" stroke="none" />
                     <circle cx="16" cy="10" r="1.6" fill="currentColor" stroke="none" />
                     <path d="M5.5 16.5c.4-2 1.4-3 2.5-3s2.1 1 2.5 3M9.5 16c.4-2 1.4-3 2.5-3s2.1 1 2.5 3M13.5 16.5c.4-2 1.4-3 2.5-3s2.1 1 2.5 3" />
+                  }
+                  @case ('pin') {
+                    <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
+                    <circle cx="12" cy="10" r="2.4" fill="var(--mustard)" stroke="none" />
                   }
                   @case ('chart') {
                     <path d="M4 20.5h16" />
@@ -314,7 +320,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
   `,
 })
 export class Home {
-  /** The six games, in the order the home page shows them. */
+  /** The games, in the order the home page shows them. */
   private readonly games: GameCard[] = [
     { name: 'Letter Jacket', kind: 'Word game', link: '/letter-jacket', icon: 'tile', trim: 'var(--red)', blurb: 'Six guesses to find a sports word of 4, 5 or 6 letters.' },
     {
@@ -332,6 +338,10 @@ export class Home {
     {
       name: 'Team Photo', kind: 'Daily', link: '/team-photo', daily: 'team-photo', icon: 'photo', trim: 'var(--red)', limitsMisses: true,
       blurb: 'A blank team photo of a Finals, Super Bowl, World Series or Stanley Cup Final team. Name the starters before your fourth miss.',
+    },
+    {
+      name: 'Born and Raised', kind: 'Daily', link: '/born-and-raised', daily: 'born-and-raised', icon: 'pin', trim: 'var(--teal)', scoresPoints: true,
+      blurb: 'Five players, one map. Tap the state each one was born in.',
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', icon: 'chart', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },

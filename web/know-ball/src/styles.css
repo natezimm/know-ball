@@ -254,6 +254,8 @@ a { color: inherit; }
 .kb-dots i { width: 11px; height: 11px; border: 2px solid var(--navy); border-radius: 50%; background: var(--surface); }
 .kb-dots .miss { background: var(--navy); }
 .kb-dots .hit { background: var(--ok); }
+/* Half credit: a Born and Raised round found on the second try. */
+.kb-dots .half { background: linear-gradient(90deg, var(--ok) 50%, var(--surface) 50%); }
 
 /*
  * The result banner every game ends with: the front of a card in the game's trim, with the verdict,

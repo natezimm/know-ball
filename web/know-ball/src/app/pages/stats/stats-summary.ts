@@ -9,7 +9,7 @@ export interface StatLine {
   wins: number;
   currentStreak: number;
   bestStreak: number;
-  /** Guesses (misses in Team Photo) in an average solve; null with no solves yet. */
+  /** Guesses (misses in Team Photo, points in Born and Raised) in an average solve; null with no solves yet. */
   average: number | null;
 }
 
@@ -21,7 +21,7 @@ export interface GameSummary {
   total: StatLine;
   lines: StatLine[];
   /** What the average counts, for the note under the table. */
-  averageOf: 'guesses' | 'misses';
+  averageOf: 'guesses' | 'misses' | 'points';
 }
 
 export interface Overall {
@@ -52,6 +52,9 @@ export interface RecentResult {
 
 /** Games that count misses rather than guesses. */
 const MISS_GAMES: ReadonlySet<string> = new Set<GameSlug>(['team-photo']);
+
+/** Games scored in points, whose wins are counted by points: index 0 is 1 point. */
+const POINT_GAMES: ReadonlySet<string> = new Set<GameSlug>(['born-and-raised']);
 
 /** Solves weighted by how many guesses (or misses) each took, averaged. */
 export function averageSolve(distribution: number[], countsMisses = false): number | null {
@@ -85,6 +88,7 @@ export function playerGames(stats: GameStats[]): GameSummary[] {
     const rows = stats.filter((s) => s.game === slug);
     if (!rows.length) return [];
     const misses = MISS_GAMES.has(slug);
+    const points = POINT_GAMES.has(slug);
     const lines = rows.map((s) => ({
       label: LEAGUE_NAMES[(s.league ?? 'nba') as League],
       played: s.played,
@@ -93,7 +97,7 @@ export function playerGames(stats: GameStats[]): GameSummary[] {
       bestStreak: s.bestStreak,
       average: averageSolve(s.distribution, misses),
     }));
-    return [{ slug, name, total: totalOf(name, lines), lines, averageOf: misses ? 'misses' as const : 'guesses' as const }];
+    return [{ slug, name, total: totalOf(name, lines), lines, averageOf: misses ? 'misses' as const : points ? 'points' as const : 'guesses' as const }];
   });
 }
 
@@ -120,7 +124,8 @@ export function overall(
   const totals = games.map((g) => g.total);
   const played = totals.reduce((s, t) => s + t.played, 0);
   const wins = totals.reduce((s, t) => s + t.wins, 0);
-  const firstTry = stats.reduce((s, row) => s + (row.distribution[0] ?? 0), 0)
+  // A points game's gold card is a perfect score, the last of its distribution; the others' is a first-guess solve.
+  const firstTry = stats.reduce((s, row) => s + ((POINT_GAMES.has(row.game) ? row.distribution.at(-1) : row.distribution[0]) ?? 0), 0)
     + (byLength ? WORD_LENGTHS.reduce((s, l) => s + byLength[l].distribution[0], 0) : 0);
   const quizzes = numbers?.played ?? 0;
   const favorite = [...games.map((g) => ({ name: g.name, played: g.total.played })), { name: "Numbers Don't Lie", played: quizzes }]
@@ -155,6 +160,7 @@ export function recentResults(history: HistoryEntry[], numbers: NumbersStats | n
 }
 
 function outcomeOf(h: HistoryEntry): string {
+  if (POINT_GAMES.has(h.game)) return `${h.guesses} of ${h.maxGuesses} points`;
   if (MISS_GAMES.has(h.game)) {
     if (h.status === 'lost') return 'Missed';
     return h.guesses === 0 ? 'Full photo, no misses' : `Full photo, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
