@@ -62,7 +62,7 @@ describe('Pass It On', () => {
     expect(text('.end:last-of-type .teams li')).toEqual(['MIN 1995–07', 'BOS 2007–13']);
     expect(el.querySelector('.count')?.textContent).toBe('0 of 6 links used');
     expect(text('.chain .link:not(.next) b')).toEqual(['Bill Russell']);
-    expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Teammate of Bill Russell · 3 misses left');
+    expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Teammate of Bill Russell');
     expect(dots()).toEqual(['', '', '']);
   });
 
@@ -75,7 +75,7 @@ describe('Pass It On', () => {
     expect(el.querySelector('.note')?.textContent).toContain('Magic Johnson never played with Don Nelson · miss');
     expect(el.querySelector('.hint')?.textContent).toBe('Try the 1965–66 Boston Celtics.');
     expect(dots()).toEqual(['miss', '', '']);
-    expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Teammate of Don Nelson · 2 misses left');
+    expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Teammate of Don Nelson');
   });
 
   it('says when a name cost nothing', async () => {
@@ -111,6 +111,7 @@ describe('Pass It On', () => {
     expect(passRows([...guesses, guess('Kevin Garnett', true, {}, 9)], 3, true)).toEqual(['● ○ ◐ ●', '2 links · par 3']);
     expect([seasonLabel(1999, 'nba'), seasonLabel(2019, 'nfl')]).toEqual(['1999–00', '2019']);
     expect(stopLabel({ abbreviation: 'LAL', team: 'Los Angeles Lakers', from: 2018, to: null }, 'nba')).toBe('LAL 2018–now');
+    expect(stopLabel({ abbreviation: 'PHI', team: 'Philadelphia 76ers', from: 2026 }, 'nba')).toBe('PHI 2026–now');
     expect(stopLabel({ abbreviation: 'NE', team: 'New England Patriots', from: 2000, to: 2019 }, 'nfl')).toBe('NE 2000–19');
     expect(stopLabel({ abbreviation: 'SEA', team: 'Seattle SuperSonics', from: 2007, to: 2007 }, 'nba')).toBe('SEA 2007–08');
     expect(careerLabel({ ...payload.start, from: 2001, to: 2019 }, 'nfl')).toBe('2001–19');

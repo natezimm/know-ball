@@ -306,6 +306,7 @@ lives on a path of the Know Ball domain.
 | Letter Jacket | The word game | None found | None found for games | **Chosen** |
 | Box Score | The word game | Many stat sites and apps use the phrase | Several BOX SCORE and BOXSCORE filings, including Boxscore Gaming LLC and Box Score Sports | Ruled out |
 | Letterman | The word game | An old LaunchBox game entry | LETTERMAN (serial 76227266), and the name is David Letterman's | Ruled out |
+| Pass It On | The teammate-chain game | Checked 2026-12-04: no app or web game by that name; a 1978 Selchow & Righter mancala board game, long out of print. Teammate-link games exist under other names, so the rules are a genre | PASS IT ON (73236065, the board game's, cancelled 1988) and PASS IT ON! (85402398, an online game, cancelled 2018); PASS ON (85004917, tabletop games) abandoned 2011. No live mark found | **Chosen** |
 | Back of the Card | The stat-line game | None found (searched again 2026-11-08) | None found for "BACK OF THE CARD"; nearest are unrelated card marks such as BAC-A-CARD and GIVE BACK CARD | **Chosen** |
 
 Rules that came out of this, for every game:

@@ -10,7 +10,8 @@ export interface PassStop {
   abbreviation: string;
   team: string;
   from: number;
-  to: number | null;
+  /** Null, or left out, while the player is still there. */
+  to?: number | null;
 }
 
 /** A player at one end of the chain. */
@@ -96,7 +97,7 @@ export function viaLabel(via: PassVia, league: League): string {
 
 /** A spell as the years it covers: "CLE 2003–10", "LAL 2018–now". A one-season spell shows its season. */
 export function stopLabel(stop: PassStop, league: League): string {
-  if (stop.to === null) return `${stop.abbreviation} ${stop.from}–now`;
+  if (stop.to == null) return `${stop.abbreviation} ${stop.from}–now`;
   if (stop.to === stop.from) return `${stop.abbreviation} ${seasonLabel(stop.from, league)}`;
   const last = league === 'nfl' || league === 'mlb' ? stop.to : stop.to + 1;
   return `${stop.abbreviation} ${stop.from}–${String(last).slice(-2)}`;
@@ -104,7 +105,7 @@ export function stopLabel(stop: PassStop, league: League): string {
 
 /** A career's span: "1956–69" (an NBA career ending in 1968–69), "2001–19" for an NFL one. */
 export function careerLabel(player: PassPlayer, league: League): string {
-  if (player.from === null || player.to === null) return '';
+  if (player.from == null || player.to == null) return '';
   const last = league === 'nfl' || league === 'mlb' ? player.to : player.to + 1;
   return player.from === last ? String(last) : `${player.from}–${String(last).slice(-2)}`;
 }
@@ -149,10 +150,6 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
         <p>Par is the fewest links that join the two. It is revealed at the end, with one chain that makes it.</p>
       </div>
 
-      @if (state()?.answer; as a) {
-        <span answer class="kb-result-detail">Par {{ a.par }}: {{ parNames() }}</span>
-      }
-
       @if (state(); as s) {
         <section class="ends" aria-label="Start and end players">
           @for (end of [s.payload.start, s.payload.end]; track end.playerId; let last = $last) {
@@ -185,11 +182,14 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
                 <app-avatar [src]="link.headshotUrl" [name]="link.name" />
                 <div>
                   <b>{{ link.name }}</b>
-                  <ul class="teams">
-                    @for (t of link.teams; track $index) {
-                      <li [title]="t.team">{{ stop(t) }}</li>
-                    }
-                  </ul>
+                  <!-- The start player's teams are on its card above. -->
+                  @if (!first) {
+                    <ul class="teams">
+                      @for (t of link.teams; track $index) {
+                        <li [title]="t.team">{{ stop(t) }}</li>
+                      }
+                    </ul>
+                  }
                 </div>
               </div>
             </li>
@@ -344,13 +344,11 @@ export class PassItOn {
     const p = this.state()?.payload;
     return p ? `${p.start.name} to ${p.end.name}` : '';
   });
-  protected readonly parNames = computed(() => (this.state()?.answer?.path ?? []).map((s) => s.name).join(', '));
   protected readonly prompt = computed(() => {
     const s = this.state();
     const current = this.current();
     if (!s || !current) return '';
-    const left = s.maxGuesses - s.guesses.filter(isMiss).length;
-    return `Teammate of ${current.name} · ${left} ${left === 1 ? 'miss' : 'misses'} left`;
+    return `Teammate of ${current.name}`;
   });
   /** "Linked in 4 · par 3" for a win; why it ended for a loss. */
   protected readonly verdict = computed(() => {

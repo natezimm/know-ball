@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
@@ -129,7 +130,7 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
 
         // A miss earns a hint: a team the current player was on with someone a link nearer the end.
         var miss = new JsonObject { ["notTeammate"] = true };
-        if (await HintAsync(puzzle.LeagueId, current, secret.EndId, chain, cancellationToken) is { } hint) miss["hint"] = GameJson.Node(hint);
+        if (await HintAsync(puzzle, current, secret.EndId, chain, cancellationToken) is { } hint) miss["hint"] = GameJson.Node(hint);
         return new GuessEvaluation(false, miss);
     }
 
@@ -206,23 +207,43 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         return new PassVia(team.Abbreviation, team.FullName, spell.Season);
     }
 
-    private async Task<PassVia?> HintAsync(int leagueId, int current, int endId, IReadOnlyCollection<int> chain, CancellationToken ct)
+    private async Task<PassVia?> HintAsync(Puzzle puzzle, int current, int endId, IReadOnlyCollection<int> chain, CancellationToken ct)
     {
-        var graph = new TeammateGraph(await SpellsAsync(leagueId, null, ct));
-        var toEnd = graph.Distances(endId);
-        var known = await db.Players.AsNoTracking()
-            .Where(p => p.LeagueId == leagueId && p.Popularity > 0)
+        var toEnd = await DistancesToEndAsync(puzzle, endId, ct);
+        // Only the current player's teams matter for the next link, so the graph here is just those franchises.
+        var teams = (await SpellsAsync(puzzle.LeagueId, [current], ct)).Select(s => s.TeamId).Distinct().ToList();
+        var graph = new TeammateGraph(await SpellsAsync(puzzle.LeagueId, null, ct, teams));
+        var popularity = await db.Players.AsNoTracking()
+            .Where(p => p.LeagueId == puzzle.LeagueId && p.Popularity > 0)
             .Select(p => new { p.Id, p.Popularity })
             .ToDictionaryAsync(p => p.Id, p => p.Popularity, ct);
-        var next = graph.CloserVia(current, toEnd, id => known.GetValueOrDefault(id), chain.ToHashSet());
+        var next = graph.CloserVia(current, toEnd, id => popularity.GetValueOrDefault(id), chain.ToHashSet());
         return next is { } n ? await ViaAsync(n.Via, ct) : null;
     }
 
     /// <summary>
-    /// Every team-season of the league's players, or only of <paramref name="only"/>: per-team season lines, and the
+    /// Each player's links to the end player, worked out over the whole league on the puzzle's first miss and kept for
+    /// the next ones, so a miss does not load every roster again.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<int, int>> DistancesToEndAsync(Puzzle puzzle, int endId, CancellationToken ct)
+    {
+        var key = (puzzle.Id, puzzle.SecretJson);
+        if (DistanceCache.TryGetValue(key, out var cached)) return cached;
+        var distances = new TeammateGraph(await SpellsAsync(puzzle.LeagueId, null, ct)).Distances(endId);
+        // A day's dailies and a few practice rounds: a small cache that starts over when it fills.
+        if (DistanceCache.Count >= DistanceCacheSize) DistanceCache.Clear();
+        DistanceCache[key] = distances;
+        return distances;
+    }
+
+    private const int DistanceCacheSize = 16;
+    private static readonly ConcurrentDictionary<(int, string), Dictionary<int, int>> DistanceCache = new();
+
+    /// <summary>
+    /// Every team-season of the league's players, or only of <paramref name="only"/> or on <paramref name="teams"/>: per-team season lines, and the
     /// seasons of each stint, which also cover players without a stat line (an NFL lineman, a rookie yet to play).
     /// </summary>
-    private async Task<List<Spell>> SpellsAsync(int leagueId, IReadOnlyCollection<int>? only, CancellationToken ct)
+    private async Task<List<Spell>> SpellsAsync(int leagueId, IReadOnlyCollection<int>? only, CancellationToken ct, IReadOnlyCollection<int>? teams = null)
     {
         var rows = db.PlayerSeasonStats.AsNoTracking().Where(s => s.TeamId != null && s.Player!.LeagueId == leagueId);
         var stints = db.PlayerTeamStints.AsNoTracking().Where(s => s.Player!.LeagueId == leagueId);
@@ -230,6 +251,11 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         {
             rows = rows.Where(s => only.Contains(s.PlayerId));
             stints = stints.Where(s => only.Contains(s.PlayerId));
+        }
+        if (teams is not null)
+        {
+            rows = rows.Where(s => teams.Contains(s.TeamId!.Value));
+            stints = stints.Where(s => teams.Contains(s.TeamId));
         }
 
         var spells = (await rows.Select(s => new { s.PlayerId, TeamId = s.TeamId!.Value, s.Season }).ToListAsync(ct))
