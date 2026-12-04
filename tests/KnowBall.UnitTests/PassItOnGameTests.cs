@@ -1,0 +1,234 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using KnowBall.Application.Games;
+using KnowBall.Application.Games.PassItOn;
+using KnowBall.Domain;
+
+namespace KnowBall.UnitTests;
+
+public class PassItOnGameTests : IDisposable
+{
+    private const string Me = "player-one-1234";
+    private const string Slug = PassItOnGame.GameSlug;
+
+    private readonly TestDb _db = new();
+    private readonly FakeTimeProvider _clock = new(GameWorld.Start);
+    private readonly Dictionary<string, int> _ids = [];
+
+    // Old Star (1990s) and New Star (2010s) are the only famous players with three seasons, so every daily joins them.
+    // The shortest chain between them is four links: Link One, Link Two, Link Three. Side Guy leads off to a team of
+    // fillers that never reaches New Star.
+    public PassItOnGameTests()
+    {
+        using var ctx = _db.NewContext();
+        var nba = new League { Code = "nba", Name = "NBA", Sport = "Basketball" };
+        Team Team(string abbr, string city, string name) => new() { League = nba, ExternalId = abbr, Abbreviation = abbr, City = city, Name = name };
+        var teams = new Dictionary<string, Team>
+        {
+            ["AAA"] = Team("AAA", "Alpha", "Aces"), ["BBB"] = Team("BBB", "Beta", "Bears"), ["CCC"] = Team("CCC", "Gamma", "Cats"),
+            ["DDD"] = Team("DDD", "Delta", "Dogs"), ["EEE"] = Team("EEE", "Echo", "Eagles"),
+        };
+        ctx.Teams.AddRange(teams.Values);
+
+        void Add(string name, double popularity, params (string Team, int Season)[] seasons)
+        {
+            var space = name.IndexOf(' ');
+            var player = new Player
+            {
+                League = nba, ExternalId = name.ToLowerInvariant().Replace(' ', '-'), FirstName = name[..space], LastName = name[(space + 1)..],
+                FullName = name, NormalizedName = name.ToLowerInvariant(), Popularity = popularity, HeadshotUrl = $"https://heads/{name.Replace(' ', '-')}.png",
+            };
+            foreach (var (team, season) in seasons) player.SeasonStats.Add(new PlayerSeasonStat { Season = season, Team = teams[team], Games = 60 });
+            ctx.Add(player);
+        }
+
+        Add("Old Star", 90, ("AAA", 1990), ("AAA", 1991), ("AAA", 1992), ("AAA", 1993), ("AAA", 1994));
+        Add("Link One", 40, ("AAA", 1994), ("BBB", 1998));
+        Add("Link Two", 30, ("BBB", 1998), ("CCC", 2005));
+        Add("Link Three", 20, ("CCC", 2005), ("DDD", 2012));
+        Add("New Star", 95, ("DDD", 2010), ("DDD", 2011), ("DDD", 2012), ("DDD", 2013));
+        Add("Side Guy", 10, ("AAA", 1993), ("EEE", 2000));
+        for (var i = 1; i <= 6; i++) Add($"Filler {i}", 5, ("EEE", 2000));
+        Add("Nobody Else", 5, ("EEE", 1980));
+        ctx.SaveChanges();
+        foreach (var p in ctx.Players) _ids[p.FullName] = p.Id;
+    }
+
+    public void Dispose()
+    {
+        _db.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    private (GameService Service, Infrastructure.Persistence.TriviaDbContext Ctx) Engine(int seed = 1)
+    {
+        var ctx = _db.NewContext();
+        var calendar = new PuzzleCalendar(_clock);
+        var registry = new GameRegistry([new PassItOnGame(ctx)]);
+        var scheduler = new PuzzleScheduler(ctx, calendar, _clock, NullLogger<PuzzleScheduler>.Instance) { Random = new Random(seed) };
+        return (new GameService(ctx, registry, scheduler, calendar, _clock), ctx);
+    }
+
+    /// <summary>Today's puzzle; with <paramref name="start"/>, remade until it starts from that player.</summary>
+    private async Task<GameState> Daily(string? start = null)
+    {
+        for (var seed = 1; seed < 50; seed++)
+        {
+            var (service, ctx) = Engine(seed);
+            using (ctx)
+            {
+                var outcome = await service.GetDailyAsync(Slug, Me, default);
+                Assert.True(outcome.Ok, outcome.Error);
+                if (start is null || StartName(outcome.Result!) == start) return outcome.Result!;
+            }
+            await using var db = _db.NewContext();
+            db.Puzzles.RemoveRange(db.Puzzles);
+            await db.SaveChangesAsync();
+        }
+        throw new InvalidOperationException($"No daily started from {start}.");
+    }
+
+    private async Task<GameOutcome<GameState>> Guess(int puzzleId, string name)
+    {
+        var (service, ctx) = Engine();
+        using (ctx) return await service.GuessAsync(Slug, puzzleId, _ids[name], Me, default);
+    }
+
+    private static string StartName(GameState state) => state.Payload["start"]!["name"]!.GetValue<string>();
+
+    /// <summary>The names that link the two ends, in the order this daily runs, ending with the end player.</summary>
+    private static List<string> Chain(GameState state)
+    {
+        List<string> forward = ["Link One", "Link Two", "Link Three", "New Star"];
+        return StartName(state) == "Old Star" ? forward : ["Link Three", "Link Two", "Link One", "Old Star"];
+    }
+
+    [Fact]
+    public void The_graph_finds_the_fewest_links_and_the_latest_season_two_players_shared()
+    {
+        var graph = new TeammateGraph([
+            new Spell(1, 10, 2000), new Spell(2, 10, 2000), new Spell(2, 10, 2004), new Spell(1, 10, 2004),
+            new Spell(2, 20, 2005), new Spell(3, 20, 2005), new Spell(4, 20, 2005), new Spell(3, 30, 2008), new Spell(5, 30, 2008),
+            new Spell(4, 40, 2008), new Spell(5, 40, 2008), new Spell(9, 90, 1970),
+        ]);
+
+        Assert.Equal((10, 2004), graph.Shared(1, 2));
+        Assert.Null(graph.Shared(1, 3));
+        Assert.Equal(new Dictionary<int, int> { [1] = 0, [2] = 1, [3] = 2, [4] = 2, [5] = 3 }, graph.Distances(1));
+        Assert.Empty(graph.Distances(42));
+        // Two chains of three links; the higher-ranked middle player wins.
+        Assert.Equal([1, 2, 4, 5], graph.Path(1, 5, id => id == 4 ? 10 : 1));
+        Assert.Equal([1, 2, 3, 5], graph.Path(1, 5, _ => 0));
+        Assert.Null(graph.Path(1, 9, _ => 0));
+        Assert.Equal((4, (20, 2005)), graph.CloserVia(2, graph.Distances(5), _ => 0, new HashSet<int> { 3 }));
+    }
+
+    [Fact]
+    public async Task The_daily_shows_both_ends_and_their_teams_but_not_the_chain()
+    {
+        var state = await Daily();
+
+        Assert.Equal((3, GameStatus.Playing), (state.MaxGuesses, state.Status));
+        Assert.Contains(StartName(state), new[] { "Old Star", "New Star" });
+        Assert.Equal(PassItOnGame.MaxLinks, state.Payload["maxLinks"]!.GetValue<int>());
+        var old = StartName(state) == "Old Star" ? state.Payload["start"]! : state.Payload["end"]!;
+        Assert.Equal((1990, 1994), (old["from"]!.GetValue<int>(), old["to"]!.GetValue<int>()));
+        Assert.Equal("AAA", old["teams"]![0]!["abbreviation"]!.GetValue<string>());
+
+        var json = state.Payload.ToJsonString();
+        Assert.DoesNotContain("Link ", json);
+        Assert.DoesNotContain("\"par\"", json);
+        Assert.Null(state.Answer);
+
+        await using var db = _db.NewContext();
+        var puzzle = await db.Puzzles.SingleAsync();
+        Assert.Equal(GameType.PassItOn, puzzle.GameType);
+        Assert.Contains("\"par\":4", puzzle.SecretJson);
+    }
+
+    [Fact]
+    public async Task Teammates_extend_the_chain_for_free_and_the_end_player_wins()
+    {
+        var state = await Daily();
+        var chain = Chain(state);
+
+        var first = (await Guess(state.PuzzleId, chain[0])).Result!;
+        var link = first.Guesses[^1];
+        Assert.False(link.Correct);
+        Assert.False(link.IsMiss);
+        Assert.Equal(1, link.Feedback!["link"]!.GetValue<int>());
+        Assert.Equal(StartName(state) == "Old Star" ? ("AAA", 1994) : ("DDD", 2012),
+            (link.Feedback["via"]!["abbreviation"]!.GetValue<string>(), link.Feedback["via"]!["season"]!.GetValue<int>()));
+        Assert.NotEmpty(link.Feedback["teams"]!.AsArray());
+
+        foreach (var name in chain.Skip(1).SkipLast(1))
+            Assert.Equal(GameStatus.Playing, (await Guess(state.PuzzleId, name)).Result!.Status);
+        var won = (await Guess(state.PuzzleId, chain[^1])).Result!;
+
+        Assert.Equal(GameStatus.Won, won.Status);
+        Assert.True(won.Guesses[^1].Correct);
+        Assert.Equal(4, won.Answer!["par"]!.GetValue<int>());
+        Assert.Equal(5, won.Answer["path"]!.AsArray().Count);
+        Assert.Null(won.Answer["path"]![0]!["via"]);
+
+        await using var db = _db.NewContext();
+        var result = await db.UserResults.SingleAsync();
+        Assert.Equal((true, 1, 0), (result.Solved, result.Score, result.HintsUsed)); // no misses: score 1
+    }
+
+    [Fact]
+    public async Task A_name_that_does_not_link_is_a_miss_with_a_hint_and_three_lose()
+    {
+        var state = await Daily();
+        var start = StartName(state);
+
+        var miss = (await Guess(state.PuzzleId, "Nobody Else")).Result!;
+        Assert.True(miss.Guesses[^1].IsMiss);
+        Assert.True(miss.Guesses[^1].Feedback!["notTeammate"]!.GetValue<bool>());
+        // The hint is the team the start player shared with the next player on the shortest chain.
+        Assert.Equal(start == "Old Star" ? "AAA" : "DDD", miss.Guesses[^1].Feedback!["hint"]!["abbreviation"]!.GetValue<string>());
+
+        var again = (await Guess(state.PuzzleId, "Nobody Else")).Result!;
+        Assert.False(again.Guesses[^1].IsMiss);
+        Assert.True(again.Guesses[^1].Feedback!["again"]!.GetValue<bool>());
+
+        var self = (await Guess(state.PuzzleId, start)).Result!;
+        Assert.False(self.Guesses[^1].IsMiss);
+        Assert.True(self.Guesses[^1].Feedback!["inChain"]!.GetValue<bool>());
+
+        await Guess(state.PuzzleId, "Filler 1");
+        var lost = (await Guess(state.PuzzleId, "Filler 2")).Result!;
+        Assert.Equal(GameStatus.Lost, lost.Status);
+        Assert.Equal(4, lost.Answer!["par"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task A_name_that_missed_can_link_later_but_a_link_cannot_be_named_twice()
+    {
+        var state = await Daily();
+        var chain = Chain(state);
+
+        Assert.True((await Guess(state.PuzzleId, chain[1])).Result!.Guesses[^1].IsMiss);
+        await Guess(state.PuzzleId, chain[0]);
+        var later = (await Guess(state.PuzzleId, chain[1])).Result!;
+        Assert.Equal(2, later.Guesses[^1].Feedback!["link"]!.GetValue<int>());
+
+        var twice = await Guess(state.PuzzleId, chain[0]);
+        Assert.False(twice.Ok);
+    }
+
+    [Fact]
+    public async Task The_chain_runs_out_after_six_links()
+    {
+        var state = await Daily("Old Star"); // the dead end hangs off Old Star's team
+
+        foreach (var name in new[] { "Side Guy", "Filler 1", "Filler 2", "Filler 3", "Filler 4" })
+            Assert.Equal(GameStatus.Playing, (await Guess(state.PuzzleId, name)).Result!.Status);
+        var lost = (await Guess(state.PuzzleId, "Filler 5")).Result!;
+
+        Assert.Equal(GameStatus.Lost, lost.Status);
+        Assert.Equal(6, lost.Guesses[^1].Feedback!["link"]!.GetValue<int>());
+        Assert.DoesNotContain(lost.Guesses, g => g.IsMiss);
+    }
+}

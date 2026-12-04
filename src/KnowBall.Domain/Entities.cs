@@ -175,6 +175,8 @@ public enum GameType
     BackOfTheCard = 9,
     /// <summary>Name the starting five of a team that reached the Finals.</summary>
     TeamPhoto = 10,
+    /// <summary>Join two players by naming teammates, one link at a time.</summary>
+    PassItOn = 11,
 }
 
 public enum PuzzleStatus
