@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { GameState, League } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
@@ -11,6 +12,14 @@ export interface DraftProspect {
   headshotUrl: string | null;
   position: string | null;
   college: string | null;
+  /** His first team, nearly always the one that drafted him; missing on older puzzles. */
+  team?: DraftTeam | null;
+}
+
+export interface DraftTeam {
+  name: string;
+  abbreviation: string;
+  logoUrl: string | null;
 }
 
 export interface DraftPayload {
@@ -35,6 +44,7 @@ export interface DraftPick {
   headshotUrl: string | null;
   pick: number;
   career: string;
+  team?: DraftTeam | null;
 }
 
 /** Sent once the game is over: the five in the order they were picked. */
@@ -88,7 +98,7 @@ export function markLine(feedback: DraftFeedback): string {
  */
 @Component({
   selector: 'app-draft-class',
-  imports: [Avatar, GameShell],
+  imports: [Avatar, GameShell, NgTemplateOutlet],
   providers: [GameStore],
   template: `
     <app-game-shell
@@ -129,9 +139,9 @@ export function markLine(feedback: DraftFeedback): string {
                 <li class="slot" [class.locked]="locked().has(id)" [class.selected]="selected() === i" [attr.data-mark]="markAt(i)">
                   <span class="rank" aria-hidden="true">{{ ordinal(i) }}</span>
                   <button type="button" class="who" [disabled]="locked().has(id) || store.busy()" [attr.aria-pressed]="selected() === i"
-                    [attr.aria-label]="ordinal(i) + ': ' + p.name + (locked().has(id) ? ', locked in place' : selected() === i ? ', selected' : '')"
+                    [attr.aria-label]="ordinal(i) + ': ' + p.name + (p.team ? ', ' + p.team.name : '') + (locked().has(id) ? ', locked in place' : selected() === i ? ', selected' : '')"
                     (click)="tap(i)">
-                    <app-avatar [src]="p.headshotUrl" [name]="p.name" />
+                    <ng-container *ngTemplateOutlet="face; context: { $implicit: p }" />
                     <span class="name">
                       <b>{{ p.name }}</b>
                       <small>{{ details(p) }}</small>
@@ -166,8 +176,8 @@ export function markLine(feedback: DraftFeedback): string {
             @for (p of s.answer.picks; track p.playerId; let i = $index) {
               <li [class.right]="finalMarks()[i] === 'exact'">
                 <span class="pick"><small>Pick</small><b>{{ p.pick }}</b></span>
-                <app-avatar [src]="p.headshotUrl" [name]="p.name" />
-                <span class="name"><b>{{ p.name }}</b><small>{{ p.career }}</small></span>
+                <ng-container *ngTemplateOutlet="face; context: { $implicit: p }" />
+                <span class="name"><b>{{ p.name }}</b><small>{{ p.career }}</small>@if (p.team) {<small class="team-name">{{ p.team.name }}</small>}</span>
               </li>
             }
           </ol>
@@ -189,6 +199,22 @@ export function markLine(feedback: DraftFeedback): string {
         }
       }
     </app-game-shell>
+
+    <!-- A headshot with his first team's logo pinned to its corner, or the team's letters if the logo will not load. -->
+    <ng-template #face let-p>
+      <span class="face">
+        <app-avatar [src]="p.headshotUrl" [name]="p.name" />
+        @if (p.team; as team) {
+          <span class="team" [class.badge]="!showLogo(team)" [attr.title]="team.name">
+            @if (showLogo(team)) {
+              <img [src]="team.logoUrl" alt="" (error)="logoFailed(team)" />
+            } @else {
+              {{ team.abbreviation }}
+            }
+          </span>
+        }
+      </span>
+    </ng-template>
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
@@ -217,7 +243,15 @@ export function markLine(feedback: DraftFeedback): string {
     }
     .who:disabled { cursor: default; }
     .who:focus-visible { outline: 3px solid var(--mustard); outline-offset: 1px; }
-    .who app-avatar { --size: 40px; border-color: var(--print-cream); }
+    .face { position: relative; flex: none; display: grid; }
+    .team {
+      position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; width: 28px; height: 28px;
+      border-radius: 50%; background: #fff; border: 2px solid var(--navy); overflow: hidden;
+    }
+    .team img { width: 22px; height: 22px; object-fit: contain; }
+    .team.badge { width: auto; min-width: 28px; padding: 0 3px; border-radius: var(--radius-pill); color: var(--navy); font: 400 var(--fs-2xs)/1 var(--display); }
+    .who app-avatar { --size: 48px; border-color: var(--print-cream); }
+    .who .face { margin-right: 4px; }
     .name { display: grid; min-width: 0; line-height: 1.15; }
     .name b { font-weight: 700; overflow-wrap: anywhere; }
     .name small { font-size: var(--fs-xs); opacity: .85; }
@@ -250,7 +284,9 @@ export function markLine(feedback: DraftFeedback): string {
       border-radius: var(--radius-md); background: var(--surface); border: 2px solid var(--navy);
     }
     .reveal li.right { border-color: var(--teal); box-shadow: inset 4px 0 0 var(--teal); }
-    .reveal app-avatar { --size: 40px; }
+    .reveal app-avatar { --size: 48px; }
+    .reveal .face { margin-right: 4px; }
+    .reveal .team-name { font-weight: 700; color: var(--navy); }
     .pick { display: grid; justify-items: center; line-height: 1; color: var(--navy); }
     .pick small { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
     .pick b { font: 400 var(--fs-xl)/1.1 var(--display); }
@@ -263,7 +299,7 @@ export function markLine(feedback: DraftFeedback): string {
 
     @media (max-width: 360px) {
       .slot { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px; }
-      .who app-avatar { --size: 34px; }
+      .who app-avatar { --size: 40px; }
       .move { width: 32px; height: 32px; }
     }
   `,
@@ -323,6 +359,17 @@ export class DraftClass {
 
   protected prospect(id: number): DraftProspect {
     return this.state()!.payload.players.find((p) => p.playerId === id)!;
+  }
+
+  /** Logos that failed to load: their team shows its letters instead. */
+  private readonly brokenLogos = signal(new Set<string>());
+
+  protected showLogo(team: DraftTeam): boolean {
+    return !!team.logoUrl && !this.brokenLogos().has(team.logoUrl);
+  }
+
+  protected logoFailed(team: DraftTeam): void {
+    if (team.logoUrl) this.brokenLogos.update((set) => new Set(set).add(team.logoUrl!));
   }
 
   protected details(p: DraftProspect): string {

@@ -68,6 +68,21 @@ describe('Draft Class', () => {
     expect(el.querySelector('.kb-dots')?.getAttribute('aria-label')).toBe('0 of 3 tries used');
   });
 
+  it('pins each player\'s first team to his headshot, falling back to its letters', async () => {
+    const teams = { ...payload, players: payload.players.map((p) => ({ ...p, team: { name: 'Cleveland Cavaliers', abbreviation: 'CLE', logoUrl: p.playerId === 1 ? null : 'https://logos/cle.svg' } })) };
+    await open({ payload: teams });
+
+    expect(el.querySelectorAll('.slot .face app-avatar').length).toBe(5);
+    expect(el.querySelectorAll('.slot .team img').length).toBe(4);
+    expect(el.querySelector('.slot .team.badge')?.textContent?.trim()).toBe('CLE');
+    expect(button('1st: Dwyane Wade, Cleveland Cavaliers')).toBeTruthy();
+
+    el.querySelector<HTMLImageElement>('.slot .team img')!.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.slot .team img').length).toBe(0);
+    expect(el.querySelectorAll('.slot .team.badge').length).toBe(5);
+  });
+
   it('swaps two players by tapping one then the other, and moves one with its arrows', async () => {
     await open();
 

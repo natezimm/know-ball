@@ -49,6 +49,8 @@ test.beforeEach(async ({ page }) => {
 test('putting the five in pick order wins on the first try and shows each pick', async ({ page }) => {
   await expect(page.locator('.slot')).toHaveCount(5);
   await expect(page.getByRole('combobox', { name: 'Guess a player' })).toHaveCount(0);
+  // Logos are cut off here, so each first team shows as its letters on the headshot's corner.
+  await expect(page.locator('.slot .face .team.badge')).toHaveCount(5);
   expect(await board(page)).not.toEqual(nba.map((p) => p.name));
 
   await arrange(page, nba.map((p) => p.name));

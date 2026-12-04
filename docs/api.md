@@ -87,12 +87,13 @@ uses other playoff teams since 1979-80 whose skaters each played 50 games and wh
 as his backup.
 
 Draft Class is played by order, not by name: `guess` answers 400 for it, and `order` answers 400 for every other game.
-Its payload is a draft `year` and five `players` (`playerId`, `name`, `headshotUrl`, `position`, `college`), shuffled so
-they are never in pick order. Each try is one guess, saved with `playerId` 0 and feedback
+Its payload is a draft `year` and five `players` (`playerId`, `name`, `headshotUrl`, `position`, `college`, `team`), shuffled so
+they are never in pick order. `team` is his first team (`name`, `abbreviation`, `logoUrl`), nearly always the one that
+drafted him, or null when no stint is known. Each try is one guess, saved with `playerId` 0 and feedback
 `{ "order": [...], "marks": ["exact", "near", "far", ...] }`: a player is `exact` in his real place, `near` one place
 off and `far` further away. An order must hold the board's five once each, and the same order twice is refused with
 400; a `requestId` works as for a guess. `maxGuesses` is 3 tries. The answer is `{ "picks": [{ "playerId", "name",
-"headshotUrl", "pick", "career" }] }` in pick order, where `career` is a line such as `22 seasons · 4× MVP · 20× All-Star`.
+"headshotUrl", "pick", "career", "team" }] }` in pick order, where `career` is a line such as `22 seasons · 4× MVP · 20× All-Star`.
 NBA classes run from 1980 and NFL classes from 1999 to last year (kickers, punters and long snappers left out); each board's five
 are drawn by fame from a class's twelve best-known players who played, at least three picks apart where the class allows.
 A class is not used again while another is fresh, and a player is kept off a board while others in his class are left.

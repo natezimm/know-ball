@@ -59,6 +59,12 @@ public class DraftClassGameTests : IDisposable
         lebron.Awards.AddRange(Enumerable.Range(2008, 4).Select(s => new Award { Season = s, Type = "MVP" }));
         lebron.Awards.AddRange(Enumerable.Range(2004, 20).Select(s => new Award { Season = s, Type = "AllStar" }));
         foreach (var season in Enumerable.Range(2003, 22)) lebron.SeasonStats.Add(new PlayerSeasonStat { Season = season, Games = 70 });
+        // Every NBA pick starts in Cleveland; LeBron's later stop in Miami is not his first team.
+        var cavs = new Team { League = nba, ExternalId = "cle", City = "Cleveland", Name = "Cavaliers", Abbreviation = "CLE", LogoUrl = "https://logos/cle.svg" };
+        var heat = new Team { League = nba, ExternalId = "mia", City = "Miami", Name = "Heat", Abbreviation = "MIA" };
+        foreach (var player in _players.Values.Where(p => p.League == nba))
+            player.Stints.Add(new PlayerTeamStint { Team = cavs, StartSeason = player.DraftYear!.Value, Order = 1 });
+        lebron.Stints.Add(new PlayerTeamStint { Team = heat, StartSeason = 2010, Order = 2 });
         _players["Pat Thrower"].Awards.AddRange([new Award { Season = 2018, Type = "AllPro1" }, new Award { Season = 2019, Type = "ProBowl" }, new Award { Season = 2020, Type = "ProBowl" }]);
         ctx.SaveChanges();
     }
@@ -131,6 +137,25 @@ public class DraftClassGameTests : IDisposable
         Assert.DoesNotContain("career", state.Payload.ToJsonString(), StringComparison.OrdinalIgnoreCase);
         Assert.Null(state.Answer);
         Assert.Null(state.Clues);
+    }
+
+    [Fact]
+    public async Task Each_player_shows_with_his_first_team_and_its_logo()
+    {
+        var state = await Daily();
+        var secret = await Secret(state.PuzzleId);
+
+        foreach (var player in state.Payload["players"]!.AsArray())
+        {
+            Assert.Equal("Cleveland Cavaliers", player!["team"]!["name"]!.GetValue<string>());
+            Assert.Equal("CLE", player["team"]!["abbreviation"]!.GetValue<string>());
+            Assert.Equal("https://logos/cle.svg", player["team"]!["logoUrl"]!.GetValue<string>());
+        }
+        Assert.All(secret.Picks, p => Assert.Equal("CLE", p.Team?.Abbreviation));
+
+        var lebron = new Player { Stints = [new PlayerTeamStint { Team = new Team { City = "Miami", Name = "Heat", Abbreviation = "MIA" }, StartSeason = 2010, Order = 2 }, new PlayerTeamStint { Team = new Team { City = "Cleveland", Name = "Cavaliers", Abbreviation = "CLE" }, StartSeason = 2003, Order = 1 }] };
+        Assert.Equal(new DraftTeam("Cleveland Cavaliers", "CLE", null), DraftClassGame.FirstTeam(lebron));
+        Assert.Null(DraftClassGame.FirstTeam(new Player()));
     }
 
     [Fact]

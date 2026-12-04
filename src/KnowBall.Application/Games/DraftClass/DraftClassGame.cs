@@ -8,14 +8,17 @@ using KnowBall.Domain;
 namespace KnowBall.Application.Games.DraftClass;
 
 /// <summary>One of the five on the board: what the player sees before the order is known.</summary>
-public sealed record DraftProspect(int PlayerId, string Name, string? HeadshotUrl, string? Position, string? College);
+public sealed record DraftProspect(int PlayerId, string Name, string? HeadshotUrl, string? Position, string? College, DraftTeam? Team = null);
 
 /// <param name="Year">The draft: 2003 is the 2003 draft.</param>
 /// <param name="Players">The five, shuffled so they are never in pick order.</param>
 public sealed record DraftPayload(int Year, IReadOnlyList<DraftProspect> Players);
 
 /// <summary>One pick as the reveal shows it: where he went, and a line on how his career went.</summary>
-public sealed record DraftPick(int PlayerId, string Name, string? HeadshotUrl, int Pick, string Career);
+public sealed record DraftPick(int PlayerId, string Name, string? HeadshotUrl, int Pick, string Career, DraftTeam? Team = null);
+
+/// <summary>The team a player spent his first season with, which is nearly always the team that drafted him.</summary>
+public sealed record DraftTeam(string Name, string Abbreviation, string? LogoUrl);
 
 /// <param name="Key">The draft year, "2003", which keeps a class from coming round again too soon.</param>
 /// <param name="Picks">The five in the order they were picked.</param>
@@ -176,6 +179,7 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
         var ids = five.Select(p => p.Id).ToList();
         var players = await db.Players.AsNoTracking()
             .Include(p => p.Awards)
+            .Include(p => p.Stints).ThenInclude(s => s.Team)
             .Where(p => ids.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, ct);
         var seasons = (await db.PlayerSeasonStats.AsNoTracking()
@@ -191,7 +195,7 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
             inOrder.Select(p =>
             {
                 var player = players[p.Id];
-                return new DraftPick(p.Id, player.FullName, player.HeadshotUrl, p.Pick, Career(player, seasons.GetValueOrDefault(p.Id), football));
+                return new DraftPick(p.Id, player.FullName, player.HeadshotUrl, p.Pick, Career(player, seasons.GetValueOrDefault(p.Id), football), FirstTeam(player));
             }).ToList());
 
         // Shuffled until no longer in pick order.
@@ -201,7 +205,7 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
         var payload = new DraftPayload(year, board.Select(p =>
         {
             var player = players[p.Id];
-            return new DraftProspect(p.Id, player.FullName, player.HeadshotUrl, player.Position, player.College);
+            return new DraftProspect(p.Id, player.FullName, player.HeadshotUrl, player.Position, player.College, FirstTeam(player));
         }).ToList());
 
         // Lesser-known players, and picks close together, make a harder board.
@@ -245,6 +249,12 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
         if (player.IsHallOfFame) parts.Add("Hall of Fame");
         return parts.Count > 0 ? string.Join(" · ", parts) : "Never played a season";
     }
+
+    /// <summary>His first team, from his earliest stint; null when no stint has a team.</summary>
+    internal static DraftTeam? FirstTeam(Player player) =>
+        player.Stints.Where(s => s.Team != null).OrderBy(s => s.Order).ThenBy(s => s.StartSeason).FirstOrDefault()?.Team is { } team
+            ? new DraftTeam(team.FullName, team.Abbreviation, team.LogoUrl)
+            : null;
 
     private static DraftSecret? Read(string secretJson)
     {
