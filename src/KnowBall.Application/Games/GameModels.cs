@@ -51,8 +51,8 @@ public interface IGame
         EvaluateAsync(puzzle, guess, cancellationToken);
 
     /// <summary>
-    /// True when a player missed earlier may be named again, because a name that missed then can be right later
-    /// (Pass It On). A name that was right, or free, is still refused a second time.
+    /// True when a player guessed earlier may be named again, because a name that missed then can be right later
+    /// (Pass It On). The engine then refuses no repeat; the game judges it, and should not charge one twice.
     /// </summary>
     bool RetriesMisses => false;
 

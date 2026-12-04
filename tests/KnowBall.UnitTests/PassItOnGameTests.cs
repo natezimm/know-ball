@@ -204,7 +204,7 @@ public class PassItOnGameTests : IDisposable
     }
 
     [Fact]
-    public async Task A_name_that_missed_can_link_later_but_a_link_cannot_be_named_twice()
+    public async Task A_name_that_missed_can_link_later_and_a_link_named_again_is_free()
     {
         var state = await Daily();
         var chain = Chain(state);
@@ -214,8 +214,49 @@ public class PassItOnGameTests : IDisposable
         var later = (await Guess(state.PuzzleId, chain[1])).Result!;
         Assert.Equal(2, later.Guesses[^1].Feedback!["link"]!.GetValue<int>());
 
-        var twice = await Guess(state.PuzzleId, chain[0]);
-        Assert.False(twice.Ok);
+        var twice = (await Guess(state.PuzzleId, chain[0])).Result!;
+        Assert.False(twice.Guesses[^1].IsMiss);
+        Assert.True(twice.Guesses[^1].Feedback!["inChain"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task A_free_repeat_of_a_miss_does_not_stop_the_name_linking_later()
+    {
+        var state = await Daily();
+        var chain = Chain(state);
+
+        await Guess(state.PuzzleId, chain[1]);
+        Assert.True((await Guess(state.PuzzleId, chain[1])).Result!.Guesses[^1].Feedback!["again"]!.GetValue<bool>());
+        await Guess(state.PuzzleId, chain[0]);
+        var later = (await Guess(state.PuzzleId, chain[1])).Result!;
+        Assert.Equal(2, later.Guesses[^1].Feedback!["link"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task A_season_missed_in_the_middle_of_a_stint_links_no_one()
+    {
+        // Gap Year played for AAA in 1990 and 1994 only; one stint spans the years between, when Old Star's only
+        // teammate in 1992 was someone else. Without a season line for 1992 the two never shared a season.
+        await using (var ctx = _db.NewContext())
+        {
+            var aaa = await ctx.Teams.SingleAsync(t => t.Abbreviation == "AAA");
+            var nba = await ctx.Leagues.SingleAsync();
+            var gap = new Player { League = nba, ExternalId = "gap", FirstName = "Gap", LastName = "Year", FullName = "Gap Year", NormalizedName = "gap year" };
+            gap.SeasonStats.Add(new PlayerSeasonStat { Season = 1985, Team = aaa });
+            gap.SeasonStats.Add(new PlayerSeasonStat { Season = 1996, Team = aaa });
+            gap.Stints.Add(new PlayerTeamStint { Team = aaa, StartSeason = 1985, EndSeason = 1996 });
+            var lineman = new Player { League = nba, ExternalId = "line", FirstName = "Big", LastName = "Lineman", FullName = "Big Lineman", NormalizedName = "big lineman" };
+            lineman.Stints.Add(new PlayerTeamStint { Team = aaa, StartSeason = 1991, EndSeason = 1992 });
+            ctx.Players.AddRange(gap, lineman);
+            await ctx.SaveChangesAsync();
+            _ids["Gap Year"] = gap.Id;
+            _ids["Big Lineman"] = lineman.Id;
+        }
+        var state = await Daily("Old Star");
+
+        Assert.True((await Guess(state.PuzzleId, "Gap Year")).Result!.Guesses[^1].IsMiss);
+        // Someone with no season lines at all is placed by the stint.
+        Assert.Equal(1, (await Guess(state.PuzzleId, "Big Lineman")).Result!.Guesses[^1].Feedback!["link"]!.GetValue<int>());
     }
 
     [Fact]

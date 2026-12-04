@@ -69,7 +69,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
                     ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
                     : GameOutcome<GameState>.Conflict("Request ID already used for another player.");
             if (result?.CompletedAt is not null) return GameOutcome<GameState>.Conflict("This puzzle is finished.");
-            if (guesses.Any(g => g.PlayerId == playerId && !(game.RetriesMisses && g.IsMiss)))
+            if (!game.RetriesMisses && guesses.Any(g => g.PlayerId == playerId))
                 return GameOutcome<GameState>.Invalid($"You already guessed {player.FullName}.");
             if (game is ScoutingReport.ScoutingReportGame &&
                 GameJson.Read<ScoutingReport.ScoutingSecret>(puzzle.SecretJson).Roster is { } roster && !roster.ContainsKey(playerId))

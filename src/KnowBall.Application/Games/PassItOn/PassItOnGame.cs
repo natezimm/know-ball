@@ -261,6 +261,9 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         var spells = (await rows.Select(s => new { s.PlayerId, TeamId = s.TeamId!.Value, s.Season }).ToListAsync(ct))
             .Select(s => new Spell(s.PlayerId, s.TeamId, s.Season))
             .ToList();
+        // A stint spans any seasons missed in the middle of a spell, so where a player has season lines for a team those
+        // lines decide, and the stint only adds seasons after the last of them (a season under way, not yet in the stats).
+        var lastLine = spells.GroupBy(s => (s.PlayerId, s.TeamId)).ToDictionary(g => g.Key, g => g.Max(s => s.Season));
         var spans = await stints.Select(s => new { s.PlayerId, s.TeamId, s.StartSeason, s.EndSeason, s.Player!.ToYear }).ToListAsync(ct);
         foreach (var s in spans)
         {
@@ -268,7 +271,8 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
             var end = Math.Max(s.StartSeason, s.EndSeason ?? s.ToYear ?? s.StartSeason);
             // Guards against a bad row joining a player to forty years of rosters.
             if (end - s.StartSeason > 25) continue;
-            for (var season = s.StartSeason; season <= end; season++) spells.Add(new Spell(s.PlayerId, s.TeamId, season));
+            var from = lastLine.TryGetValue((s.PlayerId, s.TeamId), out var last) ? Math.Max(s.StartSeason, last + 1) : s.StartSeason;
+            for (var season = from; season <= end; season++) spells.Add(new Spell(s.PlayerId, s.TeamId, season));
         }
         return spells;
     }
