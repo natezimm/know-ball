@@ -103,15 +103,18 @@ function atRest(): boolean {
             </span>
           </div>
 
-          @if (!store.over() && points() === null) {
+          @if (!store.over()) {
             <div class="guess">
-              <app-player-search
-                label="Guess a player"
-                [placeholder]="placeholder(s)"
-                [includeInactive]="includeInactive()" [puzzleId]="s.puzzleId" [league]="s.league ?? 'nba'"
-                [disabled]="store.busy()"
-                (selected)="store.guess($event.id)"
-              />
+              <!-- A points game takes its guesses on its own board; the notice still shows here. -->
+              @if (points() === null) {
+                <app-player-search
+                  label="Guess a player"
+                  [placeholder]="placeholder(s)"
+                  [includeInactive]="includeInactive()" [puzzleId]="s.puzzleId" [league]="s.league ?? 'nba'"
+                  [disabled]="store.busy()"
+                  (selected)="store.guess($event.id)"
+                />
+              }
               <!-- Right under the box the player just used, over the top of the board rather than the title. -->
               @if (store.notice(); as notice) {
                 <p class="kb-toast below" role="status">{{ notice }}</p>

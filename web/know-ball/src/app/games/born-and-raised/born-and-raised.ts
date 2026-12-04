@@ -204,7 +204,7 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .player {
-      display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--navy); border-radius: var(--radius-md);
+      display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 2px solid var(--navy); border-radius: var(--radius-md);
       background: var(--surface); box-shadow: var(--card-lift);
     }
     .player app-avatar { --size: 60px; }
@@ -212,11 +212,11 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
     .player strong { font: 400 var(--fs-lg)/1.15 var(--display); overflow-wrap: anywhere; }
     .player small { color: var(--muted); font-size: var(--fs-sm); }
 
-    .note { margin: 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
+    .note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
     .note.warm { border-left-color: var(--mustard); }
     .note.hit { border-left-color: var(--teal); }
 
-    .map { margin: 0; padding: 6px; border-radius: var(--radius-md); background: var(--surface); border: 2px solid var(--navy); }
+    .map { margin: 0; padding: var(--space-1); border-radius: var(--radius-md); background: var(--surface); border: 2px solid var(--navy); }
     .map svg { display: block; width: 100%; height: auto; }
     .map path {
       fill: var(--tan); stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; cursor: pointer;
@@ -228,24 +228,24 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
     .map path.answer { fill: var(--teal); }
     .map.busy path, .map.over path { pointer-events: none; }
     .tag circle { fill: var(--navy); stroke: var(--surface); stroke-width: 2; }
-    .tag text { fill: var(--cream); font: 400 15px/1 var(--display); text-anchor: middle; pointer-events: none; }
+    .tag text { fill: var(--cream); font: 400 var(--fs-sm)/1 var(--display); text-anchor: middle; pointer-events: none; }
 
-    .small { display: flex; flex-wrap: wrap; gap: 6px; }
+    .small { display: flex; flex-wrap: wrap; gap: var(--space-2); }
     .chip {
-      min-width: 40px; padding: 4px 8px; border: 2px solid var(--navy); border-radius: var(--radius-pill); background: var(--surface);
+      min-width: 40px; padding: var(--space-1) var(--space-2); border: 2px solid var(--navy); border-radius: var(--radius-pill); background: var(--surface);
       color: var(--navy); font: 700 var(--fs-xs)/1.2 var(--font); letter-spacing: .06em; cursor: pointer;
     }
     .chip.on { background: var(--mustard); color: var(--mustard-ink); }
     .chip:disabled { background: var(--red); color: var(--cream); opacity: .7; cursor: not-allowed; }
 
-    .pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
     .pick select {
-      min-width: 0; min-height: 44px; padding: 6px 10px; border: 2px solid var(--navy); border-radius: var(--radius-sm);
+      min-width: 0; min-height: 44px; padding: var(--space-1) var(--space-2); border: 2px solid var(--navy); border-radius: var(--radius-sm);
       background: var(--surface); color: var(--text); font: inherit;
     }
 
     .card { list-style: none; margin: 0; padding: 0; display: grid; }
-    .card li { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-bottom: 1px dashed var(--miss-line); }
+    .card li { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-1); border-bottom: 1px dashed var(--miss-line); }
     .card li.now { background: var(--surface-2); border-radius: var(--radius-sm); }
     .card li.later { opacity: .6; }
     .card app-avatar { --size: 32px; }

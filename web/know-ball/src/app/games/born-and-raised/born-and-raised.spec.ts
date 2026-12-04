@@ -109,6 +109,18 @@ describe('Born and Raised', () => {
       expect(dots()).toEqual(['hit', '', '', '', '']);
     });
 
+    it('shows why a guess was turned away while the day is still on', async () => {
+      await open();
+
+      path('OH').dispatchEvent(new MouseEvent('click'));
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.pick .kb-btn')!.click();
+      http.expectOne('/api/born-and-raised/7/guess').flush({ error: 'You already tried Ohio.' }, { status: 400, statusText: 'Bad Request' });
+      await fixture.whenStable();
+
+      expect(el.querySelector('.kb-toast')?.textContent).toContain('You already tried Ohio.');
+    });
+
     it('tells a miss how far off and which way, and greys the state out', async () => {
       await open({ guesses: [tap('MD', 'Maryland', false, { round: 0, state: 'MD', miles: 1234, direction: 'northwest', nextDoor: true })] });
 
