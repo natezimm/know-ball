@@ -91,7 +91,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
   template: `
     <app-game-shell
       name="Trophy Room" trim="var(--gold)" limitsMisses includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
-      [shareRows]="rows()" [resultName]="title()"
+      [shareRows]="rows()" [resultName]="title()" [resultImage]="resultImage()"
     >
       <div help>
         <p>
@@ -225,7 +225,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
     }
     .plate b { font-size: var(--fs-xs); line-height: 1.15; overflow-wrap: anywhere; }
-    .plate app-avatar { --size: 34px; }
+    .plate app-avatar { --size: 48px; }
     .plate .blank { font-size: var(--fs-xs); font-weight: 700; opacity: .7; }
     .found .plate { background: var(--mustard); color: var(--mustard-ink); }
     .missed .plate { background: var(--red); color: var(--cream); }
@@ -239,7 +239,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
     /* "33.1 pts · 10.2 reb · 4.2 ast" breaks between its parts, never inside one. */
     .hints .part { display: inline-block; white-space: nowrap; }
     .hints .team { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
-    .hints .team app-avatar { --size: 18px; flex: none; }
+    .hints .team app-avatar { --size: 22px; flex: none; }
 
     .count { margin: 0; text-align: center; font-weight: 700; color: var(--muted); }
     .note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
@@ -280,6 +280,8 @@ export class TrophyRoom {
     const league = this.store.league();
     return `${['nfl', 'mlb'].includes(league) ? p.season : seasonName(p.season)} ${LEAGUE_NAMES[league]} awards`;
   });
+  /** The result card shows the season's top winner (the MVP or Hart) once the answer is in. */
+  protected readonly resultImage = computed(() => this.state()?.answer?.winners[0]?.headshotUrl ?? null);
   /** The hint the latest miss opened, while the round is on. */
   protected readonly opened = computed(() => {
     const open = this.state()?.clues?.open ?? 0;
