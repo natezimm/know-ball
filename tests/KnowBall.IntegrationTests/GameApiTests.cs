@@ -264,7 +264,16 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(path[0], daily.GetProperty("payload").GetProperty("start").GetProperty("playerId").GetInt32());
         Assert.Equal(path[^1], daily.GetProperty("payload").GetProperty("end").GetProperty("playerId").GetInt32());
         Assert.InRange(par, 2, 5);
-        foreach (var id in path.Skip(1).SkipLast(1)) AssertHidden(daily, await Db(db => db.Players.AsNoTracking().SingleAsync(p => p.Id == id)));
+        // The middle of the chain stays back. Only full names: an end player's name may hold a middle player's last
+        // name ("Karl-Anthony Towns" and Carmelo Anthony).
+        foreach (var id in path.Skip(1).SkipLast(1))
+        {
+            var middle = await Db(db => db.Players.AsNoTracking().SingleAsync(p => p.Id == id));
+            Assert.DoesNotContain($"\"{middle.FullName}\"", daily.GetRawText());
+            Assert.DoesNotContain($"\"playerId\":{middle.Id},", daily.GetRawText());
+        }
+        Assert.Equal(JsonValueKind.Null, daily.GetProperty("answer").ValueKind);
+        Assert.DoesNotContain("\"par\"", daily.GetProperty("payload").GetRawText());
 
         // Someone who never shared a team-season with the start player is a miss, with a team to try as a hint.
         var outsider = await Db(async db =>
