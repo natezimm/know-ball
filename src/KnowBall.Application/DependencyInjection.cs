@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using KnowBall.Application.Games;
 using KnowBall.Application.Games.BackOfTheCard;
+using KnowBall.Application.Games.BornAndRaised;
 using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.LetterJacket;
@@ -34,6 +35,8 @@ public static class DependencyInjection
         services.AddScoped<IGame>(sp => sp.GetRequiredService<BackOfTheCardGame>());
         services.AddScoped<IGame>(sp => sp.GetRequiredService<TeamPhotoGame>());
         services.AddScoped<IGame>(sp => sp.GetRequiredService<TrophyRoomGame>());
+        services.AddScoped<BornAndRaisedGame>();
+        services.AddScoped<IGame>(sp => sp.GetRequiredService<BornAndRaisedGame>());
         services.AddScoped<GameRegistry>();
         services.AddSingleton<PuzzleCalendar>();
         services.AddScoped<PuzzleScheduler>();

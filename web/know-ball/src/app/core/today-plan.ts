@@ -18,12 +18,26 @@ export interface PuzzleStatus {
  * took one guess, so the cards you have won today look like the ones worth keeping.
  */
 export function cardStatus(
-  card: { daily?: GameSlug; play?: string; limitsMisses?: boolean }, today: TodayEntry | undefined, loaded: boolean | null,
+  card: { daily?: GameSlug; play?: string; limitsMisses?: boolean; scoresPoints?: boolean }, today: TodayEntry | undefined, loaded: boolean | null,
 ): PuzzleStatus {
   if (!card.daily) return { label: card.play ?? 'Play anytime', open: true };
   if (loaded === null) return { label: 'Checking today…', open: false };
   if (!today) return loaded ? { label: 'Coming soon', open: false } : { label: 'Play today', open: true };
   if (!today.available) return { label: 'No puzzle today', open: false };
+
+  // A points game (Born and Raised) always ends with a score: foil for a win, gold for a perfect one.
+  if (card.scoresPoints) {
+    switch (today.status) {
+      case 'won':
+      case 'lost':
+        return {
+          label: `Scored ${today.guesses} of ${today.maxGuesses}`, open: true, done: true,
+          foil: today.status !== 'won' ? undefined : today.guesses === today.maxGuesses ? 'gold' : 'holo',
+        };
+      case 'playing':
+        return { label: `Carry on · ${today.guesses} points`, open: true, playing: true };
+    }
+  }
 
   if (card.limitsMisses) {
     switch (today.status) {
@@ -75,7 +89,7 @@ export interface TodayPlan {
   next: TodayItem | null;
 }
 
-const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'trophy-room'];
+const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'trophy-room', 'born-and-raised'];
 
 /** Every puzzle a player can play today and how far they are through them. Letter Jacket has no daily, so it is not here. */
 export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paused: readonly string[] = []): TodayPlan {
@@ -98,7 +112,7 @@ export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paus
         game: game.slug,
         league,
         link: league === 'nba' ? `/${game.slug}` : `/${game.slug}/${league}`,
-        status: cardStatus({ daily, limitsMisses: MISS_GAMES.has(daily) }, entry, true),
+        status: cardStatus({ daily, limitsMisses: MISS_GAMES.has(daily), scoresPoints: daily === 'born-and-raised' }, entry, true),
       });
     }
   }

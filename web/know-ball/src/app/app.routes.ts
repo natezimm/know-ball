@@ -6,6 +6,7 @@ const careerPath = () => import('./games/career-path/career-path').then((m) => m
 const backOfTheCard = () => import('./games/back-of-the-card/back-of-the-card').then((m) => m.BackOfTheCard);
 const teamPhoto = () => import('./games/team-photo/team-photo').then((m) => m.TeamPhoto);
 const trophyRoom = () => import('./games/trophy-room/trophy-room').then((m) => m.TrophyRoom);
+const bornAndRaised = () => import('./games/born-and-raised/born-and-raised').then((m) => m.BornAndRaised);
 
 // A game's bare address is today's puzzle; "/puzzle/:puzzleId" is one from the archive or a practice round.
 // Search engines index each game's bare address and skip archive puzzles and the design lab (core/page-meta.ts).
@@ -218,6 +219,15 @@ export const routes: Routes = [
     loadComponent: trophyRoom,
   },
   { path: 'trophy-room/puzzle/:puzzleId', title: 'Trophy Room — Know Ball', data: archive, loadComponent: trophyRoom },
+  {
+    path: 'born-and-raised',
+    title: 'Born and Raised — Know Ball',
+    data: {
+      description: 'Born and Raised: five NBA players, one map. Tap the state each one was born in. A new puzzle every day.',
+    } satisfies PageMetaData,
+    loadComponent: bornAndRaised,
+  },
+  { path: 'born-and-raised/puzzle/:puzzleId', title: 'Born and Raised — Know Ball', data: archive, loadComponent: bornAndRaised },
   {
     path: 'mockups',
     title: 'Mockups — Know Ball',

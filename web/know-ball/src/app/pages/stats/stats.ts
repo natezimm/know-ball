@@ -13,6 +13,7 @@ const TRIM: Record<string, string> = {
   'back-of-the-card': 'var(--gold)',
   'team-photo': 'var(--red)',
   'trophy-room': 'var(--gold)',
+  'born-and-raised': 'var(--teal)',
   'numbers-dont-lie': 'var(--navy)',
 };
 
@@ -54,7 +55,7 @@ const TRIM: Record<string, string> = {
             <div><dd>{{ whole().bestStreak }}</dd><dt>Best</dt></div>
           </dl>
           <p class="gold"><span class="chip" aria-hidden="true">★</span>
-            {{ whole().gold }} gold {{ whole().gold === 1 ? 'card' : 'cards' }}: first-guess solves, full team photos with no misses and perfect quizzes.</p>
+            {{ whole().gold }} gold {{ whole().gold === 1 ? 'card' : 'cards' }}: first-guess solves, full team photos with no misses, perfect maps and perfect quizzes.</p>
 
           <h3 class="kb-label">Recent results</h3>
           @if (recent().length) {
@@ -110,7 +111,7 @@ const TRIM: Record<string, string> = {
                 </tbody>
               </table>
               <p class="fine">
-                Avg is {{ g.averageOf }} in a solve.
+                Avg is {{ g.averageOf }} in a {{ g.averageOf === 'points' ? 'win' : 'solve' }}.
                 @if (g.slug === 'letter-jacket') {
                   Kept in this browser.@if (fastest(); as f) { Fastest solve {{ f }}. }
                 }

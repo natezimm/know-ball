@@ -175,9 +175,11 @@ public enum GameType
     BackOfTheCard = 9,
     /// <summary>Name the starting five of a team that reached the Finals.</summary>
     TeamPhoto = 10,
-    // 11 to 13 and 15 are taken by games built alongside this one.
+    // 11 to 13 are taken by games built alongside these.
     /// <summary>Name the winners on one season's trophy shelf.</summary>
     TrophyRoom = 14,
+    /// <summary>Tap the state each of five players was born in.</summary>
+    BornAndRaised = 15,
 }
 
 public enum PuzzleStatus
