@@ -4,15 +4,16 @@ All endpoints live under `/api` in `src/KnowBall.Api/Endpoints/`. The game endpo
 the browser makes up an id on its first visit (`web/know-ball/src/app/core/anon-id.ts`) and sends it on every call.
 It identifies a browser, not an account. Errors the API reports itself have the shape `{ "error": "..." }`.
 
-## Player games (Scouting Report, Career Path, Back of the Card, Team Photo, Trophy Room)
+## Player games (Scouting Report, Career Path, Back of the Card, Team Photo, Trophy Room, Draft Class)
 
-`{game}` is `scouting-report`, `career-path`, `back-of-the-card`, `team-photo` or `trophy-room`.
+`{game}` is `scouting-report`, `career-path`, `back-of-the-card`, `team-photo`, `trophy-room` or `draft-class`.
 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/{game}/daily` | Today's puzzle (Eastern date) and this player's progress |
 | `GET /api/{game}/puzzles/{id}` | A past daily or a practice round |
 | `POST /api/{game}/{id}/guess` | `{ "playerId": 123, "requestId": "<uuid>" }`; `requestId` is optional |
+| `POST /api/{game}/{id}/order` | Draft Class only: `{ "order": [12, 7, 3, 40, 9], "requestId": "<uuid>" }`, the board's five player ids, earliest pick first |
 | `POST /api/{game}/practice` | A new practice round |
 | `GET /api/{game}/archive` | Past dailies, newest first, with this player's result on each |
 | `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only |
@@ -98,6 +99,19 @@ after the first miss, `position` after the second and `line`, the season's stat 
 answer is `{ "winners": [{ "playerId", "name", "headshotUrl" }] }` in shelf order. Stats, today and history count
 misses as Team Photo's do.
 
+Draft Class is played by order, not by name: `guess` answers 400 for it, and `order` answers 400 for every other game.
+Its payload is a draft `year` and five `players` (`playerId`, `name`, `headshotUrl`, `position`, `college`, `team`), shuffled so
+they are never in pick order. `team` is his first team (`name`, `abbreviation`, `logoUrl`), nearly always the one that
+drafted him, or null when no stint is known. Each try is one guess, saved with `playerId` 0 and feedback
+`{ "order": [...], "marks": ["exact", "near", "far", ...] }`: a player is `exact` in his real place, `near` one place
+off and `far` further away. An order must hold the board's five once each, and the same order twice is refused with
+400; a `requestId` works as for a guess. `maxGuesses` is 3 tries. The answer is `{ "picks": [{ "playerId", "name",
+"headshotUrl", "pick", "career", "team" }] }` in pick order, where `career` is a line such as `22 seasons · 4× MVP · 20× All-Star`.
+NBA classes run from 1980 and NFL classes from 1999 to last year (kickers, punters and long snappers left out); each board's five
+are drawn by fame from a class's twelve best-known players who played, at least three picks apart where the class allows.
+A class is not used again while another is fresh, and a player is kept off a board while others in his class are left.
+The site's pages are `/draft-class` and `/draft-class/nfl`.
+
 ## Letter Jacket
 
 | Endpoint | Purpose |
@@ -157,7 +171,7 @@ Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopbac
 ## Pausing a game
 
 Each game has a feature flag in the `FeatureManagement` section: `LetterJacket`, `ScoutingReport`, `CareerPath`,
-`BackOfTheCard`, `TeamPhoto`, `TrophyRoom` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
+`BackOfTheCard`, `TeamPhoto`, `TrophyRoom`, `DraftClass` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
 take that game off the site when its puzzles have gone wrong: its endpoints answer `503` with an `error` the game
 page shows, the home page shows its card as taking a break, and the other games, stats and today's progress carry
 on. `GET /api/games/paused` lists the paused slugs.

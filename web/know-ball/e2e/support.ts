@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-export type Game = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'trophy-room';
+export type Game = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'trophy-room' | 'draft-class';
 export type League = 'nba' | 'nfl' | 'mlb' | 'nhl';
 
 export interface Player {
@@ -22,7 +22,8 @@ interface State {
   maxGuesses: number;
   status: 'playing' | 'won' | 'lost';
   guesses: Guess[];
-  answer: { playerId: number; name: string; slots?: Player[] } | null;
+  answer: { playerId: number; name: string; slots?: Player[]; picks?: { playerId: number; name: string; pick: number }[] } | null;
+  payload?: { year?: number; players?: { playerId: number; name: string }[] };
 }
 
 export const repoRoot = resolve(__dirname, '../../..');
@@ -33,7 +34,7 @@ export const test = base.extend<{ firstVisit: boolean }>({
   firstVisit: [false, { option: true }],
   page: async ({ page, baseURL, firstVisit }, use) => {
     if (!firstVisit) {
-      const games = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'trophy-room', 'numbers-dont-lie', 'letter-jacket'];
+      const games = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'trophy-room', 'draft-class', 'numbers-dont-lie', 'letter-jacket'];
       await page.addInitScript((seen) => {
         if (!localStorage.getItem('knowball.helpSeen')) localStorage.setItem('knowball.helpSeen', JSON.stringify(seen));
       }, games);
@@ -55,6 +56,8 @@ export async function asPlayer(request: APIRequestContext, anon = `e2e-${randomU
     daily: async (game: Game, league: League = 'nba'): Promise<State> => ok(await request.get(`/api/${game}/daily`, { headers, params: { league } })),
     guess: async (game: Game, puzzleId: number, playerId: number): Promise<State> =>
       ok(await request.post(`/api/${game}/${puzzleId}/guess`, { headers, data: { playerId } })),
+    order: async (game: Game, puzzleId: number, order: number[]): Promise<State> =>
+      ok(await request.post(`/api/${game}/${puzzleId}/order`, { headers, data: { order } })),
   };
 }
 

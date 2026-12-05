@@ -73,6 +73,7 @@ services:
       FeatureManagement__BackOfTheCard: ${KNOWBALL_BACK_OF_THE_CARD:-true}
       FeatureManagement__TeamPhoto: ${KNOWBALL_TEAM_PHOTO:-true}
       FeatureManagement__TrophyRoom: ${KNOWBALL_TROPHY_ROOM:-true}
+      FeatureManagement__DraftClass: ${KNOWBALL_DRAFT_CLASS:-true}
       FeatureManagement__NumbersDontLie: ${KNOWBALL_NUMBERS_DONT_LIE:-true}
     ports:
       - "127.0.0.1:8090:8080"

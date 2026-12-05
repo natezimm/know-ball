@@ -1,5 +1,6 @@
 using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.CareerPath;
+using KnowBall.Application.Games.DraftClass;
 using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.TeamPhoto;
 using KnowBall.Application.Games.TrophyRoom;
@@ -26,6 +27,7 @@ public static class GamePauses
         [BackOfTheCardGame.GameSlug] = "BackOfTheCard",
         [TeamPhotoGame.GameSlug] = "TeamPhoto",
         [TrophyRoomGame.GameSlug] = "TrophyRoom",
+        [DraftClassGame.GameSlug] = "DraftClass",
         ["numbers-dont-lie"] = "NumbersDontLie",
     };
 
@@ -37,6 +39,7 @@ public static class GamePauses
         [BackOfTheCardGame.GameSlug] = "Back of the Card",
         [TeamPhotoGame.GameSlug] = "Team Photo",
         [TrophyRoomGame.GameSlug] = "Trophy Room",
+        [DraftClassGame.GameSlug] = "Draft Class",
         ["numbers-dont-lie"] = "Numbers Don't Lie",
     };
 

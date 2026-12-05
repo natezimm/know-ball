@@ -34,6 +34,9 @@ stays with your browser.
   player is free.
 - **Trophy Room**: one season's NBA, NFL, MLB or NHL award winners on a shelf, from MVP down; name every winner
   before your fourth miss. Each miss shows a hint on every empty trophy: team, then position, then stat line.
+- **Draft Class**: five NBA or NFL players from one draft class, shuffled; put them back in the order they were picked
+  in three tries. After each try every player shows whether he is in place, one place off or further, and the ones in
+  place lock.
 - **Numbers Don't Lie**: five multiple-choice questions on records, nicknames, famous numbers and history across the
   NBA, NFL, MLB and NHL, with an explanation and source for every answer.
 - The player games have practice rounds, an archive of past dailies, stats and streaks, and a
