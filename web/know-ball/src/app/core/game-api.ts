@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'draft-class';
+export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'trophy-room' | 'draft-class';
+/** The dailies with several answers, which count misses rather than guesses. */
+export const MISS_GAMES: ReadonlySet<string> = new Set<GameSlug>(['team-photo', 'trophy-room']);
 /** The leagues a game can have an edition in. NBA is every game's first; the player games also have an NFL one, and some MLB and NHL ones. */
 export type League = 'nba' | 'nfl' | 'mlb' | 'nhl';
 export const LEAGUE_NAMES: Record<League, string> = { nba: 'NBA', nfl: 'NFL', mlb: 'MLB', nhl: 'NHL' };

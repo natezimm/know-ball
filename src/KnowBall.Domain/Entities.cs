@@ -177,6 +177,9 @@ public enum GameType
     TeamPhoto = 10,
     /// <summary>Put five players from one draft class back in the order they were picked.</summary>
     DraftClass = 12,
+    // 11, 13 and 15 are taken by games built alongside these.
+    /// <summary>Name the winners on one season's trophy shelf.</summary>
+    TrophyRoom = 14,
 }
 
 public enum PuzzleStatus

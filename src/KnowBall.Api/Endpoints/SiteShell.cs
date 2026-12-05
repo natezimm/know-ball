@@ -19,7 +19,7 @@ public static partial class SiteShell
     public static readonly IReadOnlySet<string> PageSegments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "", "about", "stats", "letter-jacket", "scouting-report", "career-path", "back-of-the-card", "team-photo",
-        "draft-class", "numbers-dont-lie", "mockups",
+        "trophy-room", "draft-class", "numbers-dont-lie", "mockups",
         // Retired addresses the app sends home: the photo game and the old admin page.
         "whos-that", "admin",
     };
@@ -40,6 +40,7 @@ public static partial class SiteShell
         ["career-path"] = new("Career Path — Know Ball", "Every team they played for, in order. Who is it? A new NBA, NFL, MLB and NHL puzzle every day.", "career-path"),
         ["back-of-the-card"] = new("Back of the Card — Know Ball", "Every season's stats from a player's card, name blacked out. Who is it? A new puzzle every day.", "back-of-the-card"),
         ["team-photo"] = new("Team Photo — Know Ball", "A blank photo of a champion. Name the starters before your fourth miss. A new puzzle every day.", "team-photo"),
+        ["trophy-room"] = new("Trophy Room — Know Ball", "One season's trophy shelf. Name every award winner before your fourth miss. A new puzzle every day.", "trophy-room"),
         ["draft-class"] = new("Draft Class — Know Ball", "Five players from one draft class. Put them back in the order they were picked, in three tries. A new NBA and NFL puzzle every day.", "draft-class"),
         ["numbers-dont-lie"] = new("Numbers Don't Lie — Know Ball", "Five questions about sports records, nicknames, famous numbers and history. A new quiz every day.", "numbers-dont-lie"),
     };

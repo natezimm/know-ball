@@ -32,6 +32,8 @@ stays with your browser.
   Super Bowl teams since 1999, or one of MLB's World Series teams since 1960; name its starting five, its quarterback,
   running back, two receivers and tight end, or its eight fielders and ace, before your fourth miss. Naming a bench
   player is free.
+- **Trophy Room**: one season's NBA, NFL, MLB or NHL award winners on a shelf, from MVP down; name every winner
+  before your fourth miss. Each miss shows a hint on every empty trophy: team, then position, then stat line.
 - **Draft Class**: five NBA or NFL players from one draft class, shuffled; put them back in the order they were picked
   in three tries. After each try every player shows whether he is in place, one place off or further, and the ones in
   place lock.

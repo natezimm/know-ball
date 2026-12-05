@@ -1,4 +1,4 @@
-import { GameSlug, LEAGUE_NAMES, League, OTHER_LEAGUES, TodayEntry } from './game-api';
+import { GameSlug, LEAGUE_NAMES, MISS_GAMES, League, OTHER_LEAGUES, TodayEntry } from './game-api';
 import { GAMES } from './games';
 import { NumbersToday } from './numbers-today';
 
@@ -75,7 +75,7 @@ export interface TodayPlan {
   next: TodayItem | null;
 }
 
-const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'draft-class'];
+const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'trophy-room', 'draft-class'];
 
 /** Every puzzle a player can play today and how far they are through them. Letter Jacket has no daily, so it is not here. */
 export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paused: readonly string[] = []): TodayPlan {
@@ -98,7 +98,7 @@ export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paus
         game: game.slug,
         league,
         link: league === 'nba' ? `/${game.slug}` : `/${game.slug}/${league}`,
-        status: cardStatus({ daily, limitsMisses: daily === 'team-photo' }, entry, true),
+        status: cardStatus({ daily, limitsMisses: MISS_GAMES.has(daily) }, entry, true),
       });
     }
   }
