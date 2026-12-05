@@ -32,6 +32,8 @@ stays with your browser.
   Super Bowl teams since 1999, or one of MLB's World Series teams since 1960; name its starting five, its quarterback,
   running back, two receivers and tight end, or its eight fielders and ace, before your fourth miss. Naming a bench
   player is free.
+- **Trophy Room**: one season's NBA, NFL, MLB or NHL award winners on a shelf, from MVP down; name every winner
+  before your fourth miss. Each miss shows a hint on every empty trophy: team, then position, then stat line.
 - **Born and Raised**: five US-born NBA players, one at a time; tap the state each was born in. A first-try hit
   scores 2 and a second-try hit 1, and a miss says how many miles off it is, which way to go and whether it borders
   the right state. Six points of ten win the day.

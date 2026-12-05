@@ -313,6 +313,39 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Trophy_room_hides_the_winners_opens_a_hint_per_miss_and_counts_misses()
+    {
+        var client = NewPlayer();
+        var daily = await Json(await client.GetAsync("/api/trophy-room/daily"));
+        var puzzleId = daily.GetProperty("puzzleId").GetInt32();
+        var secret = JsonDocument.Parse(await Db(async db => (await db.Puzzles.AsNoTracking().SingleAsync(p => p.Id == puzzleId)).SecretJson)).RootElement;
+        var winners = secret.GetProperty("winners").EnumerateArray().Select(s => s.GetProperty("playerId").GetInt32()).Distinct().ToList();
+
+        Assert.Equal(("trophy-room", 4, "playing"), (daily.GetProperty("game").GetString(), daily.GetProperty("maxGuesses").GetInt32(), daily.GetProperty("status").GetString()));
+        Assert.True(daily.GetProperty("payload").GetProperty("trophies").GetArrayLength() >= 4);
+        Assert.Equal(0, daily.GetProperty("clues").GetProperty("open").GetInt32());
+        foreach (var id in winners) AssertHidden(daily, await Db(db => db.Players.AsNoTracking().SingleAsync(p => p.Id == id)));
+
+        var outsider = await Db(db => db.Players.AsNoTracking()
+            .Where(p => p.League!.Code == "nba" && !winners.Contains(p.Id)).Select(p => p.Id).FirstAsync());
+        var missed = await Json(await client.PostAsJsonAsync($"/api/trophy-room/{puzzleId}/guess", new { playerId = outsider }));
+        Assert.Equal(1, missed.GetProperty("clues").GetProperty("open").GetInt32());
+        Assert.True(missed.GetProperty("answer").ValueKind == JsonValueKind.Null);
+
+        JsonElement state = missed;
+        foreach (var id in winners)
+            state = await Json(await client.PostAsJsonAsync($"/api/trophy-room/{puzzleId}/guess", new { playerId = id }));
+        Assert.Equal("won", state.GetProperty("status").GetString());
+        Assert.Equal(secret.GetProperty("winners").GetArrayLength(), state.GetProperty("answer").GetProperty("winners").GetArrayLength());
+
+        var stats = await Json(await client.GetAsync("/api/me/stats"));
+        var room = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "trophy-room" && s.GetProperty("league").GetString() == "nba");
+        Assert.Equal([0, 1, 0, 0], room.GetProperty("distribution").EnumerateArray().Select(d => d.GetInt32()));
+        var today = await Json(await client.GetAsync("/api/me/today"));
+        Assert.Equal(1, today.EnumerateArray().Single(t => t.GetProperty("game").GetString() == "trophy-room" && t.GetProperty("league").GetString() == "nba").GetProperty("guesses").GetInt32());
+    }
+
+    [Fact]
     public async Task A_practice_round_is_a_fresh_puzzle_outside_the_calendar()
     {
         var client = NewPlayer();
@@ -343,6 +376,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
             ["scouting-report nba", "scouting-report nfl", "scouting-report mlb", "scouting-report nhl",
              "career-path nba", "career-path nfl", "career-path mlb", "career-path nhl",
              "back-of-the-card nba", "back-of-the-card nfl", "back-of-the-card mlb", "back-of-the-card nhl", "team-photo nba", "team-photo nfl", "team-photo mlb", "team-photo nhl",
+             "trophy-room nba", "trophy-room nfl", "trophy-room mlb", "trophy-room nhl",
              "born-and-raised nba"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));
     }
