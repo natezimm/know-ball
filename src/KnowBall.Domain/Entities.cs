@@ -175,7 +175,9 @@ public enum GameType
     BackOfTheCard = 9,
     /// <summary>Name the starting five of a team that reached the Finals.</summary>
     TeamPhoto = 10,
-    // 11 to 13 and 15 are taken by games built alongside this one.
+    /// <summary>Find the player who does not belong with the other three, five rooms a day.</summary>
+    WrongLocker = 13,
+    // 11, 12 and 15 are taken by games built alongside these.
     /// <summary>Name the winners on one season's trophy shelf.</summary>
     TrophyRoom = 14,
 }

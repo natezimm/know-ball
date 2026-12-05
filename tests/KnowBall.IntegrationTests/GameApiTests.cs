@@ -301,6 +301,40 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/whos-that/practice", null)).StatusCode);
     }
 
+    [Fact]
+    public async Task Wrong_locker_keeps_each_link_back_until_its_odd_one_is_found()
+    {
+        var client = NewPlayer();
+        var daily = await Json(await client.GetAsync("/api/wrong-locker/daily"));
+        var puzzleId = daily.GetProperty("puzzleId").GetInt32();
+        Assert.Equal(("wrong-locker", 3, "playing"), (daily.GetProperty("game").GetString(), daily.GetProperty("maxGuesses").GetInt32(), daily.GetProperty("status").GetString()));
+        var rooms = daily.GetProperty("payload").GetProperty("rounds").EnumerateArray()
+            .Select(r => r.GetProperty("players").EnumerateArray().Select(p => p.GetProperty("id").GetInt32()).ToList()).ToList();
+        Assert.Equal(5, rooms.Count);
+        Assert.All(rooms, r => Assert.Equal(4, r.Count));
+        Assert.False(daily.TryGetProperty("answer", out var hidden) && hidden.ValueKind != JsonValueKind.Null);
+
+        var secret = JsonDocument.Parse(await Db(async db => (await db.Puzzles.AsNoTracking().SingleAsync(p => p.Id == puzzleId)).SecretJson)).RootElement;
+        var odd = secret.GetProperty("rounds").EnumerateArray().Select(r => r.GetProperty("odd").GetProperty("id").GetInt32()).ToList();
+        Assert.DoesNotContain(secret.GetProperty("rounds")[0].GetProperty("link").GetString()!, daily.GetRawText());
+
+        var missed = await Json(await client.PostAsJsonAsync($"/api/wrong-locker/{puzzleId}/guess", new { playerId = rooms[0].First(id => id != odd[0]) }));
+        var miss = missed.GetProperty("guesses")[0];
+        Assert.False(miss.GetProperty("correct").GetBoolean());
+        Assert.True(miss.GetProperty("feedback").TryGetProperty("hint", out _));
+        Assert.False(miss.GetProperty("feedback").TryGetProperty("link", out _));
+
+        JsonElement state = missed;
+        foreach (var id in odd)
+            state = await Json(await client.PostAsJsonAsync($"/api/wrong-locker/{puzzleId}/guess", new { playerId = id }));
+        Assert.Equal("won", state.GetProperty("status").GetString());
+        Assert.Equal(5, state.GetProperty("answer").GetProperty("rounds").GetArrayLength());
+
+        var stats = await Json(await client.GetAsync("/api/me/stats"));
+        var locker = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "wrong-locker" && s.GetProperty("league").GetString() == "nba");
+        Assert.Equal(1, locker.GetProperty("distribution")[1].GetInt32());
+    }
+
     [Theory]
     [InlineData("/api/whos-that/daily")]
     [InlineData("/api/whos-that/archive")]
@@ -314,7 +348,8 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
             ["scouting-report nba", "scouting-report nfl", "scouting-report mlb", "scouting-report nhl",
              "career-path nba", "career-path nfl", "career-path mlb", "career-path nhl",
              "back-of-the-card nba", "back-of-the-card nfl", "back-of-the-card mlb", "back-of-the-card nhl", "team-photo nba", "team-photo nfl", "team-photo mlb", "team-photo nhl",
-             "trophy-room nba", "trophy-room nfl", "trophy-room mlb", "trophy-room nhl"],
+             "trophy-room nba", "trophy-room nfl", "trophy-room mlb", "trophy-room nhl",
+             "wrong-locker nba", "wrong-locker nfl"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));
     }
 

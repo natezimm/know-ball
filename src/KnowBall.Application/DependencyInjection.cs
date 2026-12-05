@@ -6,6 +6,7 @@ using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.LetterJacket;
 using KnowBall.Application.Games.TeamPhoto;
 using KnowBall.Application.Games.TrophyRoom;
+using KnowBall.Application.Games.WrongLocker;
 using KnowBall.Application.Import;
 using KnowBall.Application.Players;
 
@@ -29,11 +30,13 @@ public static class DependencyInjection
         services.AddScoped<BackOfTheCardGame>();
         services.AddScoped<TeamPhotoGame>();
         services.AddScoped<TrophyRoomGame>();
+        services.AddScoped<WrongLockerGame>();
         services.AddScoped<IGame>(sp => sp.GetRequiredService<ScoutingReportGame>());
         services.AddScoped<IGame>(sp => sp.GetRequiredService<CareerPathGame>());
         services.AddScoped<IGame>(sp => sp.GetRequiredService<BackOfTheCardGame>());
         services.AddScoped<IGame>(sp => sp.GetRequiredService<TeamPhotoGame>());
         services.AddScoped<IGame>(sp => sp.GetRequiredService<TrophyRoomGame>());
+        services.AddScoped<IGame>(sp => sp.GetRequiredService<WrongLockerGame>());
         services.AddScoped<GameRegistry>();
         services.AddSingleton<PuzzleCalendar>();
         services.AddScoped<PuzzleScheduler>();

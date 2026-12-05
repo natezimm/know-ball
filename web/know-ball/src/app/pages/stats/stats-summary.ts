@@ -1,4 +1,4 @@
-import { GameStats, HistoryEntry, LEAGUE_NAMES, League, MISS_GAMES, NumbersStats } from '../../core/game-api';
+import { GameStats, HistoryEntry, LEAGUE_NAMES, League, MISS_GAMES, MISS_GAME_SWEEPS, NumbersStats } from '../../core/game-api';
 import { GAMES, GameRoute } from '../../core/games';
 import { LengthStats, WORD_LENGTHS, WordLength } from '../../games/letter-jacket/letter-jacket-stats';
 
@@ -155,8 +155,8 @@ export function recentResults(history: HistoryEntry[], numbers: NumbersStats | n
 function outcomeOf(h: HistoryEntry): string {
   if (MISS_GAMES.has(h.game)) {
     if (h.status === 'lost') return 'Missed';
-    const full = h.game === 'trophy-room' ? 'Full shelf' : 'Full photo';
-    return h.guesses === 0 ? `${full}, no misses` : `${full}, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
+    const sweep = MISS_GAME_SWEEPS[h.game] ?? 'Full photo';
+    return h.guesses === 0 ? `${sweep}, no misses` : `${sweep}, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
   }
   if (h.status === 'lost') return 'Missed';
   return h.guesses === 1 ? 'Solved in 1 guess' : `Solved in ${h.guesses}`;

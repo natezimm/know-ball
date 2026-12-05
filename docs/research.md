@@ -294,7 +294,7 @@ Ruled out because the name is in use for sports trivia:
 
 ## Naming the games
 
-Checked 2026-11-06 by web search for existing games and apps, and for US trademark records on public trademark
+Checked 2026-11-06 (Trophy Room and Wrong Locker on 2026-12-04) by web search for existing games and apps, and for US trademark records on public trademark
 mirrors (Justia, Markinton), which index USPTO filings. This is a practical check, not legal advice; a short review
 with a lawyer is worth it before any paid or ad-supported launch. Domains were not checked this time: each game
 lives on a path of the Know Ball domain.
@@ -308,6 +308,7 @@ lives on a path of the Know Ball domain.
 | Letterman | The word game | An old LaunchBox game entry | LETTERMAN (serial 76227266), and the name is David Letterman's | Ruled out |
 | Back of the Card | The stat-line game | None found (searched again 2026-11-08) | None found for "BACK OF THE CARD"; nearest are unrelated card marks such as BAC-A-CARD and GIVE BACK CARD | **Chosen** |
 | Trophy Room | The award-winners game | None found as a game or app (searched 2026-12-04); "trophy room" is a common phrase for a team's display case | TROPHY ROOM 5607381 (clothing, lighters, retail, live), 3983096 (hunting-data software, live), 98464189 (bar services, pending), 86568329 (nightclub and games venue, abandoned 2015); none live for games or entertainment | **Chosen** |
+| Wrong Locker | The odd-one-out game | None found (searched 2026-12-04, including app stores); the only use of the phrase found is a novel by Mallory Grant | None found for "WRONG LOCKER"; nearest are unrelated LOCKER marks such as LOCKER ROCKERS and LOCKER LINGO | **Chosen** |
 
 Rules that came out of this, for every game:
 

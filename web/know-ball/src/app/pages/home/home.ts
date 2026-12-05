@@ -14,7 +14,7 @@ interface GameCard {
   /** What kind of game it is, in a word or two, above its name. */
   kind: string;
   /** Which badge sits in the navy circle; drawn as inline SVG so it is centred whatever the font. */
-  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'trophy' | 'chart';
+  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'trophy' | 'locker' | 'chart';
   /** The play label for a game without a tracked daily puzzle. */
   play?: string;
   /** The colour of this game's card border. One theme for the site, one trim per game. */
@@ -117,6 +117,12 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
                     <path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="var(--mustard)" stroke="var(--cream)" />
                     <path d="M8 6H5.5c0 2.2 1.1 3.5 2.8 3.8M16 6h2.5c0 2.2-1.1 3.5-2.8 3.8" />
                     <path d="M12 13v3.5M9 20.5h6M10 17h4v3.5h-4z" />
+                  }
+                  @case ('locker') {
+                    <rect x="4" y="3" width="7.5" height="18" rx="1" />
+                    <rect x="12.5" y="3" width="7.5" height="18" rx="1" fill="var(--mustard)" />
+                    <path d="M6 6.5h3.5M6 8.5h3.5M14.5 6.5h3.5M14.5 8.5h3.5" />
+                    <path d="M9.5 13v2M14.5 13v2" stroke-width="2.2" />
                   }
                   @case ('chart') {
                     <path d="M4 20.5h16" />
@@ -341,6 +347,10 @@ export class Home {
     {
       name: 'Trophy Room', kind: 'Daily', link: '/trophy-room', daily: 'trophy-room', icon: 'trophy', trim: 'var(--gold)', limitsMisses: true,
       blurb: "One season's trophy shelf. Name every award winner before your fourth miss.",
+    },
+    {
+      name: 'Wrong Locker', kind: 'Daily', link: '/wrong-locker', daily: 'wrong-locker', icon: 'locker', trim: 'var(--teal)', limitsMisses: true,
+      blurb: 'Four players to a locker room, and one of them does not belong. Find him in five rooms before your third miss.',
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', icon: 'chart', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },
