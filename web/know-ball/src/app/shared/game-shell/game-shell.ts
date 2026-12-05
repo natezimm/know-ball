@@ -337,6 +337,10 @@ export class GameShell {
   readonly resultName = input('');
   /** The picture beside {@link resultName}, such as a team logo. */
   readonly resultImage = input<string | null>(null);
+  /** What the guess box asks for, in place of the guess or miss count: "Teammate of LeBron James · 3 misses left". */
+  readonly prompt = input('');
+  /** The line over the result's name, in place of the shell's own: "4 links, par 3". */
+  readonly verdictText = input('');
 
   protected readonly stats = signal<GameStats | null>(null);
   protected readonly archive = signal<ArchiveEntry[] | null>(null);
@@ -403,6 +407,7 @@ export class GameShell {
 
   /** The guess box says where the player stands: guesses used, or in a misses game, misses left. */
   protected placeholder(state: GameState): string {
+    if (this.prompt()) return this.prompt();
     if (!this.limitsMisses()) return `Guess ${state.guesses.length + 1} of ${state.maxGuesses}: type a name`;
     const left = state.maxGuesses - state.guesses.filter(isMiss).length;
     return `Name a player · ${left} ${left === 1 ? 'miss' : 'misses'} left`;
@@ -415,6 +420,7 @@ export class GameShell {
   }
 
   protected verdict(state: GameState): string {
+    if (this.verdictText()) return this.verdictText();
     if (this.limitsMisses()) {
       const misses = state.guesses.filter(isMiss).length;
       if (state.status !== 'won') return 'Out of misses';

@@ -4,9 +4,9 @@ All endpoints live under `/api` in `src/KnowBall.Api/Endpoints/`. The game endpo
 the browser makes up an id on its first visit (`web/know-ball/src/app/core/anon-id.ts`) and sends it on every call.
 It identifies a browser, not an account. Errors the API reports itself have the shape `{ "error": "..." }`.
 
-## Player games (Scouting Report, Career Path, Back of the Card, Team Photo, Trophy Room)
+## Player games (Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On, Trophy Room)
 
-`{game}` is `scouting-report`, `career-path`, `back-of-the-card`, `team-photo` or `trophy-room`.
+`{game}` is `scouting-report`, `career-path`, `back-of-the-card`, `team-photo`, `pass-it-on` or `trophy-room`.
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -85,6 +85,21 @@ then its top-scoring defenceman, the goalie who started the most games and the n
 uses other playoff teams since 1979-80 whose skaters each played 50 games and whose goalie started half as often again
 as his backup.
 
+Pass It On has no hidden player: its payload shows both ends, `start` and `end`, each `{ "playerId", "name",
+"headshotUrl", "from", "to", "teams" }` (`from` and `to` the first and last season on record, `teams` the player's
+stints as `{ "abbreviation", "team", "from", "to", "logoUrl" }`), and `maxLinks` (6). Two players are teammates when they share a
+team-season, from per-team season lines or from stints, which also cover players with no line (NFL linemen). A guess
+that shared a team-season with the last player in the chain links: it is wrong with `"miss": false` and feedback
+`{ "link": 2, "via": { "abbreviation", "team", "season", "logoUrl" }, "teams": [...] }`, and the end player's link is the correct
+guess that wins. The sixth link that is not the end player loses. Anyone else is a miss with feedback
+`{ "notTeammate": true, "hint": { "abbreviation", "team", "season", "logoUrl" } }`, the hint a team-season the last player shared
+with someone a link nearer the end. A player missed earlier may be named again; the same miss for the same player
+costs nothing (`{ "again": true }`), nor does a player already in the chain (`{ "inChain": true }`). `maxGuesses` (3)
+limits misses. The answer is `{ "par", "path": [{ "playerId", "name", "headshotUrl", "via" }] }`, one shortest chain from
+start to end. Dailies join two of the league's 250 best-known players whose shortest chain is 3 or 4 links and whose
+careers are centred at least 8 seasons apart, loosening those rules only when no pair fits. Stats, `me/today` and
+`me/history` count misses, as for Team Photo.
+
 Trophy Room also has several answers. Its payload is a `season` and its `trophies` in shelf order, each with an
 `award` code, a `short` and a full `name`, and for a baseball award that has a winner in each league a `group` of
 `AL` or `NL`. The shelves are MVP, DPOY, ROY, 6MOY, MIP and Clutch for the NBA; MVP, OPOY, DPOY, OROY, DROY and CPOY
@@ -157,7 +172,7 @@ Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopbac
 ## Pausing a game
 
 Each game has a feature flag in the `FeatureManagement` section: `LetterJacket`, `ScoutingReport`, `CareerPath`,
-`BackOfTheCard`, `TeamPhoto`, `TrophyRoom` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
+`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
 take that game off the site when its puzzles have gone wrong: its endpoints answer `503` with an `error` the game
 page shows, the home page shows its card as taking a break, and the other games, stats and today's progress carry
 on. `GET /api/games/paused` lists the paused slugs.
