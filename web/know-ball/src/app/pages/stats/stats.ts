@@ -13,6 +13,7 @@ const TRIM: Record<string, string> = {
   'back-of-the-card': 'var(--gold)',
   'team-photo': 'var(--red)',
   'pass-it-on': 'var(--teal)',
+  'trophy-room': 'var(--gold)',
   'numbers-dont-lie': 'var(--navy)',
 };
 

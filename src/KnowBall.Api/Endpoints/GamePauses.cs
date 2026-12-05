@@ -3,6 +3,7 @@ using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.PassItOn;
 using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.TeamPhoto;
+using KnowBall.Application.Games.TrophyRoom;
 using Microsoft.FeatureManagement;
 
 namespace KnowBall.Api.Endpoints;
@@ -26,6 +27,7 @@ public static class GamePauses
         [BackOfTheCardGame.GameSlug] = "BackOfTheCard",
         [TeamPhotoGame.GameSlug] = "TeamPhoto",
         [PassItOnGame.GameSlug] = "PassItOn",
+        [TrophyRoomGame.GameSlug] = "TrophyRoom",
         ["numbers-dont-lie"] = "NumbersDontLie",
     };
 
@@ -37,6 +39,7 @@ public static class GamePauses
         [BackOfTheCardGame.GameSlug] = "Back of the Card",
         [TeamPhotoGame.GameSlug] = "Team Photo",
         [PassItOnGame.GameSlug] = "Pass It On",
+        [TrophyRoomGame.GameSlug] = "Trophy Room",
         ["numbers-dont-lie"] = "Numbers Don't Lie",
     };
 

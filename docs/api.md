@@ -4,9 +4,9 @@ All endpoints live under `/api` in `src/KnowBall.Api/Endpoints/`. The game endpo
 the browser makes up an id on its first visit (`web/know-ball/src/app/core/anon-id.ts`) and sends it on every call.
 It identifies a browser, not an account. Errors the API reports itself have the shape `{ "error": "..." }`.
 
-## Player games (Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On)
+## Player games (Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On, Trophy Room)
 
-`{game}` is `scouting-report`, `career-path`, `back-of-the-card`, `team-photo` or `pass-it-on`.
+`{game}` is `scouting-report`, `career-path`, `back-of-the-card`, `team-photo`, `pass-it-on` or `trophy-room`.
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -100,6 +100,19 @@ start to end. Dailies join two of the league's 250 best-known players whose shor
 careers are centred at least 8 seasons apart, loosening those rules only when no pair fits. Stats, `me/today` and
 `me/history` count misses, as for Team Photo.
 
+Trophy Room also has several answers. Its payload is a `season` and its `trophies` in shelf order, each with an
+`award` code, a `short` and a full `name`, and for a baseball award that has a winner in each league a `group` of
+`AL` or `NL`. The shelves are MVP, DPOY, ROY, 6MOY, MIP and Clutch for the NBA; MVP, OPOY, DPOY, OROY, DROY and CPOY
+for the NFL (the AP awards, 1999 on); each league's MVP, Cy Young and Rookie of the Year for MLB; and the Hart, Art
+Ross, Vezina, Norris, Calder and Conn Smythe for the NHL. A season is in the pool once all its awards are given out
+and its shelf holds at least four winners; the dailies go round the pool without a repeat until it is used up, and
+practice picks any season. A right guess has feedback `{ "slots": [3, 4] }`, every trophy that player won that season,
+and the game is won once every winner is named. Anyone else is a miss; `maxGuesses` (4) limits misses. `clues` is
+`{ "open": n, "hints": [...] }` with one hint object per trophy: `team` (`city`, `name`, `abbreviation`, `logoUrl`)
+after the first miss, `position` after the second and `line`, the season's stat line as text, after the third. The
+answer is `{ "winners": [{ "playerId", "name", "headshotUrl" }] }` in shelf order. Stats, today and history count
+misses as Team Photo's do.
+
 ## Letter Jacket
 
 | Endpoint | Purpose |
@@ -159,7 +172,7 @@ Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopbac
 ## Pausing a game
 
 Each game has a feature flag in the `FeatureManagement` section: `LetterJacket`, `ScoutingReport`, `CareerPath`,
-`BackOfTheCard`, `TeamPhoto`, `PassItOn` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
+`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
 take that game off the site when its puzzles have gone wrong: its endpoints answer `503` with an `error` the game
 page shows, the home page shows its card as taking a break, and the other games, stats and today's progress carry
 on. `GET /api/games/paused` lists the paused slugs.

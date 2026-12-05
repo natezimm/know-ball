@@ -34,6 +34,8 @@ stays with your browser.
   player is free.
 - **Pass It On**: get from one NBA, NFL, MLB or NHL player to another from a different era by naming teammates, one
   link at a time. Six links at most, three misses lose, and par is the shortest chain.
+- **Trophy Room**: one season's NBA, NFL, MLB or NHL award winners on a shelf, from MVP down; name every winner
+  before your fourth miss. Each miss shows a hint on every empty trophy: team, then position, then stat line.
 - **Numbers Don't Lie**: five multiple-choice questions on records, nicknames, famous numbers and history across the
   NBA, NFL, MLB and NHL, with an explanation and source for every answer.
 - The player games have practice rounds, an archive of past dailies, stats and streaks, and a

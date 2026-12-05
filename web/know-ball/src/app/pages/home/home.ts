@@ -14,7 +14,7 @@ interface GameCard {
   /** What kind of game it is, in a word or two, above its name. */
   kind: string;
   /** Which badge sits in the navy circle; drawn as inline SVG so it is centred whatever the font. */
-  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chain' | 'chart';
+  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chain' | 'trophy' | 'chart';
   /** The play label for a game without a tracked daily puzzle. */
   play?: string;
   /** The colour of this game's card border. One theme for the site, one trim per game. */
@@ -118,6 +118,11 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
                     <circle cx="6" cy="17.5" r="2.4" fill="currentColor" stroke="none" />
                     <circle cx="12" cy="7" r="2.4" fill="var(--mustard)" stroke="none" />
                     <circle cx="18" cy="17.5" r="2.4" fill="currentColor" stroke="none" />
+                  }
+                  @case ('trophy') {
+                    <path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="var(--mustard)" stroke="var(--cream)" />
+                    <path d="M8 6H5.5c0 2.2 1.1 3.5 2.8 3.8M16 6h2.5c0 2.2-1.1 3.5-2.8 3.8" />
+                    <path d="M12 13v3.5M9 20.5h6M10 17h4v3.5h-4z" />
                   }
                   @case ('chart') {
                     <path d="M4 20.5h16" />
@@ -342,6 +347,10 @@ export class Home {
     {
       name: 'Pass It On', kind: 'Daily', link: '/pass-it-on', daily: 'pass-it-on', icon: 'chain', trim: 'var(--teal)', limitsMisses: true,
       blurb: 'Get from one player to another by naming teammates, one link at a time.',
+    },
+    {
+      name: 'Trophy Room', kind: 'Daily', link: '/trophy-room', daily: 'trophy-room', icon: 'trophy', trim: 'var(--gold)', limitsMisses: true,
+      blurb: "One season's trophy shelf. Name every award winner before your fourth miss.",
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', icon: 'chart', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },

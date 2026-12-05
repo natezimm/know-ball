@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-export type Game = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on';
+export type Game = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room';
 export type League = 'nba' | 'nfl' | 'mlb' | 'nhl';
 
 export interface Player {
@@ -34,7 +34,7 @@ export const test = base.extend<{ firstVisit: boolean }>({
   firstVisit: [false, { option: true }],
   page: async ({ page, baseURL, firstVisit }, use) => {
     if (!firstVisit) {
-      const games = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'pass-it-on', 'numbers-dont-lie', 'letter-jacket'];
+      const games = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'pass-it-on', 'trophy-room', 'numbers-dont-lie', 'letter-jacket'];
       await page.addInitScript((seen) => {
         if (!localStorage.getItem('knowball.helpSeen')) localStorage.setItem('knowball.helpSeen', JSON.stringify(seen));
       }, games);

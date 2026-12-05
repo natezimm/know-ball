@@ -19,6 +19,7 @@ const GAMES = [
   { slug: 'back-of-the-card', name: 'Back of the Card', trim: '#b8860b', line: "Every season's stats from a player's card, with the name blacked out." },
   { slug: 'team-photo', name: 'Team Photo', trim: '#b92d22', line: 'A blank photo of a champion. Name the starters before your fourth miss.' },
   { slug: 'pass-it-on', name: 'Pass It On', trim: '#1f6f6b', line: 'Get from one player to another by naming teammates.' },
+  { slug: 'trophy-room', name: 'Trophy Room', trim: '#b8860b', line: "One season's trophy shelf. Name every award winner before your fourth miss." },
   { slug: 'numbers-dont-lie', name: "Numbers Don't Lie", trim: '#1d2b53', line: 'Five questions about records, nicknames, famous numbers and history.', leagues: 'A new quiz every day' },
 ];
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
