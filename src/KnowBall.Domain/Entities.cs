@@ -177,6 +177,9 @@ public enum GameType
     TeamPhoto = 10,
     /// <summary>Find the player who does not belong with the other three, five rooms a day.</summary>
     WrongLocker = 13,
+    // 11, 12 and 15 are taken by games built alongside these.
+    /// <summary>Name the winners on one season's trophy shelf.</summary>
+    TrophyRoom = 14,
 }
 
 public enum PuzzleStatus

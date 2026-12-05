@@ -1,4 +1,4 @@
-import { GameSlug, LEAGUE_NAMES, League, OTHER_LEAGUES, TodayEntry } from './game-api';
+import { GameSlug, LEAGUE_NAMES, MISS_GAMES, MISS_GAME_SWEEPS, League, OTHER_LEAGUES, TodayEntry } from './game-api';
 import { GAMES } from './games';
 import { NumbersToday } from './numbers-today';
 
@@ -28,7 +28,7 @@ export function cardStatus(
   if (card.limitsMisses) {
     switch (today.status) {
       case 'won':
-        return { label: (card.daily && MISS_GAMES[card.daily]) || 'Full photo', open: true, done: true, foil: today.guesses === 0 ? 'gold' : 'holo' };
+        return { label: (card.daily && MISS_GAME_SWEEPS[card.daily]) || 'Full photo', open: true, done: true, foil: today.guesses === 0 ? 'gold' : 'holo' };
       case 'playing':
         return { label: `Carry on · ${today.guesses} of ${today.maxGuesses} misses`, open: true, playing: true };
     }
@@ -75,10 +75,7 @@ export interface TodayPlan {
   next: TodayItem | null;
 }
 
-const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'wrong-locker'];
-
-/** The daily games that count misses rather than guesses, and what a clean sweep is called in each. */
-export const MISS_GAMES: Partial<Record<GameSlug, string>> = { 'team-photo': 'Full photo', 'wrong-locker': 'All five found' };
+const DAILY: GameSlug[] = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'trophy-room', 'wrong-locker'];
 
 /** Every puzzle a player can play today and how far they are through them. Letter Jacket has no daily, so it is not here. */
 export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paused: readonly string[] = []): TodayPlan {
@@ -101,7 +98,7 @@ export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paus
         game: game.slug,
         league,
         link: league === 'nba' ? `/${game.slug}` : `/${game.slug}/${league}`,
-        status: cardStatus({ daily, limitsMisses: daily in MISS_GAMES }, entry, true),
+        status: cardStatus({ daily, limitsMisses: MISS_GAMES.has(daily) }, entry, true),
       });
     }
   }

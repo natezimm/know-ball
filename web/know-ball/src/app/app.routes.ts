@@ -5,6 +5,7 @@ const scoutingReport = () => import('./games/scouting-report/scouting-report').t
 const careerPath = () => import('./games/career-path/career-path').then((m) => m.CareerPath);
 const backOfTheCard = () => import('./games/back-of-the-card/back-of-the-card').then((m) => m.BackOfTheCard);
 const teamPhoto = () => import('./games/team-photo/team-photo').then((m) => m.TeamPhoto);
+const trophyRoom = () => import('./games/trophy-room/trophy-room').then((m) => m.TrophyRoom);
 const wrongLocker = () => import('./games/wrong-locker/wrong-locker').then((m) => m.WrongLocker);
 
 // A game's bare address is today's puzzle; "/puzzle/:puzzleId" is one from the archive or a practice round.
@@ -182,6 +183,42 @@ export const routes: Routes = [
     loadComponent: teamPhoto,
   },
   { path: 'team-photo/puzzle/:puzzleId', title: 'Team Photo — Know Ball', data: archive, loadComponent: teamPhoto },
+  {
+    path: 'trophy-room',
+    title: 'Trophy Room — Know Ball',
+    data: {
+      description: "Trophy Room: one NBA season's trophy shelf, from MVP to Sixth Man. Name every winner before your fourth miss. A new puzzle every day.",
+    } satisfies PageMetaData,
+    loadComponent: trophyRoom,
+  },
+  {
+    path: 'trophy-room/nfl',
+    title: 'Trophy Room NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: "Trophy Room NFL: one NFL season's AP awards, from MVP to Comeback Player. Name every winner before your fourth miss. A new puzzle every day.",
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: trophyRoom,
+  },
+  {
+    path: 'trophy-room/mlb',
+    title: 'Trophy Room MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: "Trophy Room MLB: one MLB season's MVPs, Cy Youngs and Rookies of the Year. Name every winner before your fourth miss. A new puzzle every day.",
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: trophyRoom,
+  },
+  {
+    path: 'trophy-room/nhl',
+    title: 'Trophy Room NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: "Trophy Room NHL: one NHL season's trophies, from the Hart to the Conn Smythe. Name every winner before your fourth miss. A new puzzle every day.",
+    } satisfies PageMetaData & { league: 'nhl' },
+    loadComponent: trophyRoom,
+  },
+  { path: 'trophy-room/puzzle/:puzzleId', title: 'Trophy Room — Know Ball', data: archive, loadComponent: trophyRoom },
   {
     path: 'wrong-locker',
     title: 'Wrong Locker — Know Ball',

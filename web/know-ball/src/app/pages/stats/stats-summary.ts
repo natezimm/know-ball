@@ -1,7 +1,6 @@
-import { GameSlug, GameStats, HistoryEntry, LEAGUE_NAMES, League, NumbersStats } from '../../core/game-api';
+import { GameStats, HistoryEntry, LEAGUE_NAMES, League, MISS_GAMES, MISS_GAME_SWEEPS, NumbersStats } from '../../core/game-api';
 import { GAMES, GameRoute } from '../../core/games';
 import { LengthStats, WORD_LENGTHS, WordLength } from '../../games/letter-jacket/letter-jacket-stats';
-import { MISS_GAMES as MISS_GAME_LABELS } from '../../core/today-plan';
 
 /** One row of a game's breakdown: a league's edition, or a Letter Jacket word length. */
 export interface StatLine {
@@ -51,8 +50,6 @@ export interface RecentResult {
   link: string | null;
 }
 
-/** Games that count misses rather than guesses. */
-const MISS_GAMES: ReadonlySet<string> = new Set<string>(Object.keys(MISS_GAME_LABELS));
 
 /** Solves weighted by how many guesses (or misses) each took, averaged. */
 export function averageSolve(distribution: number[], countsMisses = false): number | null {
@@ -158,7 +155,7 @@ export function recentResults(history: HistoryEntry[], numbers: NumbersStats | n
 function outcomeOf(h: HistoryEntry): string {
   if (MISS_GAMES.has(h.game)) {
     if (h.status === 'lost') return 'Missed';
-    const sweep = MISS_GAME_LABELS[h.game as GameSlug] ?? 'Full photo';
+    const sweep = MISS_GAME_SWEEPS[h.game] ?? 'Full photo';
     return h.guesses === 0 ? `${sweep}, no misses` : `${sweep}, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
   }
   if (h.status === 'lost') return 'Missed';

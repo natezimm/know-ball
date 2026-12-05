@@ -2,6 +2,7 @@ using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.TeamPhoto;
+using KnowBall.Application.Games.TrophyRoom;
 using KnowBall.Application.Games.WrongLocker;
 using Microsoft.FeatureManagement;
 
@@ -25,6 +26,7 @@ public static class GamePauses
         [CareerPathGame.GameSlug] = "CareerPath",
         [BackOfTheCardGame.GameSlug] = "BackOfTheCard",
         [TeamPhotoGame.GameSlug] = "TeamPhoto",
+        [TrophyRoomGame.GameSlug] = "TrophyRoom",
         [WrongLockerGame.GameSlug] = "WrongLocker",
         ["numbers-dont-lie"] = "NumbersDontLie",
     };
@@ -36,6 +38,7 @@ public static class GamePauses
         [CareerPathGame.GameSlug] = "Career Path",
         [BackOfTheCardGame.GameSlug] = "Back of the Card",
         [TeamPhotoGame.GameSlug] = "Team Photo",
+        [TrophyRoomGame.GameSlug] = "Trophy Room",
         [WrongLockerGame.GameSlug] = "Wrong Locker",
         ["numbers-dont-lie"] = "Numbers Don't Lie",
     };
