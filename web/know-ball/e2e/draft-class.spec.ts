@@ -64,6 +64,52 @@ test('putting the five in pick order wins on the first try and shows each pick',
   await expect(page.getByRole('img', { name: '5 in place, 0 one off, 0 further off' })).toBeVisible();
 });
 
+/** Drags the named player onto the place at <code>to</code>, with the mouse or, on a touch page, a resting finger. */
+async function dragTo(page: Page, name: string, to: number, touch = false) {
+  const from = page.getByRole('button', { name: new RegExp(`^\\d\\w\\w: ${escape(name)}`) });
+  const a = (await from.boundingBox())!;
+  const b = (await page.locator('.slot').nth(to).boundingBox())!;
+  const [x, y, toY] = [a.x + a.width / 2, a.y + a.height / 2, b.y + b.height / 2];
+  if (!touch) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let k = 1; k <= 8; k++) await page.mouse.move(x, y + ((toY - y) * k) / 8);
+    await page.mouse.up();
+    return;
+  }
+  const cdp = await page.context().newCDPSession(page);
+  const touchAt = (type: string, at: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: at }] });
+  await touchAt('touchStart', y);
+  await page.waitForTimeout(300);
+  for (let k = 1; k <= 8; k++) await touchAt('touchMove', y + ((toY - y) * k) / 8);
+  await touchAt('touchEnd', toY);
+}
+
+test('players can be dragged into place with the mouse', async ({ page }) => {
+  const names = nba.map((p) => p.name);
+  for (const [i, name] of names.entries()) {
+    if ((await board(page))[i] !== name) await dragTo(page, name, i);
+    await expect.poll(async () => (await board(page))[i]).toBe(name);
+  }
+  await page.getByRole('button', { name: /^Lock in order/ }).click();
+  await expect(page.locator('.result')).toContainText('In order on the first try');
+});
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 600 } });
+
+  test('a finger resting on a player drags him without scrolling the page', async ({ page }) => {
+    const before = await board(page);
+    await page.evaluate(() => window.scrollTo(0, 120));
+    const scrolled = await page.evaluate(() => window.scrollY);
+    await dragTo(page, before[3], 0, true);
+    await expect.poll(() => board(page)).toEqual([before[3], ...before.slice(0, 3), before[4]]);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+    await expect(page.locator('.slot.selected')).toHaveCount(0);
+  });
+});
+
 test('a try marks each player, locks those in place, and the arrows step over them', async ({ page }) => {
   // Right but for the last two, the wrong way round: three in place, two one off.
   const names = nba.map((p) => p.name);

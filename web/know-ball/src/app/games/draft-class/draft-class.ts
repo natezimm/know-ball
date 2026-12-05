@@ -80,6 +80,21 @@ export function step(order: number[], from: number, direction: -1 | 1, locked: S
   return order;
 }
 
+/**
+ * Takes the player at <code>from</code> out and puts him in at <code>to</code>, the unlocked players between shifting
+ * up or down a place and the locked ones staying put. Returns the order unchanged when either place is locked.
+ */
+export function moveTo(order: number[], from: number, to: number, locked: Set<number>): number[] {
+  if (from === to || locked.has(order[from]) || locked.has(order[to])) return order;
+  const open = order.map((_, i) => i).filter((i) => !locked.has(order[i]));
+  const ids = open.map((i) => order[i]);
+  const [id] = ids.splice(open.indexOf(from), 1);
+  ids.splice(open.indexOf(to), 0, id);
+  const next = [...order];
+  open.forEach((place, k) => (next[place] = ids[k]));
+  return next;
+}
+
 export function swap(order: number[], a: number, b: number): number[] {
   const next = [...order];
   [next[a], next[b]] = [next[b], next[a]];
@@ -93,11 +108,17 @@ export function markLine(feedback: DraftFeedback): string {
 
 /**
  * Draft Class: five players from one draft class, shuffled. Put them back in the order they were picked, in three
- * tries. Tap one player, then another, to swap them, or use the arrows. After a try each player shows a mark, and the
+ * tries. Drag a player to his place, tap one player and then another to swap them, or use the arrows. After a try each player shows a mark, and the
  * ones in their real place lock.
  */
 @Component({
   selector: 'app-draft-class',
+  host: {
+    '(document:pointermove)': 'dragMove($event)',
+    '(document:pointerup)': 'dragEnd(true)',
+    '(document:pointercancel)': 'dragEnd(false)',
+    '(touchmove)': 'holdPage($event)',
+  },
   imports: [Avatar, GameShell, NgTemplateOutlet],
   providers: [GameStore],
   template: `
@@ -110,7 +131,7 @@ export function markLine(feedback: DraftFeedback): string {
           Here are five players from one {{ football() ? 'NFL' : 'NBA' }} draft class, in no particular order. Put them
           back in the order they were picked: the earliest pick on top.
         </p>
-        <p>Tap one player and then another to swap them, or move a player with his arrows. Then lock in your order.</p>
+        <p>Drag a player to a new place, tap one player and then another to swap them, or move a player with his arrows. Then lock in your order.</p>
         <p>
           You get three tries. After each, every player gets a mark: <b>●</b> he is in his real place and locks there,
           <b>◐</b> he is one place off, <b>○</b> he is further away.
@@ -136,11 +157,13 @@ export function markLine(feedback: DraftFeedback): string {
             <ol class="slots">
               @for (id of order(); track id; let i = $index) {
                 @let p = prospect(id);
-                <li class="slot" [class.locked]="locked().has(id)" [class.selected]="selected() === i" [attr.data-mark]="markAt(i)">
+                <li class="slot" [class.locked]="locked().has(id)" [class.selected]="selected() === i"
+                  [class.dragging]="dragFrom() === i" [class.drop]="dragOver() === i && dragFrom() !== i"
+                  [style.transform]="dragFrom() === i ? 'translateY(' + dragDy() + 'px)' : null" [attr.data-mark]="markAt(i)">
                   <span class="rank" aria-hidden="true">{{ ordinal(i) }}</span>
                   <button type="button" class="who" [disabled]="locked().has(id) || store.busy()" [attr.aria-pressed]="selected() === i"
                     [attr.aria-label]="ordinal(i) + ': ' + p.name + (p.team ? ', ' + p.team.name : '') + (locked().has(id) ? ', locked in place' : selected() === i ? ', selected' : '')"
-                    (click)="tap(i)">
+                    (pointerdown)="dragStart($event, i)" (click)="tap(i)">
                     <ng-container *ngTemplateOutlet="face; context: { $implicit: p }" />
                     <span class="name">
                       <b>{{ p.name }}</b>
@@ -242,6 +265,10 @@ export function markLine(feedback: DraftFeedback): string {
       background: none; color: var(--print-cream); font: inherit; text-align: left; cursor: pointer;
     }
     .who:disabled { cursor: default; }
+    .who:not(:disabled) { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .slot.dragging { position: relative; z-index: 2; transition: none; background: var(--print-navy); border-color: var(--mustard); box-shadow: var(--card-lift); }
+    .slot.dragging .who { cursor: grabbing; }
+    .slot.drop { border-style: dashed; border-color: var(--mustard); }
     .who:focus-visible { outline: 3px solid var(--mustard); outline-offset: 1px; }
     .face { position: relative; flex: none; display: grid; }
     .team {
@@ -395,12 +422,80 @@ export class DraftClass {
     return `${count('exact')} in place, ${count('near')} one off, ${count('far')} further off`;
   }
 
+  /** The place being dragged, how far it has moved, and the place it would land in. */
+  protected readonly dragFrom = signal<number | null>(null);
+  protected readonly dragDy = signal(0);
+  protected readonly dragOver = signal<number | null>(null);
+  private drag: { pointerId: number; touch: boolean; from: number; x: number; y: number; rects: DOMRect[]; timer?: ReturnType<typeof setTimeout> } | null = null;
+  /** Set as a drag ends, so the click that follows the release does not count as a tap. */
+  private dropped = false;
+
+  /**
+   * A mouse drag starts once the pointer moves; a touch drag once the finger rests a moment, so a swipe still
+   * scrolls the page.
+   */
+  protected dragStart(event: PointerEvent, i: number): void {
+    if (event.button !== 0 || this.store.busy() || this.locked().has(this.order()[i])) return;
+    const slots = (event.currentTarget as HTMLElement).closest('.slots')?.querySelectorAll('.slot') ?? [];
+    this.drag = { pointerId: event.pointerId, touch: event.pointerType === 'touch', from: i, x: event.clientX, y: event.clientY, rects: [...slots].map((s) => s.getBoundingClientRect()) };
+    if (this.drag.touch) this.drag.timer = setTimeout(() => this.lift(), 180);
+  }
+
+  protected dragMove(event: PointerEvent): void {
+    const drag = this.drag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (this.dragFrom() === null) {
+      if (drag.touch) {
+        if (Math.hypot(dx, dy) > 8) this.dragEnd(false);
+        return;
+      }
+      if (Math.abs(dy) < 6) return;
+      this.lift();
+    }
+    this.dragDy.set(dy);
+    const over = drag.rects.findIndex((r, k) => event.clientY < r.bottom || k === drag.rects.length - 1);
+    this.dragOver.set(over >= 0 && !this.locked().has(this.order()[over]) ? over : null);
+  }
+
+  protected dragEnd(drop: boolean): void {
+    const drag = this.drag;
+    if (!drag) return;
+    clearTimeout(drag.timer);
+    const over = this.dragOver();
+    if (this.dragFrom() !== null) {
+      this.dropped = true;
+      setTimeout(() => (this.dropped = false));
+      if (drop && over !== null && over !== drag.from) {
+        const id = this.order()[drag.from];
+        this.place(moveTo(this.order(), drag.from, over, this.locked()), id, over);
+      }
+    }
+    this.drag = null;
+    this.dragFrom.set(null);
+    this.dragOver.set(null);
+    this.dragDy.set(0);
+  }
+
+  /** Once a touch drag has started, the finger moves the player rather than the page. */
+  protected holdPage(event: TouchEvent): void {
+    if (this.dragFrom() !== null && event.cancelable) event.preventDefault();
+  }
+
+  private lift(): void {
+    if (!this.drag) return;
+    this.selected.set(null);
+    this.dragFrom.set(this.drag.from);
+  }
+
   protected canMove(i: number, direction: -1 | 1): boolean {
     return step(this.order(), i, direction, this.locked()) !== this.order();
   }
 
   /** First tap picks a player; a second on another swaps them; a second on the same one lets go. */
   protected tap(i: number): void {
+    if (this.dropped) return;
     const first = this.selected();
     if (first === null) {
       this.selected.set(i);

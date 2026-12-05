@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GuessRecord } from '../../core/game-api';
 import { gameState } from '../../core/testing';
-import { DraftAnswer, DraftFeedback, DraftMark, DraftClass, DraftPayload, lockedIds, markLine, startingOrder, step, swap } from './draft-class';
+import { DraftAnswer, DraftFeedback, DraftMark, DraftClass, DraftPayload, lockedIds, markLine, moveTo, startingOrder, step, swap } from './draft-class';
 
 // The 2003 class, shuffled: the real order is LeBron (1), Carmelo (3), Wade (5), Hinrich (7), West (18).
 const names: Record<number, string> = { 1: 'LeBron James', 3: 'Carmelo Anthony', 5: 'Dwyane Wade', 7: 'Kirk Hinrich', 18: 'David West' };
@@ -34,6 +34,15 @@ describe('Draft Class helpers', () => {
     expect(step(order, 0, -1, locked)).toBe(order);
     expect(step(order, 2, 1, locked)).toEqual([5, 18, 3, 7, 1]);
     expect(swap(order, 0, 4)).toEqual([3, 18, 1, 7, 5]);
+  });
+
+  it('drops a player into a place, shifting the others round the locked ones', () => {
+    const locked = new Set([7]);
+    const order = [5, 18, 1, 7, 3];
+    expect(moveTo(order, 4, 0, locked)).toEqual([3, 5, 18, 7, 1]);
+    expect(moveTo(order, 0, 2, locked)).toEqual([18, 1, 5, 7, 3]);
+    expect(moveTo(order, 0, 3, locked)).toBe(order);
+    expect(moveTo(order, 2, 2, locked)).toBe(order);
   });
 });
 
@@ -98,6 +107,36 @@ describe('Draft Class', () => {
     await fixture.whenStable();
     expect(board()).toEqual(['LeBron James', 'David West', 'Dwyane Wade', 'Carmelo Anthony', 'Kirk Hinrich']);
     expect(button('Move LeBron James earlier').disabled).toBe(true);
+  });
+
+  it('drags a player to a new place with the mouse, and a click without moving still selects', async () => {
+    await open();
+    const slots = [...el.querySelectorAll<HTMLElement>('.slot')];
+    slots.forEach((slot, k) => (slot.getBoundingClientRect = () => ({ top: k * 60, bottom: k * 60 + 56, left: 0, right: 300, height: 56, width: 300, x: 0, y: k * 60, toJSON: () => ({}) })));
+    const pointer = (type: string, y: number, target: EventTarget = document) =>
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: 100, clientY: y }));
+
+    const wade = button('1st: Dwyane Wade');
+    pointer('pointerdown', 20, wade);
+    pointer('pointermove', 80);
+    pointer('pointermove', 150);
+    await fixture.whenStable();
+    expect(el.querySelector('.slot.dragging .name b')?.textContent).toBe('Dwyane Wade');
+    expect(el.querySelector('.slot.drop .name b')?.textContent).toBe('LeBron James');
+    pointer('pointerup', 150);
+    wade.click();
+    await fixture.whenStable();
+    expect(board()).toEqual(['David West', 'LeBron James', 'Dwyane Wade', 'Kirk Hinrich', 'Carmelo Anthony']);
+    expect(el.querySelector('.slot.dragging')).toBeNull();
+    expect(el.querySelector('.slot.selected')).toBeNull();
+    expect(el.querySelector('[role="status"].visually-hidden')?.textContent).toBe('Dwyane Wade moved to 3rd');
+
+    await new Promise((r) => setTimeout(r));
+    pointer('pointerdown', 20, button('1st: David West'));
+    pointer('pointerup', 20);
+    button('1st: David West').click();
+    await fixture.whenStable();
+    expect(el.querySelector('.slot.selected .name b')?.textContent).toBe('David West');
   });
 
   it('sends the order and shows the marks, locking the players in place', async () => {
