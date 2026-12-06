@@ -35,7 +35,20 @@ const players = [
   ['Lock Shutdown', 'CB', 71, '24', 1998, ['CIN', 'CIN', 'CIN', 'CIN']],
   ['Ace Ballhawk', 'FS', 72, '31', 1997, ['MIN', 'MIN', 'MIN', 'MIN']],
   ['Lefty Boot', 'K', 72, '3', 1993, ['TB', 'TB', 'TB', 'TB']],
+  // Linemen with no stat lines, so Wrong Locker has more than twenty players to fill five rooms.
+  ['Rock Guard', 'G', 76, '66', 1995, ['HOU', 'HOU', 'HOU', 'HOU']],
+  ['Wall Tackle', 'T', 78, '77', 1996, ['JAX', 'JAX', 'JAX', 'JAX']],
+  ['Iron Snapper', 'C', 75, '61', 1997, ['TEN', 'TEN', 'TEN', 'TEN']],
+  ['Hammer Pull', 'G', 76, '64', 1994, ['IND', 'IND', 'IND', 'IND']],
+  ['Pillar Edge', 'T', 79, '71', 1998, ['NO', 'NO', 'NO', 'NO']],
+  ['Slab Mauler', 'G', 77, '65', 1995, ['ATL', 'ATL', 'ATL', 'ATL']],
+  ['Beam Blocker', 'T', 78, '74', 1996, ['CAR', 'CAR', 'CAR', 'CAR']],
 ];
+
+// Schools and draft classes repeat in a pattern, so Wrong Locker can group players by them.
+const COLLEGES = ['Alabama', 'Ohio State', 'Georgia', 'LSU', 'Michigan', 'Oregon'];
+const college = (i) => COLLEGES[i % COLLEGES.length];
+const draftYear = (i) => seasons[0] - 1 - (i % 4);
 
 for (const p of players) p[5].unshift(p[5][0]);
 
@@ -51,8 +64,8 @@ write('players/players.csv', [
     'headshot', 'college_name', 'jersey_number', 'rookie_season', 'last_season', 'latest_team', 'status', 'draft_year', 'draft_round', 'draft_pick', 'draft_team'],
   ...players.map(([name, pos, height, jersey, born, teams], i) => {
     const [first, last] = name.split(' ');
-    return [id(i), name, first, first, last, `${born}-03-0${(i % 9) + 1}`, pos, pos, height, 220, '', 'State', jersey,
-      seasons[0], seasons.at(-1), teams.at(-1), 'ACT', '', '', '', ''];
+    return [id(i), name, first, first, last, `${born}-03-0${(i % 9) + 1}`, pos, pos, height, 220, '', college(i), jersey,
+      seasons[0], seasons.at(-1), teams.at(-1), 'ACT', draftYear(i), '', '', ''];
   }),
 ]);
 
@@ -67,7 +80,7 @@ for (const [s, season] of seasons.entries()) {
       'height', 'weight', 'college', 'gsis_id', 'headshot_url', 'football_name', 'rookie_year', 'entry_year', 'draft_number'],
     ...players.map(([name, pos, height, jersey, born, teams], i) => {
       const [first, last] = name.split(' ');
-      return [season, teams[s], pos, pos, jersey, 'ACT', name, first, last, `${born}-03-0${(i % 9) + 1}`, height, 220, 'State', id(i), '',
+      return [season, teams[s], pos, pos, jersey, 'ACT', name, first, last, `${born}-03-0${(i % 9) + 1}`, height, 220, college(i), id(i), '',
         first, seasons[0], seasons[0], ''];
     }),
   ]);
@@ -83,7 +96,7 @@ const statsFor = (pos, s, i) => {
     case 'QB': return { completions: 300 + 10 * n, attempts: 480 + 5 * n, passing_yards: 3800 + 150 * n, passing_tds: 22 + n, passing_interceptions: 9 - n };
     case 'RB': return { carries: 220 + 10 * n, rushing_yards: 1000 + 60 * n, rushing_tds: 7 + n, receptions: 30 + n };
     case 'WR': case 'TE': return { receptions: 70 + 4 * n, receiving_yards: 900 + 70 * n, receiving_tds: 5 + n };
-    case 'T': case 'C': case 'K': return null;
+    case 'T': case 'C': case 'G': case 'K': return null;
     default: return { def_tackles_solo: 40 + 3 * n, def_tackle_assists: 15 + n, def_sacks: n + 0.5, def_interceptions: n % 3, def_fumbles_forced: n % 2 };
   }
 };

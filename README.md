@@ -36,6 +36,9 @@ stays with your browser.
   link at a time. Six links at most, three misses lose, and par is the shortest chain.
 - **Trophy Room**: one season's NBA, NFL, MLB or NHL award winners on a shelf, from MVP down; name every winner
   before your fourth miss. Each miss shows a hint on every empty trophy: team, then position, then stat line.
+- **Wrong Locker**: five locker rooms of four NBA or NFL players a day. Three in each room share a school, a draft
+  class, a team in one season or an award; tap the one who does not belong before your third miss. A wrong tap tells
+  you what kind of link to look for.
 - **Born and Raised**: five US-born NBA players, one at a time; tap the state each was born in. A first-try hit
   scores 2 and a second-try hit 1, and a miss says how many miles off it is, which way to go and whether it borders
   the right state. Six points of ten win the day.

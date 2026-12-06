@@ -19,7 +19,7 @@ public static partial class SiteShell
     public static readonly IReadOnlySet<string> PageSegments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "", "about", "stats", "letter-jacket", "scouting-report", "career-path", "back-of-the-card", "team-photo",
-        "pass-it-on", "trophy-room", "born-and-raised", "numbers-dont-lie", "mockups",
+        "pass-it-on", "trophy-room", "wrong-locker", "born-and-raised", "numbers-dont-lie", "mockups",
         // Retired addresses the app sends home: the photo game and the old admin page.
         "whos-that", "admin",
     };
@@ -42,6 +42,7 @@ public static partial class SiteShell
         ["team-photo"] = new("Team Photo — Know Ball", "A blank photo of a champion. Name the starters before your fourth miss. A new puzzle every day.", "team-photo"),
         ["pass-it-on"] = new("Pass It On — Know Ball", "Get from one player to another by naming teammates, one link at a time. A new NBA, NFL, MLB and NHL puzzle every day.", "pass-it-on"),
         ["trophy-room"] = new("Trophy Room — Know Ball", "One season's trophy shelf. Name every award winner before your fourth miss. A new puzzle every day.", "trophy-room"),
+        ["wrong-locker"] = new("Wrong Locker — Know Ball", "Four players, one locker room, and one who does not belong. Find him in five rooms before your third miss. A new NBA and NFL puzzle every day.", "wrong-locker"),
         ["born-and-raised"] = new("Born and Raised — Know Ball", "Five players, one map. Tap the state each one was born in. A new puzzle every day.", "born-and-raised"),
         ["numbers-dont-lie"] = new("Numbers Don't Lie — Know Ball", "Five questions about sports records, nicknames, famous numbers and history. A new quiz every day.", "numbers-dont-lie"),
     };

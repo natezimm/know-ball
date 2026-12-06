@@ -7,6 +7,7 @@ export const GAMES = [
   { slug: 'team-photo', name: 'Team Photo' },
   { slug: 'pass-it-on', name: 'Pass It On' },
   { slug: 'trophy-room', name: 'Trophy Room' },
+  { slug: 'wrong-locker', name: 'Wrong Locker' },
   { slug: 'born-and-raised', name: 'Born and Raised' },
   { slug: 'numbers-dont-lie', name: "Numbers Don't Lie" },
 ] as const;

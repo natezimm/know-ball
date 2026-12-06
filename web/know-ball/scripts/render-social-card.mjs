@@ -20,6 +20,7 @@ const GAMES = [
   { slug: 'team-photo', name: 'Team Photo', trim: '#b92d22', line: 'A blank photo of a champion. Name the starters before your fourth miss.' },
   { slug: 'pass-it-on', name: 'Pass It On', trim: '#1f6f6b', line: 'Get from one player to another by naming teammates.' },
   { slug: 'trophy-room', name: 'Trophy Room', trim: '#b8860b', line: "One season's trophy shelf. Name every award winner before your fourth miss." },
+  { slug: 'wrong-locker', name: 'Wrong Locker', trim: '#e0a526', line: 'Four players to a locker room, and one does not belong. Find him in five rooms.', kicker: 'Daily · NBA · NFL' },
   { slug: 'born-and-raised', name: 'Born and Raised', trim: '#1f6f6b', line: 'Five players, one map. Tap the state each one was born in.', leagues: 'NBA · A new puzzle every day' },
   { slug: 'numbers-dont-lie', name: "Numbers Don't Lie", trim: '#1d2b53', line: 'Five questions about records, nicknames, famous numbers and history.', leagues: 'A new quiz every day' },
 ];
@@ -50,7 +51,7 @@ const pages = [
   },
   ...GAMES.map((g) => ({
     file: `social/${g.slug}.png`,
-    html: `${head}<section class="card" style="--trim:${g.trim}"><p class="kicker">${g.leagues ? 'Know Ball' : 'Daily · NBA · NFL · MLB · NHL'}</p><h1>${esc(g.name)}</h1><p class="line">${esc(g.line)}</p><div class="foot"><b>${esc(g.leagues ?? 'A new puzzle every day')}</b><span>knowball.nathanzimmerman.com</span></div></section></html>`,
+    html: `${head}<section class="card" style="--trim:${g.trim}"><p class="kicker">${g.kicker ?? (g.leagues ? 'Know Ball' : 'Daily · NBA · NFL · MLB · NHL')}</p><h1>${esc(g.name)}</h1><p class="line">${esc(g.line)}</p><div class="foot"><b>${esc(g.leagues ?? 'A new puzzle every day')}</b><span>knowball.nathanzimmerman.com</span></div></section></html>`,
   })),
 ];
 
