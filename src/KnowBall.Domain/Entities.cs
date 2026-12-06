@@ -177,9 +177,10 @@ public enum GameType
     TeamPhoto = 10,
     /// <summary>Join two players by naming teammates, one link at a time.</summary>
     PassItOn = 11,
+    /// <summary>Put five players from one draft class back in the order they were picked.</summary>
+    DraftClass = 12,
     /// <summary>Find the player who does not belong with the other three, five rooms a day.</summary>
     WrongLocker = 13,
-    // 12 is taken by a game built alongside these.
     /// <summary>Name the winners on one season's trophy shelf.</summary>
     TrophyRoom = 14,
     /// <summary>Tap the state each of five players was born in.</summary>

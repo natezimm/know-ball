@@ -1,6 +1,7 @@
 using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.BornAndRaised;
 using KnowBall.Application.Games.CareerPath;
+using KnowBall.Application.Games.DraftClass;
 using KnowBall.Application.Games.PassItOn;
 using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.TeamPhoto;
@@ -31,6 +32,7 @@ public static class GamePauses
         [PassItOnGame.GameSlug] = "PassItOn",
         [TrophyRoomGame.GameSlug] = "TrophyRoom",
         [WrongLockerGame.GameSlug] = "WrongLocker",
+        [DraftClassGame.GameSlug] = "DraftClass",
         [BornAndRaisedGame.GameSlug] = "BornAndRaised",
         ["numbers-dont-lie"] = "NumbersDontLie",
     };
@@ -45,6 +47,7 @@ public static class GamePauses
         [PassItOnGame.GameSlug] = "Pass It On",
         [TrophyRoomGame.GameSlug] = "Trophy Room",
         [WrongLockerGame.GameSlug] = "Wrong Locker",
+        [DraftClassGame.GameSlug] = "Draft Class",
         [BornAndRaisedGame.GameSlug] = "Born and Raised",
         ["numbers-dont-lie"] = "Numbers Don't Lie",
     };

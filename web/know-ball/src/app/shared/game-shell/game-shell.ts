@@ -103,7 +103,7 @@ function atRest(): boolean {
             </span>
           </div>
 
-          @if (!store.over()) {
+          @if (!store.over() && !ordering()) {
             <div class="guess">
               <!-- A points game takes its guesses on its own board; the notice still shows here. -->
               @if (points() === null && !taps()) {
@@ -158,7 +158,7 @@ function atRest(): boolean {
         }
       }
 
-      @if (store.notice() && (!store.state() || store.over())) {
+      @if (store.notice() && (!store.state() || store.over() || ordering())) {
         <p class="kb-toast" role="status">{{ store.notice() }}</p>
       }
     </section>
@@ -202,7 +202,7 @@ function atRest(): boolean {
             }
           </ol>
         } @else {
-          <h3 class="kb-label">{{ limitsMisses() ? 'Misses in a solve' : 'Guesses to solve' }}</h3>
+          <h3 class="kb-label">{{ limitsMisses() ? 'Misses in a solve' : ordering() ? 'Tries to solve' : 'Guesses to solve' }}</h3>
           <ol class="bars">
             @for (count of st.distribution; track $index) {
               <li>
@@ -351,6 +351,11 @@ export class GameShell {
   readonly limitsMisses = input(false, { transform: booleanAttribute });
   /** For a game played by tapping players on the board (Wrong Locker): no guess box. */
   readonly taps = input(false, { transform: booleanAttribute });
+  /**
+   * For a game played by putting its players in order (Draft Class): no guess box, the game draws its own controls,
+   * and each guess is a try at the whole order.
+   */
+  readonly ordering = input(false, { transform: booleanAttribute });
   /** What the result card names when the answer is not one player: "2015–16 Golden State Warriors". */
   readonly resultName = input('');
   /** The picture beside {@link resultName}, such as a team logo. */
@@ -448,7 +453,7 @@ export class GameShell {
     if (points !== null) return `${points} of ${state.maxGuesses} points`;
     return this.limitsMisses()
       ? `${state.guesses.filter(isMiss).length} of ${state.maxGuesses} misses used`
-      : `${state.guesses.length} of ${state.maxGuesses} guesses used`;
+      : `${state.guesses.length} of ${state.maxGuesses} ${this.ordering() ? 'tries' : 'guesses'} used`;
   }
 
   protected verdict(state: GameState): string {
@@ -459,6 +464,10 @@ export class GameShell {
       const misses = state.guesses.filter(isMiss).length;
       if (state.status !== 'won') return 'Out of misses';
       return misses === 0 ? 'Every name, no misses' : `Every name, ${misses} ${misses === 1 ? 'miss' : 'misses'}`;
+    }
+    if (this.ordering()) {
+      if (state.status !== 'won') return 'Out of tries';
+      return state.guesses.length === 1 ? 'In order on the first try' : `In order in ${state.guesses.length} tries`;
     }
     if (state.status !== 'won') return 'The answer was';
     return state.guesses.length === 1 ? 'Solved on the first guess' : `Solved in ${state.guesses.length} guesses`;
@@ -546,7 +555,7 @@ export class GameShell {
       case 'lost':
         return 'Missed';
       case 'playing':
-        return `${entry.guesses} guessed`;
+        return this.ordering() ? `${entry.guesses} tried` : `${entry.guesses} guessed`;
       default:
         return 'Not played';
     }

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'born-and-raised';
+export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised';
 /** The dailies with several answers, which count misses rather than guesses, and what a clean sweep is called in each. */
 export const MISS_GAME_SWEEPS: Readonly<Record<string, string>> = { 'team-photo': 'Full photo', 'pass-it-on': 'Chain complete', 'trophy-room': 'Full shelf', 'wrong-locker': 'All five found' };
 export const MISS_GAMES: ReadonlySet<string> = new Set(Object.keys(MISS_GAME_SWEEPS));
@@ -136,6 +136,11 @@ export class GameApi {
   /** Born and Raised: a state by postal code, such as "IL". */
   guessPlace(game: GameSlug, puzzleId: number, state: string, requestId?: string): Observable<GameState> {
     return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { state, requestId });
+  }
+
+  /** A try at the whole order, in a game played by ordering its players (Draft Class). */
+  order(game: GameSlug, puzzleId: number, order: number[], requestId?: string): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/order`, { order, requestId });
   }
 
   practice(game: GameSlug, league: League = 'nba'): Observable<GameState> {

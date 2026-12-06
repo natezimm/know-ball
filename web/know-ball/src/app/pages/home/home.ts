@@ -14,7 +14,7 @@ interface GameCard {
   /** What kind of game it is, in a word or two, above its name. */
   kind: string;
   /** Which badge sits in the navy circle; drawn as inline SVG so it is centred whatever the font. */
-  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chain' | 'trophy' | 'locker' | 'pin' | 'chart';
+  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chain' | 'trophy' | 'locker' | 'board' | 'pin' | 'chart';
   /** The play label for a game without a tracked daily puzzle. */
   play?: string;
   /** The colour of this game's card border. One theme for the site, one trim per game. */
@@ -40,7 +40,7 @@ interface Edition {
   status: PuzzleStatus;
 }
 
-const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 
 @Component({
   selector: 'app-home',
@@ -131,6 +131,10 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
                     <rect x="12.5" y="3" width="7.5" height="18" rx="1" fill="var(--mustard)" />
                     <path d="M6 6.5h3.5M6 8.5h3.5M14.5 6.5h3.5M14.5 8.5h3.5" />
                     <path d="M9.5 13v2M14.5 13v2" stroke-width="2.2" />
+                  }
+                  @case ('board') {
+                    <path d="M5 4.5h14M5 9.5h14M5 14.5h14M5 19.5h14" />
+                    <rect x="4" y="7.6" width="16" height="3.8" rx="1" fill="var(--mustard)" stroke="none" />
                   }
                   @case ('pin') {
                     <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
@@ -367,6 +371,10 @@ export class Home {
     {
       name: 'Wrong Locker', kind: 'Daily', link: '/wrong-locker', daily: 'wrong-locker', icon: 'locker', trim: 'var(--mustard)', limitsMisses: true,
       blurb: 'Four players to a locker room, and one of them does not belong. Find him in five rooms before your third miss.',
+    },
+    {
+      name: 'Draft Class', kind: 'Daily', link: '/draft-class', daily: 'draft-class', icon: 'board', trim: 'var(--teal)',
+      blurb: 'Five players from one draft class. Put them back in the order they were picked, in three tries.',
     },
     {
       name: 'Born and Raised', kind: 'Daily', link: '/born-and-raised', daily: 'born-and-raised', icon: 'pin', trim: 'var(--teal)', scoresPoints: true,

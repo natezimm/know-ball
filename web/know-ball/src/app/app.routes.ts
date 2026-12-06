@@ -8,6 +8,7 @@ const teamPhoto = () => import('./games/team-photo/team-photo').then((m) => m.Te
 const passItOn = () => import('./games/pass-it-on/pass-it-on').then((m) => m.PassItOn);
 const trophyRoom = () => import('./games/trophy-room/trophy-room').then((m) => m.TrophyRoom);
 const wrongLocker = () => import('./games/wrong-locker/wrong-locker').then((m) => m.WrongLocker);
+const draftClass = () => import('./games/draft-class/draft-class').then((m) => m.DraftClass);
 const bornAndRaised = () => import('./games/born-and-raised/born-and-raised').then((m) => m.BornAndRaised);
 
 // A game's bare address is today's puzzle; "/puzzle/:puzzleId" is one from the archive or a practice round.
@@ -275,6 +276,24 @@ export const routes: Routes = [
     loadComponent: wrongLocker,
   },
   { path: 'wrong-locker/puzzle/:puzzleId', title: 'Wrong Locker — Know Ball', data: archive, loadComponent: wrongLocker },
+  {
+    path: 'draft-class',
+    title: 'Draft Class — Know Ball',
+    data: {
+      description: 'Draft Class: five players from one NBA draft class. Put them back in the order they were picked, in three tries. A new puzzle every day.',
+    } satisfies PageMetaData,
+    loadComponent: draftClass,
+  },
+  {
+    path: 'draft-class/nfl',
+    title: 'Draft Class NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: 'Draft Class NFL: five players from one NFL draft class. Put them back in the order they were picked, in three tries. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: draftClass,
+  },
+  { path: 'draft-class/puzzle/:puzzleId', title: 'Draft Class — Know Ball', data: archive, loadComponent: draftClass },
   {
     path: 'born-and-raised',
     title: 'Born and Raised — Know Ball',

@@ -401,6 +401,48 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Draft_class_hides_the_picks_until_the_end_and_judges_each_order()
+    {
+        var client = NewPlayer();
+        var daily = await Json(await client.GetAsync("/api/draft-class/daily"));
+        var puzzleId = daily.GetProperty("puzzleId").GetInt32();
+        var secret = JsonDocument.Parse(await Db(async db => (await db.Puzzles.AsNoTracking().SingleAsync(p => p.Id == puzzleId)).SecretJson)).RootElement;
+        var right = secret.GetProperty("picks").EnumerateArray().Select(p => p.GetProperty("playerId").GetInt32()).ToList();
+        var board = daily.GetProperty("payload").GetProperty("players").EnumerateArray().Select(p => p.GetProperty("playerId").GetInt32()).ToList();
+
+        Assert.Equal(("draft-class", 3, "playing", 5), (daily.GetProperty("game").GetString(), daily.GetProperty("maxGuesses").GetInt32(),
+            daily.GetProperty("status").GetString(), board.Count));
+        Assert.Equal(right.Order(), board.Order());
+        Assert.DoesNotContain("\"pick\"", daily.GetRawText());
+        Assert.Equal(JsonValueKind.Null, daily.GetProperty("answer").ValueKind);
+
+        // A name is no way to play it, and an order must hold the board's five.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/draft-class/{puzzleId}/guess", new { playerId = board[0] })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/draft-class/{puzzleId}/order", new { order = board.Take(4) })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/draft-class/{puzzleId}/order", new { })).StatusCode);
+
+        var wrong = new[] { right[1], right[0], right[2], right[3], right[4] };
+        var missed = await Json(await client.PostAsJsonAsync($"/api/draft-class/{puzzleId}/order", new { order = wrong, requestId = Guid.NewGuid() }));
+        Assert.Equal(["near", "near", "exact", "exact", "exact"],
+            missed.GetProperty("guesses")[0].GetProperty("feedback").GetProperty("marks").EnumerateArray().Select(m => m.GetString()));
+        Assert.Equal(JsonValueKind.Null, missed.GetProperty("answer").ValueKind);
+
+        var won = await Json(await client.PostAsJsonAsync($"/api/draft-class/{puzzleId}/order", new { order = right }));
+        Assert.Equal("won", won.GetProperty("status").GetString());
+        var picks = won.GetProperty("answer").GetProperty("picks").EnumerateArray().ToList();
+        Assert.Equal(right, picks.Select(p => p.GetProperty("playerId").GetInt32()));
+        var numbers = picks.Select(p => p.GetProperty("pick").GetInt32()).ToList();
+        Assert.Equal(numbers.Order(), numbers);
+
+        var stats = await Json(await client.GetAsync("/api/me/stats"));
+        var mine = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "draft-class" && s.GetProperty("league").GetString() == "nba");
+        Assert.Equal([0, 1, 0], mine.GetProperty("distribution").EnumerateArray().Select(d => d.GetInt32()));
+        var history = await Json(await client.GetAsync("/api/me/history"));
+        Assert.Equal(("draft-class", "won", 2, 3), (history[0].GetProperty("game").GetString(), history[0].GetProperty("status").GetString(),
+            history[0].GetProperty("guesses").GetInt32(), history[0].GetProperty("maxGuesses").GetInt32()));
+    }
+
+    [Fact]
     public async Task A_practice_round_is_a_fresh_puzzle_outside_the_calendar()
     {
         var client = NewPlayer();
@@ -468,6 +510,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
              "pass-it-on nba", "pass-it-on nfl", "pass-it-on mlb", "pass-it-on nhl",
              "trophy-room nba", "trophy-room nfl", "trophy-room mlb", "trophy-room nhl",
              "wrong-locker nba", "wrong-locker nfl",
+             "draft-class nba", "draft-class nfl",
              "born-and-raised nba"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));
     }

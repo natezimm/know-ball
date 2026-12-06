@@ -14,8 +14,8 @@ export class GameStore {
   private readonly api = inject(GameApi);
   private request?: Subscription;
   private requestedId?: number;
-  /** The guess on its way, kept with its request id so a retry of the same guess is recognised: a player id, or "state:IL". */
-  private pendingGuess?: { puzzleId: number; key: string; requestId: string };
+  /** The guess or order on its way, keyed by what it sends, so a retry of the same one reuses its request id. */
+  private pending?: { puzzleId: number; key: string; requestId: string };
 
   readonly game = signal<GameSlug>('scouting-report');
   /** The edition on screen. A past or practice puzzle sets it from the puzzle itself. */
@@ -79,26 +79,45 @@ export class GameStore {
   }
 
   guess(playerId: number): void {
-    this.send(String(playerId), (state, requestId) => this.api.guess(state.game, state.puzzleId, playerId, requestId));
+    const state = this.state();
+    if (!state || this.over() || this.busy()) return;
+    const key = String(playerId);
+    if (this.pending?.puzzleId !== state.puzzleId || this.pending?.key !== key)
+      this.pending = { puzzleId: state.puzzleId, key, requestId: crypto.randomUUID() };
+    this.submit(state, this.api.guess(state.game, state.puzzleId, playerId, this.pending.requestId), 'Retry your guess');
   }
 
   /** Born and Raised: guesses a state by its postal code. */
   guessPlace(code: string): void {
-    this.send(`state:${code}`, (state, requestId) => this.api.guessPlace(state.game, state.puzzleId, code, requestId));
-  }
-
-  private send(key: string, call: (state: GameState, requestId: string) => Observable<GameState>): void {
     const state = this.state();
     if (!state || this.over() || this.busy()) return;
+    const key = `state:${code}`;
+    if (this.pending?.puzzleId !== state.puzzleId || this.pending?.key !== key)
+      this.pending = { puzzleId: state.puzzleId, key, requestId: crypto.randomUUID() };
+    this.submit(state, this.api.guessPlace(state.game, state.puzzleId, code, this.pending.requestId), 'Retry your guess');
+  }
 
+  /** A try at the whole order, in a game played that way (Draft Class): the puzzle's player ids, first pick first. */
+  order(playerIds: number[]): void {
+    const state = this.state();
+    if (!state || this.over() || this.busy()) return;
+    const key = playerIds.join(',');
+    if (this.pending?.puzzleId !== state.puzzleId || this.pending?.key !== key)
+      this.pending = { puzzleId: state.puzzleId, key, requestId: crypto.randomUUID() };
+    this.submit(state, this.api.order(state.game, state.puzzleId, playerIds, this.pending.requestId), 'Retry your order');
+  }
+
+  /**
+   * Sends a guess or an order. A retry of the same one reuses its request id, so the server saves it once. After a
+   * network failure or a conflict the saved progress is fetched again, since the try may have landed.
+   */
+  private submit(state: GameState, request: Observable<GameState>, retry: string): void {
     this.busy.set(true);
     this.notice.set('');
     this.request?.unsubscribe();
-    if (this.pendingGuess?.puzzleId !== state.puzzleId || this.pendingGuess?.key !== key)
-      this.pendingGuess = { puzzleId: state.puzzleId, key, requestId: crypto.randomUUID() };
-    this.request = call(state, this.pendingGuess.requestId).subscribe({
+    this.request = request.subscribe({
       next: (next) => {
-        this.pendingGuess = undefined;
+        this.pending = undefined;
         this.busy.set(false);
         this.state.set(next);
       },
@@ -109,7 +128,7 @@ export class GameStore {
           this.busy.set(true);
           this.request = this.api.puzzle(state.game, state.puzzleId).subscribe({
             next: saved => { this.state.set(saved); this.busy.set(false); this.notice.set('Progress restored.'); },
-            error: () => { this.busy.set(false); this.notice.set('Could not restore progress. Retry your guess or reload.'); },
+            error: () => { this.busy.set(false); this.notice.set(`Could not restore progress. ${retry} or reload.`); },
           });
         }
       },
