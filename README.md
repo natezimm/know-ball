@@ -36,6 +36,9 @@ stays with your browser.
   link at a time. Six links at most, three misses lose, and par is the shortest chain.
 - **Trophy Room**: one season's NBA, NFL, MLB or NHL award winners on a shelf, from MVP down; name every winner
   before your fourth miss. Each miss shows a hint on every empty trophy: team, then position, then stat line.
+- **Wrong Locker**: five locker rooms of four NBA or NFL players a day. Three in each room share a school, a draft
+  class, a team in one season or an award; tap the one who does not belong before your third miss. A wrong tap tells
+  you what kind of link to look for.
 - **Draft Class**: five NBA or NFL players from one draft class, shuffled; put them back in the order they were picked
   in three tries. After each try every player shows whether he is in place, one place off or further, and the ones in
   place lock.

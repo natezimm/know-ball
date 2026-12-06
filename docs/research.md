@@ -294,7 +294,7 @@ Ruled out because the name is in use for sports trivia:
 
 ## Naming the games
 
-Checked 2026-11-06 by web search for existing games and apps, and for US trademark records on public trademark
+Checked 2026-11-06 (Trophy Room and Wrong Locker on 2026-12-04) by web search for existing games and apps, and for US trademark records on public trademark
 mirrors (Justia, Markinton), which index USPTO filings. This is a practical check, not legal advice; a short review
 with a lawyer is worth it before any paid or ad-supported launch. Domains were not checked this time: each game
 lives on a path of the Know Ball domain.
@@ -309,6 +309,7 @@ lives on a path of the Know Ball domain.
 | Pass It On | The teammate-chain game | Checked 2026-12-04: no app or web game by that name; a 1978 Selchow & Righter mancala board game, long out of print. Teammate-link games exist under other names, so the rules are a genre | PASS IT ON (73236065, the board game's, cancelled 1988) and PASS IT ON! (85402398, an online game, cancelled 2018); PASS ON (85004917, tabletop games) abandoned 2011. No live mark found | **Chosen** |
 | Back of the Card | The stat-line game | None found (searched again 2026-11-08) | None found for "BACK OF THE CARD"; nearest are unrelated card marks such as BAC-A-CARD and GIVE BACK CARD | **Chosen** |
 | Trophy Room | The award-winners game | None found as a game or app (searched 2026-12-04); "trophy room" is a common phrase for a team's display case | TROPHY ROOM 5607381 (clothing, lighters, retail, live), 3983096 (hunting-data software, live), 98464189 (bar services, pending), 86568329 (nightclub and games venue, abandoned 2015); none live for games or entertainment | **Chosen** |
+| Wrong Locker | The odd-one-out game | None found (searched 2026-12-04, including app stores); the only use of the phrase found is a novel by Mallory Grant | None found for "WRONG LOCKER"; nearest are unrelated LOCKER marks such as LOCKER ROCKERS and LOCKER LINGO | **Chosen** |
 | On the Clock | The draft-order game | The OnTheClock NBA and NFL draft app, which has daily games such as "Who Went First"; Fanspeak's "On The Clock" draft simulator | ON THE CLOCK for a card game (serial 98813140, pending) | Ruled out (2026-12-04) |
 | Draft Class | The draft-order game | None found as a game or app (searched 2026-12-04) | None found for DRAFT CLASS | **Chosen** |
 

@@ -15,7 +15,7 @@ const SIZES = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'small', width: 320, height: 640 },
 ];
-const SEEN = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'trophy-room', 'draft-class', 'numbers-dont-lie', 'letter-jacket'];
+const SEEN = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'pass-it-on', 'trophy-room', 'wrong-locker', 'draft-class', 'numbers-dont-lie', 'letter-jacket'];
 
 for (const theme of ['light', 'dark'] as const) {
   for (const size of SIZES) {

@@ -4,9 +4,9 @@ All endpoints live under `/api` in `src/KnowBall.Api/Endpoints/`. The game endpo
 the browser makes up an id on its first visit (`web/know-ball/src/app/core/anon-id.ts`) and sends it on every call.
 It identifies a browser, not an account. Errors the API reports itself have the shape `{ "error": "..." }`.
 
-## Player games (Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On, Trophy Room, Draft Class)
+## Player games (Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On, Trophy Room, Wrong Locker, Draft Class)
 
-`{game}` is `scouting-report`, `career-path`, `back-of-the-card`, `team-photo`, `pass-it-on`, `trophy-room` or `draft-class`.
+`{game}` is `scouting-report`, `career-path`, `back-of-the-card`, `team-photo`, `pass-it-on`, `trophy-room`, `wrong-locker` or `draft-class`.
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -113,6 +113,17 @@ and the game is won once every winner is named. Anyone else is a miss; `maxGuess
 after the first miss, `position` after the second and `line`, the season's stat line as text, after the third. The
 answer is `{ "winners": [{ "playerId", "name", "headshotUrl" }] }` in shelf order. Stats, today and history count
 misses as Team Photo's do.
+Wrong Locker has five answers too, one a room. Its payload is five `rounds`, each with four `players`
+(`id`, `name`, `headshotUrl`) in the order they stand; nothing in it says what any of them share. Three in each room
+share one link (the same school, draft class, team in one season or award) and one does not. Tapping him is correct
+with feedback `{ "round": 0, "link": "All three went to Duke." }`, plus `logo` (the team's logo) for a team link; tapping one of the other three is a miss with
+feedback `{ "round": 0, "hint": "Three of them went to the same school." }`, which names the kind of link but not
+the link. A player is in only one room a day, so the tap names its room. `maxGuesses` (3) is a limit on misses, and
+the game is won once all five odd ones are found. The answer is `{ "rounds": [{ "odd": { "id", "name", "headshotUrl" },
+"link", "logo" }] }` in room order. It has NBA and NFL editions. The generator builds a room only when it can prove it: the
+odd player's school or draft year is on record and differs, for a team link he never played for that franchise, and
+no other three of the four share any link it knows of (including softer ones: a franchise, an All-Star, All-League or
+Pro Bowl pick, a title, the Hall of Fame). A link rests for 30 puzzles before it comes back.
 
 Draft Class is played by order, not by name: `guess` answers 400 for it, and `order` answers 400 for every other game.
 Its payload is a draft `year` and five `players` (`playerId`, `name`, `headshotUrl`, `position`, `college`, `team`), shuffled so
@@ -186,7 +197,7 @@ Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopbac
 ## Pausing a game
 
 Each game has a feature flag in the `FeatureManagement` section: `LetterJacket`, `ScoutingReport`, `CareerPath`,
-`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom`, `DraftClass` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
+`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom`, `WrongLocker`, `DraftClass` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
 take that game off the site when its puzzles have gone wrong: its endpoints answer `503` with an `error` the game
 page shows, the home page shows its card as taking a break, and the other games, stats and today's progress carry
 on. `GET /api/games/paused` lists the paused slugs.
