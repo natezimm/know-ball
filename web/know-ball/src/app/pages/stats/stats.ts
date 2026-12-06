@@ -15,6 +15,7 @@ const TRIM: Record<string, string> = {
   'pass-it-on': 'var(--teal)',
   'trophy-room': 'var(--gold)',
   'wrong-locker': 'var(--teal)',
+  'draft-class': 'var(--teal)',
   'numbers-dont-lie': 'var(--navy)',
 };
 
@@ -222,8 +223,9 @@ const TRIM: Record<string, string> = {
       .recent em { grid-column: 2; text-align: left; }
     }
 
-    /* Two cards across on a wide screen; six games, so no card is left alone. */
+    /* Two cards across on a wide screen; with an odd number of games the last runs the full width rather than standing alone. */
     .games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 18px; }
+    .games > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
     @media (max-width: 760px) { .games { grid-template-columns: minmax(0, 1fr); } }
     .game .head .kb-link { padding: 4px 2px; }
 

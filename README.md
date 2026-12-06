@@ -39,6 +39,9 @@ stays with your browser.
 - **Wrong Locker**: five locker rooms of four NBA or NFL players a day. Three in each room share a school, a draft
   class, a team in one season or an award; tap the one who does not belong before your third miss. A wrong tap tells
   you what kind of link to look for.
+- **Draft Class**: five NBA or NFL players from one draft class, shuffled; put them back in the order they were picked
+  in three tries. After each try every player shows whether he is in place, one place off or further, and the ones in
+  place lock.
 - **Numbers Don't Lie**: five multiple-choice questions on records, nicknames, famous numbers and history across the
   NBA, NFL, MLB and NHL, with an explanation and source for every answer.
 - The player games have practice rounds, an archive of past dailies, stats and streaks, and a

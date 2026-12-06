@@ -64,6 +64,17 @@ public sealed class GamePauseTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Draft_class_orders_are_paused_with_the_game()
+    {
+        var client = Client("DraftClass");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable,
+            (await client.PostAsJsonAsync("/api/draft-class/1/order", new { order = new[] { 1, 2, 3, 4, 5 } })).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/api/draft-class/daily")).StatusCode);
+        Assert.Equal(["draft-class"], (await client.GetFromJsonAsync<string[]>("/api/games/paused"))!);
+    }
+
+    [Fact]
     public async Task Pass_it_on_has_its_own_flag()
     {
         var client = Client("PassItOn");
