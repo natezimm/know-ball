@@ -105,6 +105,7 @@ function atRest(): boolean {
 
           @if (!store.over()) {
             <div class="guess">
+              @if (!taps()) {
               <app-player-search
                 label="Guess a player"
                 [placeholder]="placeholder(s)"
@@ -112,6 +113,7 @@ function atRest(): boolean {
                 [disabled]="store.busy()"
                 (selected)="store.guess($event.id)"
               />
+              }
               <!-- Right under the box the player just used, over the top of the board rather than the title. -->
               @if (store.notice(); as notice) {
                 <p class="kb-toast below" role="status">{{ notice }}</p>
@@ -333,6 +335,8 @@ export class GameShell {
    * and the result is told by misses. Matches the API's <code>maxGuesses</code> being a miss limit there.
    */
   readonly limitsMisses = input(false, { transform: booleanAttribute });
+  /** For a game played by tapping players on the board (Wrong Locker): no guess box. */
+  readonly taps = input(false, { transform: booleanAttribute });
   /** What the result card names when the answer is not one player: "2015–16 Golden State Warriors". */
   readonly resultName = input('');
   /** The picture beside {@link resultName}, such as a team logo. */

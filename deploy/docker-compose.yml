@@ -74,6 +74,7 @@ services:
       FeatureManagement__TeamPhoto: ${KNOWBALL_TEAM_PHOTO:-true}
       FeatureManagement__PassItOn: ${KNOWBALL_PASS_IT_ON:-true}
       FeatureManagement__TrophyRoom: ${KNOWBALL_TROPHY_ROOM:-true}
+      FeatureManagement__WrongLocker: ${KNOWBALL_WRONG_LOCKER:-true}
       FeatureManagement__NumbersDontLie: ${KNOWBALL_NUMBERS_DONT_LIE:-true}
     ports:
       - "127.0.0.1:8090:8080"

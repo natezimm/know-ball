@@ -1,7 +1,7 @@
 const KEY = 'knowball.helpSeen';
 const ANON_KEY = 'knowball.anonId';
 /** The games that existed when first-visit help was added; anyone who played before then has seen them. */
-const GAMES = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'trophy-room', 'numbers-dont-lie', 'letter-jacket'];
+const GAMES = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'trophy-room', 'wrong-locker', 'numbers-dont-lie', 'letter-jacket'];
 
 function seen(): string[] | null {
   const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
