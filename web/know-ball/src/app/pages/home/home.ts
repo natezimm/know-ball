@@ -14,7 +14,7 @@ interface GameCard {
   /** What kind of game it is, in a word or two, above its name. */
   kind: string;
   /** Which badge sits in the navy circle; drawn as inline SVG so it is centred whatever the font. */
-  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'trophy' | 'locker' | 'chart';
+  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chain' | 'trophy' | 'locker' | 'chart';
   /** The play label for a game without a tracked daily puzzle. */
   play?: string;
   /** The colour of this game's card border. One theme for the site, one trim per game. */
@@ -112,6 +112,12 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
                     <circle cx="12" cy="9.5" r="1.6" fill="var(--mustard)" stroke="none" />
                     <circle cx="16" cy="10" r="1.6" fill="currentColor" stroke="none" />
                     <path d="M5.5 16.5c.4-2 1.4-3 2.5-3s2.1 1 2.5 3M9.5 16c.4-2 1.4-3 2.5-3s2.1 1 2.5 3M13.5 16.5c.4-2 1.4-3 2.5-3s2.1 1 2.5 3" />
+                  }
+                  @case ('chain') {
+                    <path d="M6 17.5 12 7l6 10.5" stroke-dasharray="2.2 2" />
+                    <circle cx="6" cy="17.5" r="2.4" fill="currentColor" stroke="none" />
+                    <circle cx="12" cy="7" r="2.4" fill="var(--mustard)" stroke="none" />
+                    <circle cx="18" cy="17.5" r="2.4" fill="currentColor" stroke="none" />
                   }
                   @case ('trophy') {
                     <path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="var(--mustard)" stroke="var(--cream)" />
@@ -345,11 +351,15 @@ export class Home {
       blurb: 'A blank team photo of a Finals, Super Bowl, World Series or Stanley Cup Final team. Name the starters before your fourth miss.',
     },
     {
+      name: 'Pass It On', kind: 'Daily', link: '/pass-it-on', daily: 'pass-it-on', icon: 'chain', trim: 'var(--teal)', limitsMisses: true,
+      blurb: 'Get from one player to another by naming teammates, one link at a time.',
+    },
+    {
       name: 'Trophy Room', kind: 'Daily', link: '/trophy-room', daily: 'trophy-room', icon: 'trophy', trim: 'var(--gold)', limitsMisses: true,
       blurb: "One season's trophy shelf. Name every award winner before your fourth miss.",
     },
     {
-      name: 'Wrong Locker', kind: 'Daily', link: '/wrong-locker', daily: 'wrong-locker', icon: 'locker', trim: 'var(--teal)', limitsMisses: true,
+      name: 'Wrong Locker', kind: 'Daily', link: '/wrong-locker', daily: 'wrong-locker', icon: 'locker', trim: 'var(--mustard)', limitsMisses: true,
       blurb: 'Four players to a locker room, and one of them does not belong. Find him in five rooms before your third miss.',
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', icon: 'chart', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
