@@ -161,6 +161,7 @@ function outcomeOf(h: HistoryEntry): string {
   if (POINT_GAMES.has(h.game)) return `${h.guesses} of ${h.maxGuesses} points`;
   if (MISS_GAMES.has(h.game)) {
     if (h.status === 'lost') return 'Missed';
+    if (h.game === 'pass-it-on') return h.guesses === 0 ? 'Chain complete, no misses' : `Chain complete, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
     const full = h.game === 'trophy-room' ? 'Full shelf' : 'Full photo';
     return h.guesses === 0 ? `${full}, no misses` : `${full}, ${h.guesses} ${h.guesses === 1 ? 'miss' : 'misses'}`;
   }

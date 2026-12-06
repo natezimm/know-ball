@@ -32,6 +32,8 @@ stays with your browser.
   Super Bowl teams since 1999, or one of MLB's World Series teams since 1960; name its starting five, its quarterback,
   running back, two receivers and tight end, or its eight fielders and ace, before your fourth miss. Naming a bench
   player is free.
+- **Pass It On**: get from one NBA, NFL, MLB or NHL player to another from a different era by naming teammates, one
+  link at a time. Six links at most, three misses lose, and par is the shortest chain.
 - **Trophy Room**: one season's NBA, NFL, MLB or NHL award winners on a shelf, from MVP down; name every winner
   before your fourth miss. Each miss shows a hint on every empty trophy: team, then position, then stat line.
 - **Born and Raised**: five US-born NBA players, one at a time; tap the state each was born in. A first-try hit

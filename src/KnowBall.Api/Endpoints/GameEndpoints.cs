@@ -4,6 +4,7 @@ using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.BornAndRaised;
 using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.ScoutingReport;
+using KnowBall.Application.Games.PassItOn;
 using KnowBall.Application.Games.TeamPhoto;
 using KnowBall.Application.Games.TrophyRoom;
 
@@ -19,7 +20,7 @@ public static partial class GameEndpoints
     public const string AnonHeader = "X-Anon-Id";
 
     // Named in the route so "/api/{game}/..." cannot swallow other endpoints.
-    private const string Game = "{game:regex(^(" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + "|" + TrophyRoomGame.GameSlug + "|" + BornAndRaisedGame.GameSlug + ")$)}";
+    private const string Game = "{game:regex(^(" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + "|" + PassItOnGame.GameSlug + "|" + TrophyRoomGame.GameSlug + "|" + BornAndRaisedGame.GameSlug + ")$)}";
 
     public static IEndpointRouteBuilder MapGames(this IEndpointRouteBuilder api)
     {

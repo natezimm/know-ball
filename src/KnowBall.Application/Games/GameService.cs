@@ -71,12 +71,13 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
                     ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
                     : GameOutcome<GameState>.Conflict("Request ID already used for another player.");
             if (result?.CompletedAt is not null) return GameOutcome<GameState>.Conflict("This puzzle is finished.");
-            if (guesses.Any(g => g.PlayerId == playerId)) return GameOutcome<GameState>.Invalid($"You already guessed {player.FullName}.");
+            if (!game.RetriesMisses && guesses.Any(g => g.PlayerId == playerId))
+                return GameOutcome<GameState>.Invalid($"You already guessed {player.FullName}.");
             if (game is ScoutingReport.ScoutingReportGame &&
                 GameJson.Read<ScoutingReport.ScoutingSecret>(puzzle.SecretJson).Roster is { } roster && !roster.ContainsKey(playerId))
                 return GameOutcome<GameState>.Invalid("Choose a player from this puzzle's saved roster.");
 
-            var evaluation = await game.EvaluateAsync(puzzle, player, ct);
+            var evaluation = await game.EvaluateAsync(puzzle, player, guesses, ct);
             // Stored only when it differs from the default, so the other games' saved guesses are unchanged.
             var miss = evaluation.Miss is { } m && m != !evaluation.Correct ? m : (bool?)null;
             guesses.Add(new GuessRecord(player.Id, player.FullName, player.HeadshotUrl, evaluation.Correct, evaluation.Feedback, requestId, miss));
@@ -91,7 +92,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             result.Solved = solved;
             // A game that limits misses scores a win by its misses (1 is flawless), so it fits the same distribution.
             result.Score = solved ? (game.LimitsMisses ? misses + 1 : guesses.Count) : 0;
-            result.CompletedAt = solved || spent >= game.MaxGuesses ? clock.GetUtcNow() : null;
+            result.CompletedAt = solved || spent >= game.MaxGuesses || evaluation.EndsRound ? clock.GetUtcNow() : null;
             if (!await SaveAsync(result, isNew, original, ct)) continue;
             Record(game, puzzle, evaluation.Correct, result);
             return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
