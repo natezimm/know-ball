@@ -175,9 +175,11 @@ public enum GameType
     BackOfTheCard = 9,
     /// <summary>Name the starting five of a team that reached the Finals.</summary>
     TeamPhoto = 10,
+    /// <summary>Join two players by naming teammates, one link at a time.</summary>
+    PassItOn = 11,
     /// <summary>Put five players from one draft class back in the order they were picked.</summary>
     DraftClass = 12,
-    // 11, 13 and 15 are taken by games built alongside these.
+    // 13 and 15 are taken by games built alongside these.
     /// <summary>Name the winners on one season's trophy shelf.</summary>
     TrophyRoom = 14,
 }

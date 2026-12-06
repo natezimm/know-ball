@@ -63,16 +63,17 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             reused: "Request ID already used for another player.",
             judge: async guesses =>
             {
-                if (guesses.Any(g => g.PlayerId == playerId)) return GameOutcome<GuessRecord>.Invalid($"You already guessed {player.FullName}.");
+                if (!game.RetriesMisses && guesses.Any(g => g.PlayerId == playerId))
+                    return GameOutcome<(GuessRecord, bool)>.Invalid($"You already guessed {player.FullName}.");
                 if (game is ScoutingReport.ScoutingReportGame &&
                     GameJson.Read<ScoutingReport.ScoutingSecret>(puzzle.SecretJson).Roster is { } roster && !roster.ContainsKey(playerId))
-                    return GameOutcome<GuessRecord>.Invalid("Choose a player from this puzzle's saved roster.");
+                    return GameOutcome<(GuessRecord, bool)>.Invalid("Choose a player from this puzzle's saved roster.");
 
-                var evaluation = await game.EvaluateAsync(puzzle, player, ct);
+                var evaluation = await game.EvaluateAsync(puzzle, player, guesses, ct);
                 // Stored only when it differs from the default, so the other games' saved guesses are unchanged.
                 var miss = evaluation.Miss is { } m && m != !evaluation.Correct ? m : (bool?)null;
-                return GameOutcome<GuessRecord>.Success(
-                    new GuessRecord(player.Id, player.FullName, player.HeadshotUrl, evaluation.Correct, evaluation.Feedback, requestId, miss));
+                return GameOutcome<(GuessRecord, bool)>.Success(
+                    (new GuessRecord(player.Id, player.FullName, player.HeadshotUrl, evaluation.Correct, evaluation.Feedback, requestId, miss), evaluation.EndsRound));
             });
     }
 
@@ -93,8 +94,8 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             sameRequest: previous => OrderKey(previous.Feedback) == key,
             reused: "Request ID already used for another order.",
             judge: guesses => Task.FromResult(guesses.Any(g => OrderKey(g.Feedback) == key)
-                ? GameOutcome<GuessRecord>.Invalid("You already tried that order.")
-                : GameOutcome<GuessRecord>.Success(new GuessRecord(0, "", null, evaluation.Correct, evaluation.Feedback, requestId))));
+                ? GameOutcome<(GuessRecord, bool)>.Invalid("You already tried that order.")
+                : GameOutcome<(GuessRecord, bool)>.Success((new GuessRecord(0, "", null, evaluation.Correct, evaluation.Feedback, requestId), evaluation.EndsRound))));
     }
 
     /// <summary>"12,7,3": a submitted order, or the order saved in a guess's feedback, for telling two orders apart.</summary>
@@ -110,7 +111,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
     /// </summary>
     private async Task<GameOutcome<GameState>> SaveGuessAsync(
         IGame game, Puzzle puzzle, string userKey, Guid? requestId, CancellationToken ct,
-        Func<GuessRecord, bool> sameRequest, string reused, Func<List<GuessRecord>, Task<GameOutcome<GuessRecord>>> judge)
+        Func<GuessRecord, bool> sameRequest, string reused, Func<List<GuessRecord>, Task<GameOutcome<(GuessRecord Guess, bool EndsRound)>>> judge)
     {
         for (var attempt = 0; attempt < 8; attempt++)
         {
@@ -125,7 +126,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
 
             var judged = await judge(guesses);
             if (!judged.Ok) return new GameOutcome<GameState>(null, judged.Failure, judged.Error);
-            var guess = judged.Result!;
+            var (guess, endsRound) = judged.Result;
             guesses.Add(guess);
             var original = result?.GuessesJson;
             var isNew = result is null;
@@ -138,7 +139,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             result.Solved = solved;
             // A game that limits misses scores a win by its misses (1 is flawless), so it fits the same distribution.
             result.Score = solved ? (game.LimitsMisses ? misses + 1 : guesses.Count) : 0;
-            result.CompletedAt = solved || spent >= game.MaxGuesses ? clock.GetUtcNow() : null;
+            result.CompletedAt = solved || spent >= game.MaxGuesses || endsRound ? clock.GetUtcNow() : null;
             if (isNew)
             {
                 db.UserResults.Add(result);

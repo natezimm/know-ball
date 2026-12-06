@@ -43,6 +43,19 @@ public interface IGame
 
     Task<GuessEvaluation> EvaluateAsync(Puzzle puzzle, Player guess, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Judges a guess that depends on the guesses before it, such as Pass It On's chain, where a name must link to the
+    /// last one. <paramref name="earlier"/> is this player's guesses so far, oldest first. Most games ignore them.
+    /// </summary>
+    Task<GuessEvaluation> EvaluateAsync(Puzzle puzzle, Player guess, IReadOnlyList<GuessRecord> earlier, CancellationToken cancellationToken) =>
+        EvaluateAsync(puzzle, guess, cancellationToken);
+
+    /// <summary>
+    /// True when a player guessed earlier may be named again, because a name that missed then can be right later
+    /// (Pass It On). The engine then refuses no repeat; the game judges it, and should not charge one twice.
+    /// </summary>
+    bool RetriesMisses => false;
+
     /// <summary>What the player has unlocked after this many wrong guesses. Null if the game has no step-by-step clues.</summary>
     JsonNode? Clues(Puzzle puzzle, int misses, bool complete);
 
@@ -79,7 +92,8 @@ public sealed record GenerationContext(
 public sealed record GeneratedPuzzle(int? AnswerPlayerId, string PayloadJson, string SecretJson, int Difficulty = 0);
 
 /// <param name="Miss">Whether the guess counts as a miss; null means it does when it is not correct.</param>
-public sealed record GuessEvaluation(bool Correct, JsonNode? Feedback = null, bool? Miss = null);
+/// <param name="EndsRound">True when this guess loses the round on the game's own terms, such as a chain that has run out of links.</param>
+public sealed record GuessEvaluation(bool Correct, JsonNode? Feedback = null, bool? Miss = null, bool EndsRound = false);
 
 /// <summary>A guess as it is saved and as it is sent back to the player.</summary>
 /// <param name="Miss">Set only when a wrong guess does not count as a miss (false); null means it is one when not correct.</param>

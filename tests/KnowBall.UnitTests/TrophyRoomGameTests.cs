@@ -132,6 +132,7 @@ public class TrophyRoomGameTests : IDisposable
         state = await Guess(state.PuzzleId, "De'Aaron Fox");
         Assert.True(state.Guesses[^1].Correct);
         Assert.Equal([3, 4], state.Guesses[^1].Feedback!["slots"]!.AsArray().Select(n => n!.GetValue<int>()));
+        Assert.Equal("SAC", state.Guesses[^1].Feedback!["team"]!["abbreviation"]!.GetValue<string>());
 
         state = await Guess(state.PuzzleId, "Jamal Murray");
         Assert.True(state.Guesses[^1].IsMiss);
@@ -152,6 +153,7 @@ public class TrophyRoomGameTests : IDisposable
         Assert.Equal(GameStatus.Won, state.Status);
         Assert.Equal(["Joel Embiid", "Jaren Jackson Jr.", "Paolo Banchero", "De'Aaron Fox", "De'Aaron Fox"],
             state.Answer!["winners"]!.AsArray().Select(w => w!["name"]!.GetValue<string>()));
+        Assert.Equal("https://logos/PHI.svg", state.Answer["winners"]![0]!["team"]!["logoUrl"]!.GetValue<string>());
     }
 
     [Fact]

@@ -251,6 +251,61 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Pass_it_on_keeps_the_chain_back_until_the_end_and_links_are_free()
+    {
+        var client = NewPlayer();
+        var daily = await Json(await client.GetAsync("/api/pass-it-on/daily"));
+        var puzzleId = daily.GetProperty("puzzleId").GetInt32();
+        var secret = JsonDocument.Parse(await Db(async db => (await db.Puzzles.AsNoTracking().SingleAsync(p => p.Id == puzzleId)).SecretJson)).RootElement;
+        var path = secret.GetProperty("path").EnumerateArray().Select(s => s.GetProperty("playerId").GetInt32()).ToList();
+        var par = secret.GetProperty("par").GetInt32();
+
+        Assert.Equal(("pass-it-on", 3, "playing"), (daily.GetProperty("game").GetString(), daily.GetProperty("maxGuesses").GetInt32(), daily.GetProperty("status").GetString()));
+        Assert.Equal(path[0], daily.GetProperty("payload").GetProperty("start").GetProperty("playerId").GetInt32());
+        Assert.Equal(path[^1], daily.GetProperty("payload").GetProperty("end").GetProperty("playerId").GetInt32());
+        Assert.InRange(par, 2, 5);
+        // The middle of the chain stays back. Only full names: an end player's name may hold a middle player's last
+        // name ("Karl-Anthony Towns" and Carmelo Anthony).
+        foreach (var id in path.Skip(1).SkipLast(1))
+        {
+            var middle = await Db(db => db.Players.AsNoTracking().SingleAsync(p => p.Id == id));
+            Assert.DoesNotContain($"\"{middle.FullName}\"", daily.GetRawText());
+            Assert.DoesNotContain($"\"playerId\":{middle.Id},", daily.GetRawText());
+        }
+        Assert.Equal(JsonValueKind.Null, daily.GetProperty("answer").ValueKind);
+        Assert.DoesNotContain("\"par\"", daily.GetProperty("payload").GetRawText());
+
+        // Someone who never shared a team-season with the start player is a miss, with a team to try as a hint.
+        var outsider = await Db(async db =>
+        {
+            var spells = await db.PlayerSeasonStats.AsNoTracking().Where(s => s.PlayerId == path[0] && s.TeamId != null).Select(s => new { s.TeamId, s.Season }).ToListAsync();
+            var teams = spells.Select(s => s.TeamId).ToHashSet();
+            return await db.Players.AsNoTracking()
+                .Where(p => p.League!.Code == "nba" && !path.Contains(p.Id) && p.SeasonStats.Any() && !p.SeasonStats.Any(s => teams.Contains(s.TeamId)) && !p.Stints.Any(s => teams.Contains(s.TeamId)))
+                .Select(p => p.Id).FirstAsync();
+        });
+        var missed = await Json(await client.PostAsJsonAsync($"/api/pass-it-on/{puzzleId}/guess", new { playerId = outsider }));
+        Assert.True(missed.GetProperty("guesses")[0].GetProperty("feedback").GetProperty("hint").TryGetProperty("abbreviation", out _));
+        Assert.Equal(JsonValueKind.Null, missed.GetProperty("answer").ValueKind);
+
+        JsonElement state = missed;
+        foreach (var id in path.Skip(1))
+        {
+            state = await Json(await client.PostAsJsonAsync($"/api/pass-it-on/{puzzleId}/guess", new { playerId = id }));
+            var last = state.GetProperty("guesses")[state.GetProperty("guesses").GetArrayLength() - 1];
+            Assert.True(last.GetProperty("feedback").TryGetProperty("via", out _));
+        }
+        Assert.Equal("won", state.GetProperty("status").GetString());
+        Assert.Equal(par, state.GetProperty("answer").GetProperty("par").GetInt32());
+
+        var stats = await Json(await client.GetAsync("/api/me/stats"));
+        var mine = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "pass-it-on" && s.GetProperty("league").GetString() == "nba");
+        Assert.Equal([0, 1, 0], mine.GetProperty("distribution").EnumerateArray().Select(d => d.GetInt32())); // one miss
+        var today = await Json(await client.GetAsync("/api/me/today"));
+        Assert.Equal(1, today.EnumerateArray().Single(t => t.GetProperty("game").GetString() == "pass-it-on" && t.GetProperty("league").GetString() == "nba").GetProperty("guesses").GetInt32());
+    }
+
+    [Fact]
     public async Task Trophy_room_hides_the_winners_opens_a_hint_per_miss_and_counts_misses()
     {
         var client = NewPlayer();
@@ -356,6 +411,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
             ["scouting-report nba", "scouting-report nfl", "scouting-report mlb", "scouting-report nhl",
              "career-path nba", "career-path nfl", "career-path mlb", "career-path nhl",
              "back-of-the-card nba", "back-of-the-card nfl", "back-of-the-card mlb", "back-of-the-card nhl", "team-photo nba", "team-photo nfl", "team-photo mlb", "team-photo nhl",
+             "pass-it-on nba", "pass-it-on nfl", "pass-it-on mlb", "pass-it-on nhl",
              "trophy-room nba", "trophy-room nfl", "trophy-room mlb", "trophy-room nhl",
              "draft-class nba", "draft-class nfl"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));

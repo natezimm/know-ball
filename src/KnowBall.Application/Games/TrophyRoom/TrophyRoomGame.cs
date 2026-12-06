@@ -155,9 +155,11 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
         {
             if (secret.Winners[i].PlayerId == guess.Id) slots.Add(i);
         }
-        return Task.FromResult(slots.Count > 0
-            ? new GuessEvaluation(true, new JsonObject { ["slots"] = slots })
-            : new GuessEvaluation(false));
+        if (slots.Count == 0) return Task.FromResult(new GuessEvaluation(false));
+        // A named winner's team goes with him, so the shelf can show its logo beside his headshot.
+        var feedback = new JsonObject { ["slots"] = slots };
+        if (secret.Winners[slots[0]!.GetValue<int>()].Team is { } team) feedback["team"] = GameJson.Node(team);
+        return Task.FromResult(new GuessEvaluation(true, feedback));
     }
 
     /// <summary>
@@ -184,7 +186,11 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
         new JsonObject
         {
             ["winners"] = new JsonArray(GameJson.Read<TrophySecret>(puzzle.SecretJson).Winners
-                .Select(w => (JsonNode)new JsonObject { ["playerId"] = w.PlayerId, ["name"] = w.Name, ["headshotUrl"] = w.HeadshotUrl })
+                .Select(w => (JsonNode)new JsonObject
+                {
+                    ["playerId"] = w.PlayerId, ["name"] = w.Name, ["headshotUrl"] = w.HeadshotUrl,
+                    ["team"] = w.Team is null ? null : GameJson.Node(w.Team),
+                })
                 .ToArray()),
         };
 

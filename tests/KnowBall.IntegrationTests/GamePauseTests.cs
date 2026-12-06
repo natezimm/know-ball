@@ -75,6 +75,15 @@ public sealed class GamePauseTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Pass_it_on_has_its_own_flag()
+    {
+        var client = Client("PassItOn");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/api/pass-it-on/daily")).StatusCode);
+        Assert.Equal(["pass-it-on"], await client.GetFromJsonAsync<string[]>("/api/games/paused"));
+    }
+
+    [Fact]
     public async Task Letter_Jacket_and_Numbers_Dont_Lie_have_their_own_flags()
     {
         var client = Client("LetterJacket", "NumbersDontLie");

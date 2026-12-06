@@ -44,6 +44,8 @@ interface Winner {
   playerId: number;
   name: string;
   headshotUrl: string | null;
+  /** The team he won it with, for the logo beside his headshot. */
+  team?: TrophyTeam | null;
 }
 
 /** Sent once the game is over: who won each trophy, in shelf order. */
@@ -51,8 +53,8 @@ export interface TrophyAnswer {
   winners: Winner[];
 }
 
-/** A right name lists every trophy it fills. */
-type TrophyFeedback = { slots: number[] };
+/** A right name lists every trophy it fills, and the team he won them with. */
+type TrophyFeedback = { slots: number[]; team?: TrophyTeam };
 
 /** What one place on the shelf shows: a blank plate, a winner you named, or one the answer filled in after a loss. */
 export interface ShelfSpot {
@@ -61,6 +63,8 @@ export interface ShelfSpot {
   hint: TrophyHint;
   winner: Winner | null;
   missed: boolean;
+  /** The logo to show: the winner's team once he is named, or the team hint while the trophy is empty. */
+  team: TrophyTeam | null;
 }
 
 export const HINT_NAMES = ['team', 'position', 'stat line'] as const;
@@ -69,13 +73,15 @@ export const HINT_NAMES = ['team', 'position', 'stat line'] as const;
 export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses: GuessRecord[], answer: TrophyAnswer | null): ShelfSpot[] {
   const named = new Map<number, Winner>();
   for (const g of guesses) {
-    const slots = (g.feedback as TrophyFeedback | null)?.slots ?? [];
-    if (g.correct) for (const i of slots) named.set(i, { playerId: g.playerId, name: g.name, headshotUrl: g.headshotUrl });
+    const feedback = g.feedback as TrophyFeedback | null;
+    if (g.correct) for (const i of feedback?.slots ?? []) named.set(i, { playerId: g.playerId, name: g.name, headshotUrl: g.headshotUrl, team: feedback?.team ?? null });
   }
   return payload.trophies.map((trophy, index) => {
     const found = named.get(index);
     const revealed = answer?.winners[index] ?? null;
-    return { index, trophy, hint: clues?.hints[index] ?? {}, winner: found ?? revealed, missed: !found && !!revealed };
+    const hint = clues?.hints[index] ?? {};
+    const winner = found ?? revealed;
+    return { index, trophy, hint, winner, missed: !found && !!revealed, team: winner?.team ?? hint.team ?? null };
   });
 }
 
@@ -130,9 +136,21 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
                   <b>{{ spot.trophy.short }}@if (spot.trophy.group) {<span class="group">{{ spot.trophy.group }}</span>}</b>
                   <small>{{ spot.trophy.name }}</small>
                 </span>
+                <span class="face" [class.clue]="!spot.winner && spot.team">
+                  @if (spot.winner; as w) {
+                    <app-avatar class="head" [src]="w.headshotUrl" [name]="w.name" />
+                    @if (spot.team; as t) {
+                      <app-avatar class="badge" [src]="t.logoUrl" [name]="t.city + ' ' + t.name" />
+                    }
+                  } @else if (spot.team; as t) {
+                    <!-- The team hint: his club's logo stands in for his face until he is named. -->
+                    <app-avatar class="head" [src]="t.logoUrl" [name]="t.city + ' ' + t.name" />
+                  } @else {
+                    <span class="figure" aria-hidden="true"><i></i><u></u></span>
+                  }
+                </span>
                 <span class="plate">
                   @if (spot.winner; as w) {
-                    <app-avatar [src]="w.headshotUrl" [name]="w.name" />
                     <b>{{ w.name }}</b>
                     @if (spot.missed) {
                       <span class="visually-hidden">, not named</span>
@@ -144,7 +162,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
                 @if (hasHints(spot)) {
                   <ul class="hints" [attr.aria-label]="spot.trophy.short + ' hints'">
                     @if (spot.hint.team; as t) {
-                      <li class="team"><app-avatar [src]="t.logoUrl" [name]="t.city + ' ' + t.name" /><span>{{ t.city }} {{ t.name }}</span></li>
+                      <li class="team">{{ t.city }} {{ t.name }}</li>
                     }
                     @if (spot.hint.position; as p) {
                       <li>{{ p }}</li>
@@ -225,11 +243,25 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
     }
     .plate b { font-size: var(--fs-xs); line-height: 1.15; overflow-wrap: anywhere; }
-    .plate app-avatar { --size: 48px; }
+
+    /* A round frame above each plate: a blank figure, then the team's logo as a hint, then his headshot with the logo on its corner. */
+    .face {
+      --face: 60px; position: relative; display: grid; place-items: center; width: var(--face); height: var(--face); border-radius: 50%;
+      background: rgb(255 255 255 / .07); border: 2px dashed rgb(246 236 210 / .45);
+    }
+    .face .head { --size: calc(var(--face) - 6px); border: none; }
+    .face.clue { border-style: solid; border-color: rgb(246 236 210 / .6); }
+    .face.clue .head { opacity: .85; }
+    .found .face { border: 3px solid var(--mustard); }
+    .missed .face { border: 3px solid var(--red); }
+    .missed .face .head { filter: grayscale(1); opacity: .75; }
+    .face .badge { --size: 24px; position: absolute; right: -4px; bottom: -4px; border: 2px solid var(--stock); background: var(--stock); }
+    .figure { position: relative; width: 62%; height: 70%; opacity: .35; overflow: hidden; }
+    .figure i { position: absolute; left: 32%; top: 4%; width: 36%; aspect-ratio: 1; border-radius: 50%; background: var(--print-cream); }
+    .figure u { position: absolute; left: 6%; right: 6%; bottom: 0; height: 46%; border-radius: 50% 50% 0 0; background: var(--print-cream); }
     .plate .blank { font-size: var(--fs-xs); font-weight: 700; opacity: .7; }
     .found .plate { background: var(--mustard); color: var(--mustard-ink); }
     .missed .plate { background: var(--red); color: var(--cream); }
-    .missed .plate app-avatar { filter: grayscale(1); opacity: .75; }
 
     .hints { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; width: 100%; max-width: 120px; }
     .hints li {
@@ -238,8 +270,6 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
     }
     /* "33.1 pts · 10.2 reb · 4.2 ast" breaks between its parts, never inside one. */
     .hints .part { display: inline-block; white-space: nowrap; }
-    .hints .team { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
-    .hints .team app-avatar { --size: 22px; flex: none; }
 
     .count { margin: 0; text-align: center; font-weight: 700; color: var(--muted); }
     .note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }

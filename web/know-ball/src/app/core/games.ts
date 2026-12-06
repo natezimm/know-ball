@@ -5,6 +5,7 @@ export const GAMES = [
   { slug: 'career-path', name: 'Career Path' },
   { slug: 'back-of-the-card', name: 'Back of the Card' },
   { slug: 'team-photo', name: 'Team Photo' },
+  { slug: 'pass-it-on', name: 'Pass It On' },
   { slug: 'trophy-room', name: 'Trophy Room' },
   { slug: 'draft-class', name: 'Draft Class' },
   { slug: 'numbers-dont-lie', name: "Numbers Don't Lie" },

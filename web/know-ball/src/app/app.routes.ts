@@ -5,6 +5,7 @@ const scoutingReport = () => import('./games/scouting-report/scouting-report').t
 const careerPath = () => import('./games/career-path/career-path').then((m) => m.CareerPath);
 const backOfTheCard = () => import('./games/back-of-the-card/back-of-the-card').then((m) => m.BackOfTheCard);
 const teamPhoto = () => import('./games/team-photo/team-photo').then((m) => m.TeamPhoto);
+const passItOn = () => import('./games/pass-it-on/pass-it-on').then((m) => m.PassItOn);
 const trophyRoom = () => import('./games/trophy-room/trophy-room').then((m) => m.TrophyRoom);
 const draftClass = () => import('./games/draft-class/draft-class').then((m) => m.DraftClass);
 
@@ -183,6 +184,42 @@ export const routes: Routes = [
     loadComponent: teamPhoto,
   },
   { path: 'team-photo/puzzle/:puzzleId', title: 'Team Photo — Know Ball', data: archive, loadComponent: teamPhoto },
+  {
+    path: 'pass-it-on',
+    title: 'Pass It On — Know Ball',
+    data: {
+      description: 'Pass It On: get from one NBA player to another by naming teammates, one link at a time. A new puzzle every day.',
+    } satisfies PageMetaData,
+    loadComponent: passItOn,
+  },
+  {
+    path: 'pass-it-on/nfl',
+    title: 'Pass It On NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: 'Pass It On NFL: get from one NFL player to another by naming teammates, one link at a time. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: passItOn,
+  },
+  {
+    path: 'pass-it-on/mlb',
+    title: 'Pass It On MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Pass It On MLB: get from one MLB player to another by naming teammates, one link at a time. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: passItOn,
+  },
+  {
+    path: 'pass-it-on/nhl',
+    title: 'Pass It On NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Pass It On NHL: get from one NHL player to another by naming teammates, one link at a time. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
+    loadComponent: passItOn,
+  },
+  { path: 'pass-it-on/puzzle/:puzzleId', title: 'Pass It On — Know Ball', data: archive, loadComponent: passItOn },
   {
     path: 'trophy-room',
     title: 'Trophy Room — Know Ball',
