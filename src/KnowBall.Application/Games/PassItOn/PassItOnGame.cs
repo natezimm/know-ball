@@ -201,8 +201,9 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         var stops = new List<PassStop>();
         foreach (var row in rows.OrderBy(r => r.Season))
         {
-            if (stops.Count > 0 && stops[^1].Abbreviation == row.Abbreviation) stops[^1] = stops[^1] with { To = row.Season };
-            else stops.Add(new PassStop(row.Abbreviation, $"{row.City} {row.Name}".Trim(), row.Season, row.Season, row.LogoUrl));
+            var name = $"{row.City} {row.Name}".Trim();
+            if (stops.Count > 0 && stops[^1].Abbreviation == row.Abbreviation && stops[^1].Team == name) stops[^1] = stops[^1] with { To = row.Season };
+            else stops.Add(new PassStop(row.Abbreviation, name, row.Season, row.Season, row.LogoUrl));
         }
         return stops;
     }

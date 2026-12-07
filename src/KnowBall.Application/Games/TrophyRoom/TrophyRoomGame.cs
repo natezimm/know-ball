@@ -112,6 +112,15 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
         _ => asOf.Month >= 10 ? asOf.Year - 1 : asOf.Year - 2,
     };
 
+    /// <summary>
+    /// How many different trophies a season's winners fill. Each baseball award has a winner in each league, so there
+    /// every winner counts; elsewhere a second winner of one award (co-winners, or an ABA winner filed before the ABA's
+    /// awards had their own types) does not make a thin season playable. The NBA seasons before 1982-83 hold only the
+    /// MVP and Rookie of the Year, so they stay out.
+    /// </summary>
+    internal static int Trophies(string league, IEnumerable<string> types) =>
+        league == LeagueCodes.Mlb ? types.Count() : types.Distinct(StringComparer.Ordinal).Count();
+
     public async Task<GeneratedPuzzle?> GenerateAsync(GenerationContext context, CancellationToken cancellationToken)
     {
         var shelf = ShelfOf(context.League.Code);
@@ -123,7 +132,7 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
             .ToListAsync(cancellationToken);
         var seasons = won
             .GroupBy(a => a.Season)
-            .Where(g => g.Count() >= MinTrophies)
+            .Where(g => Trophies(context.League.Code, g.Select(a => a.Type)) >= MinTrophies)
             .OrderBy(g => g.Key)
             .Select(g => g.Key)
             .ToList();
@@ -201,7 +210,7 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
             .Include(a => a.Player)
             .Where(a => a.Player!.LeagueId == league.Id && a.Season == season && types.Contains(a.Type))
             .ToListAsync(ct);
-        if (awards.Count < MinTrophies) return null;
+        if (Trophies(league.Code, awards.Select(a => a.Type)) < MinTrophies) return null;
 
         var ids = awards.Select(a => a.PlayerId).Distinct().ToList();
         var rows = await db.PlayerSeasonStats.AsNoTracking()
