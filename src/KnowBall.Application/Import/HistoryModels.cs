@@ -43,6 +43,7 @@ public sealed record HistoryTeam(string Key, SourceTeam Team, int? ActiveFrom, i
 /// <param name="KeepSeasonLines">False when the lines only say which team he was on: they build his stops, but no stat rows are stored.</param>
 /// <param name="BirthPlace">"Oak Park, IL", when the record has it.</param>
 /// <param name="Country">The country of birth, when the record has it.</param>
+/// <param name="OtherIds">The same player's ids in other sources, by source, for linking later: "pfr" → "BradTo00".</param>
 public sealed record HistoryPlayer(
     string ExternalId,
     string FirstName,
@@ -64,7 +65,8 @@ public sealed record HistoryPlayer(
     double? Popularity = null,
     bool KeepSeasonLines = true,
     string? BirthPlace = null,
-    string? Country = null);
+    string? Country = null,
+    IReadOnlyDictionary<string, string>? OtherIds = null);
 
 /// <summary>
 /// One line of a player's record, in the order played. A season split between teams has one
@@ -133,7 +135,9 @@ public static class AwardTypes
 public interface ICrosswalkSource
 {
     string Name { get; }
-    Task<IReadOnlyList<CrosswalkEntry>> FetchAsync(CancellationToken cancellationToken);
+    /// <summary>The leagues it can link: whose history ids it knows.</summary>
+    IReadOnlyCollection<string> Leagues { get; }
+    Task<IReadOnlyList<CrosswalkEntry>> FetchAsync(string leagueCode, CancellationToken cancellationToken);
 }
 
 /// <param name="KeySource">Namespace of <paramref name="KeyValue"/>, e.g. "bref".</param>
