@@ -348,7 +348,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
                 links.Add(franchise);
                 franchises[key] = franchise;
                 if (team.LogoUrl is { } logo) logos[key] = logo;
-                var name = splitYears ? $"{season}-{(season + 1) % 100:00}" : $"{season}";
+                var name = splitYears ? $"{season}–{(season + 1) % 100:00}" : $"{season}";
                 labels[key] = $"{name} {team.City} {team.Name}".Trim();
             }
 

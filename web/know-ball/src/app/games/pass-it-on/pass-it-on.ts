@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { GameState, GuessRecord, League, isMiss } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
+import { noticeOnMiss } from '../../core/miss-notice';
 import { loadFromRoute } from '../../core/puzzle-route';
 import { Avatar } from '../../shared/avatar/avatar';
 import { GameShell } from '../../shared/game-shell/game-shell';
@@ -136,7 +137,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
   template: `
     <app-game-shell
       name="Pass It On" trim="var(--teal)" limitsMisses includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
-      [shareRows]="rows()" [resultName]="pairName()" [resultImage]="state()?.payload?.end?.headshotUrl ?? null"
+      [shareRows]="rows()" [resultName]="pairName()" [resultImage]="state()?.payload?.end?.headshotUrl ?? null" [resultImageName]="state()?.payload?.end?.name ?? ''"
       [prompt]="prompt()" [verdictText]="verdict()"
     >
       <div help>
@@ -375,6 +376,11 @@ export class PassItOn {
 
   constructor() {
     loadFromRoute(this.store, 'pass-it-on', this.puzzleId, this.league);
+    // On a phone the note under the chain is below the fold, so the miss and its hint are also said by the guess box.
+    noticeOnMiss(this.store, this.state, (now) => {
+      const hint = (now.guesses.at(-1)?.feedback as PassFeedback | null)?.hint;
+      return hint ? `Try the ${this.seasonOf(hint.season)} ${hint.team}.` : null;
+    });
   }
 
   /** Logos that failed to load show the abbreviation alone. */
