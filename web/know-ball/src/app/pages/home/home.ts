@@ -249,15 +249,22 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
       .today-go { flex: 1 1 100%; text-align: center; white-space: normal; }
     }
 
-    /* Three across on a wide screen, with a short last row centred under the full one rather than left behind. */
+    /* Three across on a wide screen, on a six-column track so the end of the grid can share out the width. Every row
+       is full: two left over run half width each, and one left over turns the last four into two rows of two. */
     .grid {
       list-style: none; margin: 0; padding: 0;
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 18px;
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px 18px;
     }
-    .grid > .card { flex: 0 0 calc((100% - 36px) / 3); }
+    @media (min-width: 761px) {
+      .grid > .card { grid-column: span 2; }
+      .grid > .card:nth-child(3n+1):nth-last-child(2),
+      .grid > .card:nth-child(3n+1):nth-last-child(2) ~ .card,
+      .grid > .card:nth-child(3n+1):nth-last-child(4),
+      .grid > .card:nth-child(3n+1):nth-last-child(4) ~ .card { grid-column: span 3; }
+    }
     /* Two across on a tablet. With an odd number of games the first card runs the full width, so no card sits alone. */
     @media (max-width: 760px) {
-      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid > .card:first-child:nth-last-child(odd) { grid-column: 1 / -1; min-height: 0; }
     }
     @media (max-width: 500px) {
