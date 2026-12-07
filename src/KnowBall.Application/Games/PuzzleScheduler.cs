@@ -12,6 +12,8 @@ public sealed class PuzzleScheduler(ITriviaDb db, PuzzleCalendar calendar, TimeP
 {
     /// <summary>A player is not the answer to the same game twice within this many days.</summary>
     public const int NoRepeatDays = 120;
+    /// <summary>How many of the latest practice rounds a new practice round steers clear of, for a game that reads secrets.</summary>
+    public const int RecentPracticeRounds = 30;
     public const string DefaultLeague = LeagueCodes.Nba;
 
     /// <summary>Overridable so tests can make generation repeatable.</summary>
@@ -97,7 +99,21 @@ public sealed class PuzzleScheduler(ITriviaDb db, PuzzleCalendar calendar, TimeP
 
         // Steering clear of recent and queued answers also keeps practice from spoiling a coming daily.
         var today = calendar.Today;
-        var puzzle = await GenerateAsync(game, league, today, await RecentAsync(game, league.Id, today, ct), ct, practice: true);
+        var recent = await RecentAsync(game, league.Id, today, ct);
+        if (recent.Secrets is not null)
+        {
+            // Practice rounds have no date, so the window above misses them: add the latest ones, newest last, so
+            // someone playing round after round keeps meeting new answers.
+            var practiceSecrets = await db.Puzzles
+                .Where(p => p.GameType == game.Type && p.LeagueId == league.Id && p.Status == PuzzleStatus.Practice)
+                .OrderByDescending(p => p.Id)
+                .Take(RecentPracticeRounds)
+                .Select(p => p.SecretJson)
+                .ToListAsync(ct);
+            practiceSecrets.Reverse();
+            recent = recent with { Secrets = [.. recent.Secrets, .. practiceSecrets] };
+        }
+        var puzzle = await GenerateAsync(game, league, today, recent, ct, practice: true);
         if (puzzle is null) return null;
 
         puzzle.Status = PuzzleStatus.Practice;

@@ -267,6 +267,59 @@ public class WrongLockerGameTests : IDisposable
     }
 
     [Fact]
+    public async Task Practice_rounds_in_a_row_do_not_repeat_a_link()
+    {
+        var (service, _, ctx) = Engine(3);
+        var ids = new List<int>();
+        for (var i = 0; i < 4; i++)
+        {
+            var practice = await service.StartPracticeAsync(Slug, default);
+            Assert.True(practice.Ok, practice.Error);
+            ids.Add(practice.Result!.PuzzleId);
+        }
+        var keys = (await ctx.Puzzles.Where(p => ids.Contains(p.Id)).ToListAsync())
+            .SelectMany(p => System.Text.Json.JsonSerializer.Deserialize<LockerSecret>(p.SecretJson, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!.Rounds)
+            .Select(r => r.Key)
+            .ToList();
+        Assert.Equal(4 * WrongLockerGame.RoundCount, keys.Count);
+        Assert.Equal(keys.Count, keys.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task The_odd_one_out_is_from_the_same_era_as_the_three()
+    {
+        using var ctx = _db.NewContext();
+        var years = await ctx.Players.Where(p => p.FromYear != null && p.ToYear != null)
+            .ToDictionaryAsync(p => p.Id, p => (From: p.FromYear!.Value, To: p.ToYear!.Value));
+        for (var seed = 1; seed <= 12; seed++)
+        {
+            var (state, secret) = await Today(seed);
+            var rooms = Rooms(state);
+            for (var i = 0; i < rooms.Count; i++)
+            {
+                if (!rooms[i].All(years.ContainsKey)) continue;
+                var odd = secret.Rounds[i].Odd.Id;
+                var three = rooms[i].Where(id => id != odd).Select(id => years[id]).ToList();
+                var middle = three.Average(y => (y.From + y.To) / 2.0);
+                Assert.True(WrongLockerGame.SameEra(years[odd].From, years[odd].To, three.Min(y => y.From), three.Max(y => y.To), middle),
+                    $"seed {seed} room {i}: odd {years[odd]} beside {string.Join(", ", three)}");
+                Assert.True(three.Max(y => (y.From + y.To) / 2.0) - three.Min(y => (y.From + y.To) / 2.0) <= WrongLockerGame.MaxTrioSpread);
+            }
+            ctx.Puzzles.RemoveRange(ctx.Puzzles);
+            await ctx.SaveChangesAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(2000, 2010, 2001, 2012, 2006.0, true)]
+    [InlineData(1975, 1984, 2001, 2012, 2006.0, false)]
+    [InlineData(2005, 2015, 2001, 2012, 2006.0, true)]
+    [InlineData(2012, 2024, 2001, 2012, 2006.0, false)]
+    [InlineData(0, 0, 2001, 2012, 2006.0, false)]
+    public void Era_compares_careers(int first, int last, int from, int to, double middle, bool expected) =>
+        Assert.Equal(expected, WrongLockerGame.SameEra(first, last, from, to, middle));
+
+    [Fact]
     public async Task A_team_link_never_has_an_odd_one_from_the_same_franchise()
     {
         for (var seed = 1; seed <= 30; seed++)

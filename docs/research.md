@@ -123,7 +123,8 @@ Checked again on 2026-11-08 while building the importer: roster rows carry `gsis
 (1,255 of 1,585 rows in 1990, all of them by 1995). From 2016 the season roster files list each player once, with
 his last team, so mid-season trades are only in `weekly_rosters/roster_weekly_{year}.csv` (about 15 MB a season).
 Team codes vary between files and eras (`ARZ`/`ARI`, `BLT`/`BAL`, `SL`/`STL`, `LA`/`LAR`, `HOU` for the Oilers
-until 1996); `src/KnowBall.Infrastructure/Data/nfl-teams.json` maps them. `player_stats/player_stats_season.csv`
+until 1996), and `WAS` covers Washington under three names (Redskins through 2019, Football Team 2020-21,
+Commanders from 2022); `src/KnowBall.Infrastructure/Data/nfl-teams.json` maps them, each name its own team. `player_stats/player_stats_season.csv`
 stops at 2024; later seasons are in the `stats_player` files.
 
 ### Other NFL sources tested

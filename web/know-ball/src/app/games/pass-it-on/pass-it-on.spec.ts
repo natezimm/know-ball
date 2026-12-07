@@ -78,6 +78,15 @@ describe('Pass It On', () => {
     expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Teammate of Don Nelson');
   });
 
+  it('names the teammate initials in the hint from the second miss on', async () => {
+    const second = miss('Larry Bird', 'BOS');
+    second.feedback!.initials = 'J. H.';
+    await open({ guesses: [miss('Magic Johnson', 'BOS'), second] });
+
+    expect(el.querySelector('.hint')?.textContent).toBe('Try J. H. on the 1965–66 Boston Celtics.');
+    expect(dots()).toEqual(['miss', 'miss', '']);
+  });
+
   it('shows team logos beside the abbreviations, and the abbreviation alone when a logo is missing or breaks', async () => {
     const withLogo = link('Don Nelson', 1, 'BOS', 1965);
     withLogo.feedback!.via!.logoUrl = 'https://logos/bos.svg';
