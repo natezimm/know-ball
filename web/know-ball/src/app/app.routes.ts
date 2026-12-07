@@ -302,6 +302,24 @@ export const routes: Routes = [
     } satisfies PageMetaData,
     loadComponent: bornAndRaised,
   },
+  {
+    path: 'born-and-raised/nfl',
+    title: 'Born and Raised NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: 'Born and Raised NFL: five NFL players, one map. Tap the state each one was born in. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: bornAndRaised,
+  },
+  {
+    path: 'born-and-raised/mlb',
+    title: 'Born and Raised MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Born and Raised MLB: five MLB players, one map. Tap the state each one was born in. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: bornAndRaised,
+  },
   { path: 'born-and-raised/puzzle/:puzzleId', title: 'Born and Raised — Know Ball', data: archive, loadComponent: bornAndRaised },
   {
     path: 'mockups',

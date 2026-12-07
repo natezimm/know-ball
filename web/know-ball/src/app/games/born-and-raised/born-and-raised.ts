@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
-import { GameState, GuessRecord } from '../../core/game-api';
+import { GameState, GuessRecord, League } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { loadFromRoute } from '../../core/puzzle-route';
 import { Avatar } from '../../shared/avatar/avatar';
@@ -131,12 +131,12 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
   providers: [GameStore],
   template: `
     <app-game-shell
-      name="Born and Raised" trim="var(--teal)" includeInactive practice
+      name="Born and Raised" trim="var(--teal)" includeInactive practice [leagues]="['nba', 'nfl', 'mlb']"
       [points]="points()" [winAt]="winAt" [marks]="marks()" [shareRows]="[share()]"
       [resultName]="placedLabel()" [resultImage]="pin"
     >
       <div help>
-        <p>Five NBA players born in the United States, one at a time. Tap the state each one was born in, then press Guess.</p>
+        <p>Five players from one league, all born in the United States, one at a time. Tap the state each one was born in, then press Guess.</p>
         <p>
           Right on the first try scores 2 points and on the second try 1. A miss tells you how many miles the middle of
           your state is from his birthplace and which way to go, and says so when your state borders the right one.
@@ -310,6 +310,8 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
 export class BornAndRaised {
   /** From the address: a past or practice puzzle's id; absent for today's. */
   readonly puzzleId = input<string>();
+  /** The edition from the route: "nfl" or "mlb", or none for the NBA. */
+  readonly league = input<League>();
 
   protected readonly store = inject(GameStore);
 
@@ -373,7 +375,7 @@ export class BornAndRaised {
   });
 
   constructor() {
-    loadFromRoute(this.store, 'born-and-raised', this.puzzleId);
+    loadFromRoute(this.store, 'born-and-raised', this.puzzleId, this.league);
     // A new puzzle starts with nothing picked.
     const puzzle = computed(() => this.state()?.puzzleId);
     effect(() => {

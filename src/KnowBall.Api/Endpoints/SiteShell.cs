@@ -44,7 +44,7 @@ public static partial class SiteShell
         ["trophy-room"] = new("Trophy Room — Know Ball", "One season's trophy shelf. Name every award winner before your fourth miss. A new puzzle every day.", "trophy-room"),
         ["wrong-locker"] = new("Wrong Locker — Know Ball", "Four players, one locker room, and one who does not belong. Find him in five rooms before your third miss. A new NBA and NFL puzzle every day.", "wrong-locker"),
         ["draft-class"] = new("Draft Class — Know Ball", "Five players from one draft class. Put them back in the order they were picked, in three tries. A new NBA and NFL puzzle every day.", "draft-class"),
-        ["born-and-raised"] = new("Born and Raised — Know Ball", "Five players, one map. Tap the state each one was born in. A new puzzle every day.", "born-and-raised"),
+        ["born-and-raised"] = new("Born and Raised — Know Ball", "Five players, one map. Tap the state each one was born in. A new NBA, NFL and MLB puzzle every day.", "born-and-raised"),
         ["numbers-dont-lie"] = new("Numbers Don't Lie — Know Ball", "Five questions about sports records, nicknames, famous numbers and history. A new quiz every day.", "numbers-dont-lie"),
     };
 

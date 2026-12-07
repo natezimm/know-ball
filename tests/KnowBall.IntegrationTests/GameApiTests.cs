@@ -303,10 +303,10 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
 
         // 1 + 2 + 2 + 2 + 2 = 9 points: the stats count the win at 9, and the home page and recent results say 9.
         var stats = await Json(await client.GetAsync("/api/me/stats"));
-        var mine = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "born-and-raised");
+        var mine = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "born-and-raised" && s.GetProperty("league").GetString() == "nba");
         Assert.Equal(1, mine.GetProperty("distribution")[8].GetInt32());
         var today = await Json(await client.GetAsync("/api/me/today"));
-        Assert.Equal(9, today.EnumerateArray().Single(t => t.GetProperty("game").GetString() == "born-and-raised").GetProperty("guesses").GetInt32());
+        Assert.Equal(9, today.EnumerateArray().Single(t => t.GetProperty("game").GetString() == "born-and-raised" && t.GetProperty("league").GetString() == "nba").GetProperty("guesses").GetInt32());
         var history = await Json(await client.GetAsync("/api/me/history"));
         Assert.Equal(("born-and-raised", "won", 9, 10), (history[0].GetProperty("game").GetString(), history[0].GetProperty("status").GetString(),
             history[0].GetProperty("guesses").GetInt32(), history[0].GetProperty("maxGuesses").GetInt32()));
@@ -511,7 +511,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
              "trophy-room nba", "trophy-room nfl", "trophy-room mlb", "trophy-room nhl",
              "wrong-locker nba", "wrong-locker nfl",
              "draft-class nba", "draft-class nfl",
-             "born-and-raised nba"],
+             "born-and-raised nba", "born-and-raised nfl", "born-and-raised mlb"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));
     }
 

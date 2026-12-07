@@ -140,20 +140,23 @@ The site's pages are `/draft-class` and `/draft-class/nfl`.
 
 ## Born and Raised
 
-Born and Raised (`born-and-raised`, NBA only) runs on the same endpoints as the player games, but a guess is a state:
+Born and Raised (`born-and-raised`, NBA, NFL and MLB editions) runs on the same endpoints as the player games, but a guess is a state:
 `POST /api/born-and-raised/{puzzleId}/guess` takes `{ "state": "IL", "requestId": "<uuid>" }`, a postal code with
 DC counted as one, instead of `playerId`. The payload is five players (`players`: `playerId`, `name`, `headshotUrl`,
 `position`, `fromYear`, `toYear`, `college`) in the order they are played; their birthplaces stay in the secret.
 Each round allows two tries. A guess's `feedback` carries `round` and `state`, then `points` (2 on the first try, 1
 on the second) for a hit, or `miles` from the guessed state's middle to the birthplace, `direction` (one of eight
 compass points) and `nextDoor` (when the guess borders the right state) for a miss. The guess that ends a round adds
-`answer` (`state`, `stateName`, `place`), so the page can show where that player was born before the next one; the
+`answer` (`state`, `stateName`, `place`, and `latitude` and `longitude` when known), so the page can pin the town
+where that player was born before the next one; the
 others stay hidden until the day is over. A result's `score` is points out of 10, and six or more is a win.
 
 Birthplaces are Wikidata's coordinates, placed in a state by the Census Bureau's cartographic boundaries (public
 domain, simplified by `web/know-ball/scripts/build-born-and-raised-map.mjs` into
 `src/KnowBall.Application/Games/BornAndRaised/Data/states.json`). A coastal birthplace within 15 miles of a state's
-outline counts as in it. Dailies draw from the 300 best-known players with a US birthplace, practice from 1,200.
+outline counts as in it. `place` is the town alone (MLB records add the state). Dailies draw from the 300
+best-known players with a US birthplace in the edition's league, practice from 1,200, and a day takes at most two
+states from each Census region, so the five spread over at least three regions.
 
 ## Letter Jacket
 
