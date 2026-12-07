@@ -114,7 +114,11 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
         }
         // The round is over on a hit or its last miss: say where he was born, so the page can show it before the next player.
         if (correct || tried.Count + 1 >= TriesPerRound)
-            feedback["answer"] = new JsonObject { ["state"] = answer.State, ["stateName"] = answer.StateName, ["place"] = answer.Place };
+            feedback["answer"] = new JsonObject
+            {
+                ["state"] = answer.State, ["stateName"] = answer.StateName, ["place"] = answer.Place,
+                ["latitude"] = answer.Latitude, ["longitude"] = answer.Longitude,
+            };
 
         return new PlaceJudgement(new GuessRecord(answer.PlayerId, state.Name, null, correct, feedback, requestId, Place: state.Code));
     }

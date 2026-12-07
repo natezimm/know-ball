@@ -163,6 +163,9 @@ public class BornAndRaisedGameTests : IDisposable
         var s = (await service.GuessPlaceAsync(Slug, id, answers[0], Me, CancellationToken.None)).Result!;
         Assert.Equal(2, (int)s.Guesses[0].Feedback!["points"]!);
         Assert.Equal(answers[0], (string)s.Guesses[0].Feedback!["answer"]!["state"]!);
+        // With the town's point, so the page can pin it on the map.
+        Assert.Equal(secret.Players[0].Latitude, (double)s.Guesses[0].Feedback!["answer"]!["latitude"]!);
+        Assert.Equal(secret.Players[0].Longitude, (double)s.Guesses[0].Feedback!["answer"]!["longitude"]!);
         Assert.Equal(secret.Players[0].PlayerId, s.Guesses[0].PlayerId);
 
         // Round 2: a miss tells how far and which way, then a hit for half.

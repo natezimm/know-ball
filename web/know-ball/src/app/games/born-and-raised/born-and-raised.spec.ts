@@ -4,7 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GuessRecord } from '../../core/game-api';
 import { gameState } from '../../core/testing';
-import { BornAndRaised, BornFeedback, BornPayload, bornRounds, placeName, shareMarks } from './born-and-raised';
+import { BornAndRaised, BornFeedback, BornPayload, bornRounds, missArrow, pinPoint, placeName, shareMarks } from './born-and-raised';
+import { mapPoint } from './projection';
 import { US_STATES } from './us-map';
 
 const player = (playerId: number, name: string) => ({ playerId, name, headshotUrl: null, position: 'G', fromYear: 2004, toYear: 2026, college: null });
@@ -46,6 +47,39 @@ describe('Born and Raised', () => {
       expect(placeName(akron)).toBe('Akron, Ohio');
       expect(placeName({ state: 'NY', stateName: 'New York', place: 'New York' })).toBe('New York');
       expect(placeName({ state: 'NY', stateName: 'New York', place: null })).toBe('New York');
+    });
+
+    it('puts a birthplace on its town, inside its state, and Alaska and Hawaii in their boxes', () => {
+      const at = (lat: number, lon: number, code: string) => {
+        const p = mapPoint(lat, lon);
+        const st = US_STATES.find((s) => s.code === code)!;
+        return Math.hypot(p.x - st.x, p.y - st.y);
+      };
+      // Each town lies within a few dozen map units of its state's middle.
+      expect(at(41.08, -81.52, 'OH')).toBeLessThan(40); // Akron
+      expect(at(41.88, -87.63, 'IL')).toBeLessThan(80); // Chicago
+      expect(at(61.22, -149.9, 'AK')).toBeLessThan(90); // Anchorage
+      expect(at(21.31, -157.86, 'HI')).toBeLessThan(90); // Honolulu
+      // Without a point, the pin goes to the state's middle.
+      const ohio = US_STATES.find((s) => s.code === 'OH')!;
+      expect(pinPoint(akron)).toEqual({ x: ohio.x, y: ohio.y });
+      expect(pinPoint({ ...akron, latitude: 41.08, longitude: -81.52 })).toEqual(mapPoint(41.08, -81.52));
+    });
+
+    it('draws a miss as an arrow from the guessed state, the way to go and as long as the miles', () => {
+      const texas = US_STATES.find((s) => s.code === 'TX')!;
+      const near = missArrow(tap('TX', 'Texas', false, { round: 0, state: 'TX', miles: 300, direction: 'north' }))!;
+      expect(near.x1).toBe(texas.x);
+      expect(near.y1).toBe(texas.y);
+      expect(near.x2).toBe(texas.x);
+      expect(near.y2).toBeLessThan(texas.y);
+      const far = missArrow(tap('TX', 'Texas', false, { round: 0, state: 'TX', miles: 1200, direction: 'northeast' }))!;
+      expect(far.x2).toBeGreaterThan(texas.x);
+      expect(texas.y - far.y2).toBeGreaterThan(texas.y - near.y2 - 1);
+      // Very far misses are capped so the arrow stays on the map; a hit has none.
+      const huge = missArrow(tap('TX', 'Texas', false, { round: 0, state: 'TX', miles: 5000, direction: 'east' }))!;
+      expect(huge.x2 - huge.x1).toBeLessThanOrEqual(260);
+      expect(missArrow(tap('OH', 'Ohio', true, { round: 0, state: 'OH', points: 2, answer: akron }))).toBeNull();
     });
 
     it('has a map outline for all fifty states and DC', () => {
@@ -127,6 +161,7 @@ describe('Born and Raised', () => {
       expect(el.querySelector('.note')?.textContent).toContain('Not Maryland, but next door · 1,234 miles off, go northwest');
       expect(el.querySelector('.note')?.classList).toContain('warm');
       expect(path('MD').classList).toContain('tried');
+      expect(el.querySelector('.map .arrow line')).not.toBeNull();
       expect(el.querySelector<HTMLButtonElement>('.small button:nth-child(8)')?.disabled).toBe(true);
     });
 

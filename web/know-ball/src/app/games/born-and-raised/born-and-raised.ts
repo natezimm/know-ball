@@ -4,6 +4,7 @@ import { GameStore } from '../../core/game-store';
 import { loadFromRoute } from '../../core/puzzle-route';
 import { Avatar } from '../../shared/avatar/avatar';
 import { GameShell } from '../../shared/game-shell/game-shell';
+import { UNITS_PER_MILE, compassStep, mapPoint } from './projection';
 import { MAP_HEIGHT, MAP_WIDTH, US_STATES } from './us-map';
 
 /** One player to place: what the card shows. */
@@ -26,6 +27,9 @@ export interface BornPlace {
   state: string;
   stateName: string;
   place: string | null;
+  /** The town's point, for its pin on the map; absent from puzzles saved before pins. */
+  latitude?: number;
+  longitude?: number;
 }
 
 /** What a tap was told: points for a hit; for a miss how far and which way, and whether it borders the right state. */
@@ -71,7 +75,7 @@ export function bornRounds(payload: BornPayload, guesses: GuessRecord<BornFeedba
       index,
       player,
       guesses: mine,
-      answer: ended ?? (revealed ? { state: revealed.state, stateName: revealed.stateName, place: revealed.place } : null),
+      answer: ended ?? (revealed ? { state: revealed.state, stateName: revealed.stateName, place: revealed.place, latitude: revealed.latitude, longitude: revealed.longitude } : null),
       points: mine.reduce((sum, g) => sum + (g.correct ? (g.feedback?.points ?? 0) : 0), 0),
     };
   });
@@ -83,6 +87,30 @@ export function placeName(answer: BornPlace): string {
 }
 
 /** One share mark per player: ● first try, ◐ second try, ○ missed. */
+/** Where a birthplace goes on the map: its town when the point is known, else its state's middle. */
+export function pinPoint(answer: BornPlace): { x: number; y: number } | null {
+  if (answer.latitude != null && answer.longitude != null) return mapPoint(answer.latitude, answer.longitude);
+  const state = US_STATES.find((s) => s.code === answer.state);
+  return state ? { x: state.x, y: state.y } : null;
+}
+
+/** The shortest and longest a miss's arrow is drawn, in map units, so a near miss still shows and a far one stays on the map. */
+const ARROW_MIN = 36;
+const ARROW_MAX = 260;
+
+/**
+ * A miss drawn on the map: from the middle of the guessed state, the way the server said to go, as long as the miles
+ * it said. It shows no more than the note does.
+ */
+export function missArrow(guess: GuessRecord<BornFeedback>): { x1: number; y1: number; x2: number; y2: number } | null {
+  const from = US_STATES.find((s) => s.code === guess.place);
+  const step = compassStep(guess.feedback?.direction);
+  if (!from || !step || guess.correct || guess.feedback?.miles == null) return null;
+  const length = Math.min(ARROW_MAX, Math.max(ARROW_MIN, guess.feedback.miles * UNITS_PER_MILE));
+  const round = (n: number) => Math.round(n * 10) / 10;
+  return { x1: from.x, y1: from.y, x2: round(from.x + step[0] * length), y2: round(from.y + step[1] * length) };
+}
+
 export function shareMarks(rounds: BornRound[]): string {
   return rounds.map((r) => (r.points >= 2 ? '●' : r.points === 1 ? '◐' : '○')).join('');
 }
@@ -112,7 +140,8 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
         <p>
           Right on the first try scores 2 points and on the second try 1. A miss tells you how many miles the middle of
           your state is from his birthplace and which way to go, and says so when your state borders the right one.
-          After two misses the answer is shown and the next player comes up.
+          The arrow on the map points the way, and the farther off you are, the longer it is. After two misses the
+          answer is shown, with a pin on the town he was born in, and the next player comes up.
         </p>
         <p>The day is out of 10 points. Score {{ winAt }} or more to win and keep your streak going.</p>
         <p>Washington, D.C. counts as a state. The small states also have buttons under the map, and every state is in the list below it.</p>
@@ -145,16 +174,28 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
                 [attr.aria-label]="st.name" (click)="pick(st.code)"
               ><title>{{ st.name }}</title></path>
             }
-            @if (!r) {
-              @for (round of rs; track round.index) {
-                @if (round.answer; as a) {
-                  @if (labelOf(a.state); as at) {
-                    <g class="tag" [attr.transform]="'translate(' + at.x + ' ' + at.y + ')'">
-                      <circle r="13" /><text dy="5">{{ round.index + 1 }}</text>
-                    </g>
-                  }
-                }
-              }
+            <defs>
+              <marker id="bar-head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <polygon points="0,0 10,5 0,10" />
+              </marker>
+            </defs>
+            @if (arrow(); as a) {
+              <g class="arrow" aria-hidden="true">
+                <circle [attr.cx]="a.x1" [attr.cy]="a.y1" r="5" />
+                <line [attr.x1]="a.x1" [attr.y1]="a.y1" [attr.x2]="a.x2" [attr.y2]="a.y2" marker-end="url(#bar-head)" />
+              </g>
+            }
+            @for (p of pins(); track p.index) {
+              <g class="pin" [attr.transform]="'translate(' + p.x + ' ' + p.y + ')'">
+                <title>{{ p.label }}</title>
+                <g class="drop">
+                  <line y2="-16" />
+                  <circle class="dot" r="4" />
+                  <g class="tag" transform="translate(0 -26)">
+                    <circle r="12" /><text dy="5">{{ p.index + 1 }}</text>
+                  </g>
+                </g>
+              </g>
             }
           </svg>
         </figure>
@@ -227,6 +268,16 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
     .map path.tried { fill: var(--red); cursor: not-allowed; }
     .map path.answer { fill: var(--teal); }
     .map.busy path, .map.over path { pointer-events: none; }
+    .pin { pointer-events: none; }
+    .pin .drop { animation: bar-drop var(--dur-base) ease-out both; }
+    .pin line { stroke: var(--navy); stroke-width: 2.5; }
+    .pin .dot { fill: var(--mustard); stroke: var(--navy); stroke-width: 2; }
+    .arrow { pointer-events: none; color: var(--navy); }
+    .arrow circle { fill: var(--navy); }
+    .arrow line { stroke: var(--navy); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 7; }
+    #bar-head polygon { fill: var(--navy); }
+    @keyframes bar-drop { from { opacity: 0; transform: translateY(-12px); } }
+    @media (prefers-reduced-motion: reduce) { .pin .drop { animation: none; } }
     .tag circle { fill: var(--navy); stroke: var(--surface); stroke-width: 2; }
     .tag text { fill: var(--cream); font: 400 var(--fs-sm)/1 var(--display); text-anchor: middle; pointer-events: none; }
 
@@ -283,6 +334,24 @@ export class BornAndRaised {
   protected readonly placedLabel = computed(() => {
     const placed = this.rounds().filter((r) => r.points > 0).length;
     return `${placed} of ${this.rounds().length} placed`;
+  });
+  /**
+   * Pins on the map: each birthplace once the day is over, and while it is on, the last player's until this player's
+   * first try, as his state stays lit.
+   */
+  protected readonly pins = computed(() => {
+    const r = this.current();
+    const rounds = this.rounds();
+    const shown = !r ? rounds : r.guesses.length ? [] : rounds.slice(Math.max(0, r.index - 1), r.index);
+    return shown.flatMap((round) => {
+      const at = round.answer && pinPoint(round.answer);
+      return at ? [{ index: round.index, x: at.x, y: at.y, label: `${round.player.name}: ${placeName(round.answer!)}` }] : [];
+    });
+  });
+  /** The miss to draw for the player now up: his first try, until his second. */
+  protected readonly arrow = computed(() => {
+    const miss = this.current()?.guesses[0];
+    return miss ? missArrow(miss) : null;
   });
   /** States already tried for this player. */
   protected readonly tried = computed(() => new Set((this.current()?.guesses ?? []).map((g) => g.place ?? '')));
@@ -343,10 +412,6 @@ export class BornAndRaised {
 
   protected nameOf(code: string): string {
     return STATE_NAMES.get(code) ?? code;
-  }
-
-  protected labelOf(code: string): { x: number; y: number } | null {
-    return US_STATES.find((s) => s.code === code) ?? null;
   }
 
   /** "PG · 2004–2026 · Kentucky". */
