@@ -69,7 +69,8 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
             .Select(p => new { p.Id, p.Popularity })
             .Take(PoolSize * 4)
             .ToListAsync(cancellationToken);
-        var popularity = known.ToDictionary(p => p.Id, p => p.Popularity);
+        // Every player's fame, not just the pool's, so the answer chain can prefer names people know.
+        var popularity = await PopularityAsync(context.League.Id, cancellationToken);
         // Ends need a few seasons on record, so their era and teams are clear.
         var pool = known.Where(p => graph.SpellsOf(p.Id).Select(s => s.Season).Distinct().Count() >= 3).Take(PoolSize).ToList();
         if (pool.Count < 2) return null;
@@ -128,9 +129,14 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
             return new GuessEvaluation(false, feedback, Miss: false, EndsRound: links >= MaxLinks);
         }
 
-        // A miss earns a hint: a team the current player was on with someone a link nearer the end.
+        // A miss earns a hint toward a teammate a link nearer the end: the team-season they shared with the current
+        // player, and from the second miss on, that teammate's initials too.
         var miss = new JsonObject { ["notTeammate"] = true };
-        if (await HintAsync(puzzle, current, secret.EndId, chain, cancellationToken) is { } hint) miss["hint"] = GameJson.Node(hint);
+        if (await HintAsync(puzzle, secret, current, chain, cancellationToken) is { } hint)
+        {
+            miss["hint"] = GameJson.Node(hint.Via);
+            if (earlier.Count(g => g.IsMiss) >= 1) miss["initials"] = Initials(hint.Name);
+        }
         return new GuessEvaluation(false, miss);
     }
 
@@ -195,8 +201,9 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         var stops = new List<PassStop>();
         foreach (var row in rows.OrderBy(r => r.Season))
         {
-            if (stops.Count > 0 && stops[^1].Abbreviation == row.Abbreviation) stops[^1] = stops[^1] with { To = row.Season };
-            else stops.Add(new PassStop(row.Abbreviation, $"{row.City} {row.Name}".Trim(), row.Season, row.Season, row.LogoUrl));
+            var name = $"{row.City} {row.Name}".Trim();
+            if (stops.Count > 0 && stops[^1].Abbreviation == row.Abbreviation && stops[^1].Team == name) stops[^1] = stops[^1] with { To = row.Season };
+            else stops.Add(new PassStop(row.Abbreviation, name, row.Season, row.Season, row.LogoUrl));
         }
         return stops;
     }
@@ -207,18 +214,40 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         return new PassVia(team.Abbreviation, team.FullName, spell.Season, team.LogoUrl);
     }
 
-    private async Task<PassVia?> HintAsync(Puzzle puzzle, int current, int endId, IReadOnlyCollection<int> chain, CancellationToken ct)
+    /// <summary>
+    /// The teammate a hint points to, and the team-season that joins them to <paramref name="current"/>. Where the
+    /// current player is on the answer chain it is the chain's next player, so the hints and the answer agree;
+    /// otherwise it is the best-known teammate a link nearer the end.
+    /// </summary>
+    private async Task<(PassVia Via, string Name)?> HintAsync(Puzzle puzzle, PassSecret secret, int current, IReadOnlyCollection<int> chain, CancellationToken ct)
     {
-        var toEnd = await DistancesToEndAsync(puzzle, endId, ct);
+        var onPath = secret.Path.Select(s => s.PlayerId).ToList().IndexOf(current);
+        if (onPath >= 0 && onPath < secret.Path.Count - 1 && secret.Path[onPath + 1] is { Via: { } via } next && !chain.Contains(next.PlayerId))
+            return (via, next.Name);
+
+        var toEnd = await DistancesToEndAsync(puzzle, secret.EndId, ct);
         // Only the current player's teams matter for the next link, so the graph here is just those franchises.
         var teams = (await SpellsAsync(puzzle.LeagueId, [current], ct)).Select(s => s.TeamId).Distinct().ToList();
         var graph = new TeammateGraph(await SpellsAsync(puzzle.LeagueId, null, ct, teams));
-        var popularity = await db.Players.AsNoTracking()
-            .Where(p => p.LeagueId == puzzle.LeagueId && p.Popularity > 0)
+        var popularity = await PopularityAsync(puzzle.LeagueId, ct);
+        if (graph.CloserVia(current, toEnd, id => popularity.GetValueOrDefault(id), chain.ToHashSet()) is not { } n) return null;
+        var name = await db.Players.AsNoTracking().Where(p => p.Id == n.Mate).Select(p => p.FullName).FirstAsync(ct);
+        return (await ViaAsync(n.Via, ct), name);
+    }
+
+    private Task<Dictionary<int, double>> PopularityAsync(int leagueId, CancellationToken ct) =>
+        db.Players.AsNoTracking()
+            .Where(p => p.LeagueId == leagueId && p.Popularity > 0)
             .Select(p => new { p.Id, p.Popularity })
             .ToDictionaryAsync(p => p.Id, p => p.Popularity, ct);
-        var next = graph.CloserVia(current, toEnd, id => popularity.GetValueOrDefault(id), chain.ToHashSet());
-        return next is { } n ? await ViaAsync(n.Via, ct) : null;
+
+    private static readonly HashSet<string> Suffixes = new(StringComparer.OrdinalIgnoreCase) { "Jr.", "Jr", "Sr.", "Sr", "II", "III", "IV", "V" };
+
+    /// <summary>A name's initials, "Karl-Anthony Towns" as "K. T.", leaving out suffixes such as "Jr.".</summary>
+    internal static string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !Suffixes.Contains(w) && char.IsLetter(w[0])).ToList();
+        return string.Join(' ', parts.Select(w => $"{char.ToUpperInvariant(w[0])}."));
     }
 
     /// <summary>

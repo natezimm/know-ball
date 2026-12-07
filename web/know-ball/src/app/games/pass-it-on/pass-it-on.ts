@@ -44,7 +44,8 @@ export interface PassPayload {
 /**
  * A name that linked carries the team-season that joined it and the player's teams; `link` counts the names so far,
  * and is absent on the end player, whose guess is the correct one. A miss may carry a hint: a team the last player in
- * the chain was on with someone a link nearer the end. `again` and `inChain` are names that cost nothing.
+ * the chain was on with someone a link nearer the end, and from the second miss on that someone's `initials`. `again`
+ * and `inChain` are names that cost nothing.
  */
 export interface PassFeedback {
   link?: number;
@@ -52,6 +53,7 @@ export interface PassFeedback {
   teams?: PassStop[];
   notTeammate?: true;
   hint?: PassVia;
+  initials?: string;
   again?: true;
   inChain?: true;
 }
@@ -216,7 +218,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
               } @else {
                 <b>{{ g.name }}</b> never played with {{ current()?.name }} · miss
                 @if (g.feedback?.hint; as hint) {
-                  <span class="hint">@if (showLogo(hint)) { <img class="logo" [src]="hint.logoUrl" alt="" (error)="logoFailed(hint)" /> }Try the {{ seasonOf(hint.season) }} {{ hint.team }}.</span>
+                  <span class="hint">@if (showLogo(hint)) { <img class="logo" [src]="hint.logoUrl" alt="" (error)="logoFailed(hint)" /> }@if (g.feedback?.initials; as initials) {Try {{ initials }} on the {{ seasonOf(hint.season) }} {{ hint.team }}.} @else {Try the {{ seasonOf(hint.season) }} {{ hint.team }}.}</span>
                 }
               }
             </p>
@@ -378,8 +380,11 @@ export class PassItOn {
     loadFromRoute(this.store, 'pass-it-on', this.puzzleId, this.league);
     // On a phone the note under the chain is below the fold, so the miss and its hint are also said by the guess box.
     noticeOnMiss(this.store, this.state, (now) => {
-      const hint = (now.guesses.at(-1)?.feedback as PassFeedback | null)?.hint;
-      return hint ? `Try the ${this.seasonOf(hint.season)} ${hint.team}.` : null;
+      const feedback = now.guesses.at(-1)?.feedback as PassFeedback | null;
+      const hint = feedback?.hint;
+      if (!hint) return null;
+      const where = `the ${this.seasonOf(hint.season)} ${hint.team}`;
+      return feedback?.initials ? `Try ${feedback.initials} on ${where}.` : `Try ${where}.`;
     });
   }
 

@@ -34,7 +34,11 @@
     {"key": "WAS", "abbreviation": "WAS", "city": "Washington", "name": "Commanders", "conference": "NFC", "division": "NFC East", "logoUrl": "https://a.espncdn.com/i/teamlogos/nfl/500/wsh.png"}
   ],
   "aliases": {"ARZ": "ARI", "BLT": "BAL", "CLV": "CLE", "HST": "HOU", "SL": "STL", "LAR": "LA"},
-  "seasonal": [ {"code": "HOU", "throughSeason": 1996, "identity": "OIL"} ],
+  "seasonal": [
+    {"code": "HOU", "throughSeason": 1996, "identity": "OIL"},
+    {"code": "WAS", "throughSeason": 2019, "identity": "WASR"},
+    {"code": "WAS", "throughSeason": 2021, "identity": "WFT"}
+  ],
   "former": [
     {"code": "PHO", "city": "Phoenix", "name": "Cardinals", "franchise": "ARI"},
     {"code": "RAM", "city": "Los Angeles", "name": "Rams", "franchise": "LA"},
@@ -42,6 +46,8 @@
     {"code": "RAI", "city": "Los Angeles", "name": "Raiders", "franchise": "LV"},
     {"code": "OAK", "city": "Oakland", "name": "Raiders", "franchise": "LV"},
     {"code": "SD", "city": "San Diego", "name": "Chargers", "franchise": "LAC"},
-    {"code": "OIL", "city": "Houston", "name": "Oilers", "franchise": "TEN"}
+    {"code": "OIL", "city": "Houston", "name": "Oilers", "franchise": "TEN"},
+    {"code": "WASR", "city": "Washington", "name": "Redskins", "franchise": "WAS", "abbreviation": "WAS"},
+    {"code": "WFT", "city": "Washington", "name": "Football Team", "franchise": "WAS", "abbreviation": "WAS"}
   ]
 }

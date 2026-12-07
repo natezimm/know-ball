@@ -248,8 +248,10 @@ public sealed class BackOfTheCardGame(ITriviaDb db) : IGame
     {
         var won = awards.ToHashSet(StringComparer.Ordinal);
         if (won.Contains(AwardTypes.Mvp)) return "MVP";
+        if (won.Contains(AwardTypes.AbaMvp)) return "ABA MVP";
         if (won.Contains(AwardTypes.DefensivePlayer)) return "DPOY";
         if (won.Contains(AwardTypes.Rookie)) return "ROY";
+        if (won.Contains(AwardTypes.AbaRookie)) return "ABA ROY";
         if (won.Contains(AwardTypes.SixthMan)) return "6MOY";
         if (won.Contains(AwardTypes.MostImproved)) return "MIP";
         if (won.Any(a => a.StartsWith(AwardTypes.AllLeague, StringComparison.Ordinal))) return "All-NBA";

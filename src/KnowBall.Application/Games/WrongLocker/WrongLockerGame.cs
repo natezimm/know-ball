@@ -53,6 +53,10 @@ public static class LockerKinds
 /// other three of the four share anything at all that the generator knows of, including softer links such as a
 /// franchise, an All-Star selection or the Hall of Fame. A player is in at most one room a day, so a tap names its room.
 /// </para>
+/// <para>
+/// The three come from one era and the odd player's career sits in it too, so the years never give him away. Links
+/// rest across the dailies and the latest practice rounds, so round after round brings new schools, teams and classes.
+/// </para>
 /// </summary>
 public sealed class WrongLockerGame(ITriviaDb db) : IGame
 {
@@ -67,6 +71,12 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
     public const int PlayerRestPuzzles = 5;
     /// <summary>At most this many rooms a day are built on the same kind of link.</summary>
     public const int MaxRoundsPerKind = 2;
+    /// <summary>When the pool is too small for <see cref="LinkRestPuzzles"/>, links from this many puzzles still rest.</summary>
+    public const int ShortLinkRestPuzzles = 10;
+    /// <summary>The middles of the three sharing players' careers are at most this many years apart.</summary>
+    public const int MaxTrioSpread = 10;
+    /// <summary>The middle of the odd player's career is at most this many years from the three's, so his era gives nothing away.</summary>
+    public const int MaxEraGap = 6;
 
     public GameType Type => GameType.WrongLocker;
     public string Slug => GameSlug;
@@ -88,14 +98,18 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
         if (people.Count < PlayersPerRound * RoundCount) return null;
 
         var recent = (context.RecentSecrets ?? []).Select(ReadSecret).OfType<LockerSecret>().ToList();
-        var restingLinks = recent.TakeLast(LinkRestPuzzles).SelectMany(s => s.Rounds).Select(r => r.Key).ToHashSet();
+        HashSet<string> LinksOf(int puzzles) => recent.TakeLast(puzzles).SelectMany(s => s.Rounds).Select(r => r.Key).ToHashSet();
+        var restingLinks = LinksOf(LinkRestPuzzles);
         var restingPlayers = recent.TakeLast(PlayerRestPuzzles)
             .SelectMany(s => s.Rounds).Select(r => r.Odd.Id).ToHashSet();
 
-        // A strict pass first; if the pool is too small for it, let recently seen players back in, then recent links.
-        return Build(people, context, restingLinks, restingPlayers)
-            ?? Build(people, context, restingLinks, [])
-            ?? Build(people, context, [], []);
+        // A strict pass first; if the pool is too small for it, let recently seen players back in, then older links.
+        // Only a league too small for all of that may mix eras in a room, and only then bring back every link.
+        return Build(people, context, restingLinks, restingPlayers, sameEra: true)
+            ?? Build(people, context, restingLinks, [], sameEra: true)
+            ?? Build(people, context, LinksOf(ShortLinkRestPuzzles), [], sameEra: true)
+            ?? Build(people, context, restingLinks, [], sameEra: false)
+            ?? Build(people, context, [], [], sameEra: false);
     }
 
     public Task<GuessEvaluation> EvaluateAsync(Puzzle puzzle, Player guess, CancellationToken cancellationToken)
@@ -151,7 +165,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
         catch (System.Text.Json.JsonException) { return null; }
     }
 
-    private static GeneratedPuzzle? Build(List<Person> people, GenerationContext context, HashSet<string> restingLinks, HashSet<int> restingPlayers)
+    private static GeneratedPuzzle? Build(List<Person> people, GenerationContext context, HashSet<string> restingLinks, HashSet<int> restingPlayers, bool sameEra)
     {
         var random = context.Random;
         var used = new HashSet<int>();
@@ -170,7 +184,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
             foreach (var kind in kinds)
             {
                 if (kindCounts[kind] >= MaxRoundsPerKind) continue;
-                room = Room(people, kind, context, used, usedLinks, restingLinks, restingPlayers);
+                room = Room(people, kind, context, used, usedLinks, restingLinks, restingPlayers, sameEra);
                 if (room is not null) break;
             }
             if (room is not { } built) return null;
@@ -191,7 +205,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
     /// <summary>One room built on a link of <paramref name="kind"/>, or null when none can be proved.</summary>
     private static (LockerAnswer, List<Person>)? Room(
         List<Person> people, string kind, GenerationContext context, HashSet<int> used, HashSet<string> usedLinks,
-        HashSet<string> restingLinks, HashSet<int> restingPlayers)
+        HashSet<string> restingLinks, HashSet<int> restingPlayers, bool sameEra)
     {
         var random = context.Random;
         var free = people.Where(p => !used.Contains(p.Id) && !restingPlayers.Contains(p.Id)).ToList();
@@ -203,9 +217,10 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
             .ToList();
         if (groups.Count == 0) return null;
 
-        // Groups of well-known players come up more often.
+        // Groups of well-known players come up more often, but only by the square root of their fame, so the few
+        // famous groups (a dynasty, a big school) do not crowd out the rest day after day.
         var order = groups
-            .Select(g => (Group: g, Roll: random.NextDouble() * g.Members.OrderByDescending(p => p.Popularity).Take(3).Sum(p => p.Popularity + 10)))
+            .Select(g => (Group: g, Roll: random.NextDouble() * Math.Sqrt(g.Members.OrderByDescending(p => p.Popularity).Take(3).Sum(p => p.Popularity + 10))))
             .OrderByDescending(x => x.Roll)
             .Take(40)
             .Select(x => x.Group);
@@ -214,13 +229,15 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
         {
             for (var attempt = 0; attempt < 6; attempt++)
             {
-                var three = PickThree(group, random);
+                if (PickThree(group, random, sameEra) is not { } three) continue;
                 var (from, to) = (three.Min(p => p.First), three.Max(p => p.Last));
+                var middle = three.Average(p => p.Middle);
                 var franchise = kind == LockerKinds.Season ? FranchiseOf(link, three[0]) : null;
                 var candidates = free
                     .Where(p => !three.Contains(p) && !p.Links.Contains(link) && Knows(p, kind) && (franchise is null || !p.Links.Contains(franchise)))
-                    // The odd one out played in the same years where possible, so the era gives nothing away.
-                    .OrderByDescending(p => p.Last >= from - 3 && p.First <= to + 3)
+                    // The odd one out played in the same years as the three, so his era gives nothing away.
+                    .Where(p => !sameEra || SameEra(p, from, to, middle))
+                    .OrderByDescending(p => SameEra(p, from, to, middle))
                     .ThenBy(_ => random.Next())
                     .Take(80);
                 foreach (var odd in candidates)
@@ -234,18 +251,32 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
         return null;
     }
 
-    private static List<Person> PickThree(List<Person> group, Random random)
+    /// <summary>
+    /// Three of the group, the first by fame. With <paramref name="sameEra"/> the others come from players whose careers
+    /// sit near his, so a school or an award does not put a 1970s star beside a 2010s one; null when he has no such company.
+    /// </summary>
+    private static List<Person>? PickThree(List<Person> group, Random random, bool sameEra)
     {
-        var left = group.ToList();
-        var three = new List<Person>();
+        var known = sameEra ? group.Where(p => p.HasEra).ToList() : group;
+        if (known.Count < PlayersPerRound - 1) return null;
+        var first = WeightedPick.From(known, p => p.Popularity + 10, random);
+        var left = known.Where(p => p != first && (!sameEra || Math.Abs(p.Middle - first.Middle) <= MaxTrioSpread / 2.0)).ToList();
+        var three = new List<Person> { first };
         while (three.Count < PlayersPerRound - 1)
         {
+            if (left.Count == 0) return null;
             var pick = WeightedPick.From(left, p => p.Popularity + 10, random);
             three.Add(pick);
             left.Remove(pick);
         }
         return three;
     }
+
+    /// <summary>Whether a player's career overlaps the years <paramref name="from"/> to <paramref name="to"/> and centres near <paramref name="middle"/>.</summary>
+    internal static bool SameEra(int first, int last, int from, int to, double middle) =>
+        first > 0 && first <= to && last >= from && Math.Abs((first + last) / 2.0 - middle) <= MaxEraGap;
+
+    private static bool SameEra(Person p, int from, int to, double middle) => SameEra(p.First, p.Last, from, to, middle);
 
     /// <summary>Whether the player's record is full enough to prove he lacks a link of this kind.</summary>
     private static bool Knows(Person p, string kind) => kind switch
@@ -274,6 +305,9 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
         HashSet<string> Links, Dictionary<string, string> Labels, Dictionary<string, string> Franchises, Dictionary<string, string> Logos)
     {
         public LockerPlayer Ref => new(Id, Name, HeadshotUrl);
+        /// <summary>Whether his playing years are on record, so his era can be compared.</summary>
+        public bool HasEra => First > 0;
+        public double Middle => (First + Last) / 2.0;
     }
 
     /// <summary>The league's best-known players with every link they have, from the database.</summary>

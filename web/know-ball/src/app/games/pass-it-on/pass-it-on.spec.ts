@@ -90,6 +90,25 @@ describe('Pass It On', () => {
     await fixture.whenStable();
 
     expect(el.querySelector('.kb-toast')?.textContent).toBe('Not Magic Johnson. Try the 1965–66 Boston Celtics.');
+
+    const second = miss('Larry Bird', 'BOS');
+    second.feedback!.initials = 'J. H.';
+    store.guess(10);
+    http.expectOne('/api/pass-it-on/7/guess').flush(
+      gameState({ game: 'pass-it-on', maxGuesses: 3, payload, guesses: [link('Don Nelson', 1, 'BOS', 1965), miss('Magic Johnson', 'BOS'), second] }),
+    );
+    await fixture.whenStable();
+
+    expect(el.querySelector('.kb-toast')?.textContent).toBe('Not Larry Bird. Try J. H. on the 1965–66 Boston Celtics.');
+  });
+
+  it('names the teammate initials in the hint from the second miss on', async () => {
+    const second = miss('Larry Bird', 'BOS');
+    second.feedback!.initials = 'J. H.';
+    await open({ guesses: [miss('Magic Johnson', 'BOS'), second] });
+
+    expect(el.querySelector('.hint')?.textContent).toBe('Try J. H. on the 1965–66 Boston Celtics.');
+    expect(dots()).toEqual(['miss', 'miss', '']);
   });
 
   it('shows team logos beside the abbreviations, and the abbreviation alone when a logo is missing or breaks', async () => {
