@@ -301,6 +301,44 @@ public class BornAndRaisedGameTests : IDisposable
     }
 
     [Fact]
+    public async Task Has_an_mlb_edition_whose_towns_drop_the_state_the_record_adds()
+    {
+        await using (var setup = _db.NewContext())
+        {
+            var mlb = new League { Code = "mlb", Name = "MLB", Sport = "Baseball" };
+            for (var i = 0; i < 8; i++)
+            {
+                var b = Born[i];
+                setup.Players.Add(new Player
+                {
+                    League = mlb, ExternalId = $"m{i}", FirstName = "Ball", LastName = $"Player{i}", FullName = $"Ball Player{i}",
+                    NormalizedName = $"ball player{i}", BirthPlace = $"{b.Place}, XX", BirthLatitude = b.Lat, BirthLongitude = b.Lon, Country = "USA",
+                    Popularity = 50 - i, Position = "P", UpdatedAt = GameWorld.Start,
+                });
+            }
+            await setup.SaveChangesAsync();
+        }
+
+        var (_, scheduler, ctx) = Engine();
+        var game = new BornAndRaisedGame(ctx);
+        Assert.Contains(LeagueCodes.Mlb, game.Leagues);
+        var puzzle = await scheduler.GetOrCreateDailyAsync(game, GameWorld.Today, CancellationToken.None, LeagueCodes.Mlb);
+
+        var players = Secret(puzzle!).Players;
+        Assert.Equal(5, players.Count);
+        Assert.All(players, p => Assert.StartsWith("Ball Player", p.Name));
+        Assert.All(players, p => Assert.DoesNotContain(",", p.Place));
+    }
+
+    [Theory]
+    [InlineData("Vineland, NJ", "Vineland")]
+    [InlineData("Akron", "Akron")]
+    [InlineData("Washington, D.C.", "Washington")]
+    [InlineData(null, null)]
+    [InlineData(" , NJ", null)]
+    public void Keeps_the_town_alone(string? place, string? town) => Assert.Equal(town, BornAndRaisedGame.Town(place));
+
+    [Fact]
     public async Task Makes_a_practice_round()
     {
         var (service, _, _) = Engine();

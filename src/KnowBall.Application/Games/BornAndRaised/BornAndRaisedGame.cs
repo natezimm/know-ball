@@ -19,8 +19,9 @@ public sealed record BornSecret(IReadOnlyList<BornAnswer> Players);
 /// <summary>
 /// Born and Raised: five US-born players, one at a time; tap the state each was born in. A first-try hit scores 2 and a
 /// second-try hit 1, so a day is out of 10. A miss says how far the guessed state's middle is from the birthplace, which
-/// way to go and whether the guess borders the right state. Six points or more wins the day. NBA only for now: its
-/// birthplaces have coordinates (from Wikidata), which the map turns into a state.
+/// way to go and whether the guess borders the right state. Six points or more wins the day. NBA, NFL and MLB: their
+/// birthplaces have coordinates (from Wikidata), which the map turns into a state. NHL players are mostly born in
+/// Canada, which the map does not have.
 /// </summary>
 public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
 {
@@ -59,6 +60,7 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
     public int MaxGuesses => Rounds * TriesPerRound;
     public bool IsGenerated => true;
     public bool IncludesRetired => true;
+    public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl, LeagueCodes.Mlb];
     /// <summary>Five players a puzzle, so repeats are read from the secrets.</summary>
     public bool ReadsRecentSecrets => true;
 
@@ -104,7 +106,7 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
         var payload = new BornPayload(picked.Select(p => new BornPlayer(
             p.Player.Id, p.Player.FullName, p.Player.HeadshotUrl, p.Player.Position, p.Player.FromYear, p.Player.ToYear, p.Player.College)).ToList());
         var secret = new BornSecret(picked.Select(p => new BornAnswer(
-            p.Player.Id, p.Player.FullName, p.Player.HeadshotUrl, p.State.Code, p.State.Name, p.Player.BirthPlace,
+            p.Player.Id, p.Player.FullName, p.Player.HeadshotUrl, p.State.Code, p.State.Name, Town(p.Player.BirthPlace),
             p.Player.BirthLatitude!.Value, p.Player.BirthLongitude!.Value)).ToList());
         return new GeneratedPuzzle(null, GameJson.Write(payload), GameJson.Write(secret));
     }
@@ -170,6 +172,9 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
         }
         return (round, tried);
     }
+
+    /// <summary>The town alone: MLB's records say "Vineland, NJ" and the page adds the state's own name.</summary>
+    internal static string? Town(string? place) => place?.Split(',')[0].Trim() is { Length: > 0 } town ? town : null;
 
     private static BornSecret? TryRead(string json)
     {
