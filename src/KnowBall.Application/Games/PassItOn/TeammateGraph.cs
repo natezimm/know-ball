@@ -73,21 +73,56 @@ public sealed class TeammateGraph
     }
 
     /// <summary>
-    /// One shortest chain from <paramref name="from"/> to <paramref name="to"/>, both included, each step to the
-    /// teammate with the highest <paramref name="rank"/> among those still on a shortest path. Null when there is none.
+    /// One shortest chain from <paramref name="from"/> to <paramref name="to"/>, both included, or null when there is
+    /// none. Among the shortest chains it takes the one whose least-known middle player ranks highest by
+    /// <paramref name="rank"/>, then the one whose middle players rank highest in total, so the answer runs through
+    /// names people know rather than one famous first step and an obscure rest. Ties go to lower ids, step by step.
     /// </summary>
     public IReadOnlyList<int>? Path(int from, int to, Func<int, double> rank)
     {
         var toEnd = Distances(to);
         if (!toEnd.TryGetValue(from, out var length)) return null;
-        var path = new List<int> { from };
-        var current = from;
-        for (var left = length; left > 0; left--)
+        if (length == 0) return [from];
+        var fromStart = Distances(from);
+        // Layer k holds everyone k links from the start on some shortest chain.
+        var layers = new List<int>[length + 1];
+        for (var k = 0; k <= length; k++) layers[k] = [];
+        foreach (var (player, d) in fromStart)
+            if (d <= length && toEnd.TryGetValue(player, out var rest) && d + rest == length) layers[d].Add(player);
+
+        // Best chain onward from each player, scored over the middle players from it (itself included) to the end.
+        var best = new Dictionary<int, (double Min, double Sum, int Next)> { [to] = (double.MaxValue, 0, -1) };
+        for (var k = length - 1; k >= 0; k--)
         {
-            current = Closer(current, toEnd, rank, new HashSet<int>()) ?? throw new InvalidOperationException("Broken shortest path.");
-            path.Add(current);
+            foreach (var player in layers[k])
+            {
+                (double Min, double Sum, int Next)? choice = null;
+                foreach (var mate in MatesOf(player))
+                {
+                    if (!best.TryGetValue(mate, out var onward) || toEnd[mate] != length - k - 1) continue;
+                    if (choice is null || Better(onward.Min, onward.Sum, mate, choice.Value.Min, choice.Value.Sum, choice.Value.Next))
+                        choice = (onward.Min, onward.Sum, mate);
+                }
+                if (choice is not { } c) continue;
+                best[player] = k == 0 ? c : (Math.Min(c.Min, rank(player)), c.Sum + rank(player), c.Next);
+            }
         }
+
+        var path = new List<int> { from };
+        for (var current = from; current != to; path.Add(current))
+            current = best.TryGetValue(current, out var step) && step.Next >= 0 ? step.Next : throw new InvalidOperationException("Broken shortest path.");
         return path;
+    }
+
+    private static bool Better(double min, double sum, int id, double bestMin, double bestSum, int bestId) =>
+        min != bestMin ? min > bestMin : sum != bestSum ? sum > bestSum : id < bestId;
+
+    private IEnumerable<int> MatesOf(int player)
+    {
+        var seen = new HashSet<int> { player };
+        foreach (var spell in SpellsOf(player))
+        foreach (var mate in _rosters[spell])
+            if (seen.Add(mate)) yield return mate;
     }
 
     /// <summary>
