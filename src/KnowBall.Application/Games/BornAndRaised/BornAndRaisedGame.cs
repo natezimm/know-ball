@@ -36,6 +36,20 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
     public const int DailyPool = 300;
     public const int PracticePool = 1200;
 
+    /// <summary>The most states a day takes from one of the Census Bureau's four regions.</summary>
+    public const int MaxPerRegion = 2;
+
+    private static readonly Dictionary<string, string> Regions = new[]
+    {
+        ("Northeast", "CT ME MA NH RI VT NJ NY PA"),
+        ("Midwest", "IL IN MI OH WI IA KS MN MO NE ND SD"),
+        ("South", "DE DC FL GA MD NC SC VA WV AL KY MS TN AR LA OK TX"),
+        ("West", "AZ CO ID MT NV NM UT WY AK CA HI OR WA"),
+    }.SelectMany(r => r.Item2.Split(' ').Select(code => (code, region: r.Item1))).ToDictionary(x => x.code, x => x.region);
+
+    /// <summary>The Census region a state is in: Northeast, Midwest, South or West.</summary>
+    public static string RegionOf(string code) => Regions.GetValueOrDefault(code, "");
+
     private readonly StateMap _map = StateMap.Instance;
 
     public GameType Type => GameType.BornAndRaised;
@@ -78,6 +92,9 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
         {
             var open = fresh.Where(c => picked.All(p => p.Player.Id != c.Player.Id && p.State.Code != c.State!.Code)).ToList();
             if (open.Count == 0) return null;
+            // At most two from one region, so a day reaches at least three of the four; any state once none is left.
+            var spread = open.Where(c => picked.Count(p => RegionOf(p.State.Code) == RegionOf(c.State!.Code)) < MaxPerRegion).ToList();
+            if (spread.Count > 0) open = spread;
             var choice = WeightedPick.From(open, c => c.Player.Popularity + 5, context.Random);
             picked.Add((choice.Player, choice.State!));
         }

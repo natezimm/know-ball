@@ -278,6 +278,29 @@ public class BornAndRaisedGameTests : IDisposable
     }
 
     [Fact]
+    public async Task Spreads_each_day_over_at_least_three_regions()
+    {
+        var (_, scheduler, ctx) = Engine();
+        var game = new BornAndRaisedGame(ctx);
+        // Two days: by the third, the six players still unused cover too few regions, and fresh players come before spread.
+        for (var day = 0; day < 2; day++)
+        {
+            var puzzle = await scheduler.GetOrCreateDailyAsync(game, GameWorld.Today.AddDays(day), CancellationToken.None);
+            var regions = Secret(puzzle!).Players.GroupBy(p => BornAndRaisedGame.RegionOf(p.State)).ToList();
+            Assert.All(regions, r => Assert.True(r.Count() <= BornAndRaisedGame.MaxPerRegion, $"{r.Key}: {r.Count()}"));
+            Assert.True(regions.Count >= 3);
+        }
+    }
+
+    [Fact]
+    public void Puts_every_state_and_dc_in_one_of_four_regions()
+    {
+        var regions = StateMap.Instance.States.Select(s => BornAndRaisedGame.RegionOf(s.Code)).ToList();
+        Assert.DoesNotContain("", regions);
+        Assert.Equal(4, regions.Distinct().Count());
+    }
+
+    [Fact]
     public async Task Makes_a_practice_round()
     {
         var (service, _, _) = Engine();
