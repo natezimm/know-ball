@@ -371,9 +371,10 @@ public sealed class HistoryImportService(ITriviaDb db, TimeProvider clock, ILogg
         return new CareerSummary(
             CareerPoints: careerPoints,
             AllStarSelections: Count(t => t == AwardTypes.AllStar),
-            MvpAwards: Count(t => t == AwardTypes.Mvp),
+            // An ABA MVP or Rookie of the Year makes a player as famous as the NBA's does.
+            MvpAwards: Count(t => t is AwardTypes.Mvp or AwardTypes.AbaMvp),
             AllLeagueSelections: Count(t => t.StartsWith(AwardTypes.AllLeague, StringComparison.Ordinal)),
-            OtherAwards: Count(t => t is AwardTypes.DefensivePlayer or AwardTypes.Rookie or AwardTypes.SixthMan),
+            OtherAwards: Count(t => t is AwardTypes.DefensivePlayer or AwardTypes.Rookie or AwardTypes.AbaRookie or AwardTypes.SixthMan),
             HallOfFame: hp.HallOfFame,
             RecentPointsPerGame: recent);
     }

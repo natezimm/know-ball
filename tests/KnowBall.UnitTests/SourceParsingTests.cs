@@ -110,6 +110,18 @@ public class BrefCsvSourceTests
         Assert.Contains(new HistoryAward(2023, AwardTypes.Rookie), Player("wembavi01").Awards);
     }
 
+    [Theory]
+    [InlineData("nba mvp", AwardTypes.Mvp)]
+    [InlineData("nba roy", AwardTypes.Rookie)]
+    [InlineData("nba clutch_poy", AwardTypes.Clutch)]
+    [InlineData("aba mvp", AwardTypes.AbaMvp)]
+    [InlineData("aba roy", AwardTypes.AbaRookie)]
+    [InlineData("aba coy", null)]
+    [InlineData("nba coy", null)]
+    [InlineData(null, null)]
+    public void ABA_awards_are_filed_apart_from_the_NBA_ones(string? award, string? expected) =>
+        Assert.Equal(expected, BrefCsvSource.AwardType(award));
+
     [Fact]
     public void Every_team_code_is_filed_under_a_known_team()
     {

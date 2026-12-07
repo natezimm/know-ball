@@ -44,6 +44,17 @@ public class TrophyRoomGameTests : IDisposable
         Add(ctx, nba, den, "Dwight Howard", "C", 2008, [AwardTypes.DefensivePlayer, AwardTypes.Mvp, AwardTypes.Rookie]);
         // 2026-27 is not over on the test's date, so its awards wait.
         Add(ctx, nba, den, "Nikola Jokic", "C", 2026, [AwardTypes.Mvp, AwardTypes.DefensivePlayer, AwardTypes.Rookie, AwardTypes.SixthMan]);
+        // 1972-73: the NBA gave out only the MVP and Rookie of the Year. The ABA's two, filed under the NBA's types by
+        // an older import, made four winners; filed as the ABA's own they are not on the shelf at all.
+        var bos = Team(nba, "BOS", "Boston", "Celtics");
+        var car = Team(nba, "CAR", "Carolina", "Cougars");
+        Add(ctx, nba, bos, "Dave Cowens", "C", 1972, [AwardTypes.Mvp]);
+        Add(ctx, nba, bos, "Bob McAdoo", "C", 1972, [AwardTypes.Rookie]);
+        Add(ctx, nba, car, "Billy Cunningham", "F", 1972, [AwardTypes.Mvp]);
+        Add(ctx, nba, car, "Brian Taylor", "G", 1972, [AwardTypes.Rookie]);
+        Add(ctx, nba, car, "Artis Gilmore", "C", 1971, [AwardTypes.AbaMvp, AwardTypes.AbaRookie]);
+        Add(ctx, nba, bos, "Kareem Abdul-Jabbar", "C", 1971, [AwardTypes.Mvp]);
+        Add(ctx, nba, bos, "Sidney Wicks", "F", 1971, [AwardTypes.Rookie]);
         // An All-Star but no trophy: a miss.
         Add(ctx, nba, den, "Jamal Murray", "G", 2022, [AwardTypes.AllStar]);
         Add(ctx, nba, den, "Aaron Gordon", "F", 2022, []);
@@ -179,6 +190,29 @@ public class TrophyRoomGameTests : IDisposable
         Assert.Equal(["MVP AL", "MVP NL", "Cy Young AL", "Cy Young NL"], Shelf(state));
         state = await Guess(state.PuzzleId, "R.A. Dickey");
         Assert.Equal([3], state.Guesses[^1].Feedback!["slots"]!.AsArray().Select(n => n!.GetValue<int>()));
+    }
+
+    [Fact]
+    public async Task An_NBA_shelf_never_holds_the_ABA_awards_or_a_season_they_padded_out()
+    {
+        for (var seed = 1; seed <= 25; seed++)
+        {
+            var (service, ctx) = Engine(seed);
+            using (ctx)
+            {
+                var outcome = await service.StartPracticeAsync(Slug, default, "nba");
+                Assert.True(outcome.Ok, outcome.Error);
+                Assert.Equal(2022, outcome.Result!.Payload["season"]!.GetValue<int>());
+            }
+        }
+    }
+
+    [Fact]
+    public void A_shelf_counts_each_award_once_except_baseballs_one_per_league()
+    {
+        Assert.Equal(2, TrophyRoomGame.Trophies("nba", [AwardTypes.Mvp, AwardTypes.Mvp, AwardTypes.Rookie, AwardTypes.Rookie]));
+        Assert.Equal(4, TrophyRoomGame.Trophies("mlb", [AwardTypes.Mvp, AwardTypes.Mvp, AwardTypes.CyYoung, AwardTypes.CyYoung]));
+        Assert.Equal(6, TrophyRoomGame.Trophies("nfl", TrophyRoomGame.Football.Select(a => a.Type)));
     }
 
     [Fact]

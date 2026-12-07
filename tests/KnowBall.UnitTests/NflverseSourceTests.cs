@@ -208,6 +208,11 @@ public class NflverseSourceTests
     [InlineData("SL", 2010, "STL")]
     [InlineData("LAR", 2020, "LA")]
     [InlineData("OAK", 2019, "OAK")]
+    [InlineData("WAS", 2012, "WASR")]
+    [InlineData("WAS", 2019, "WASR")]
+    [InlineData("WAS", 2020, "WFT")]
+    [InlineData("WAS", 2021, "WFT")]
+    [InlineData("WAS", 2022, "WAS")]
     [InlineData("XYZ", 2019, null)]
     [InlineData(null, 2019, null)]
     public void Team_codes_are_filed_under_the_identity_of_their_season(string? code, int season, string? expected) =>
@@ -224,6 +229,14 @@ public class NflverseSourceTests
         Assert.Null(oilers.Single(t => t.Key == "OIL").Team.LogoUrl);
         Assert.Equal(teams.Current["LAC"].LogoUrl, oilers.Single(t => t.Key == "SD").Team.LogoUrl);
         Assert.All(teams.Current.Values, t => Assert.StartsWith(t.Conference + " ", t.Division));
+
+        // Washington kept its city and its initials through two renames; each name is its own team, without today's logo.
+        var washington = teams.HistoryTeams(new Dictionary<string, (int, int)> { ["WASR"] = (1990, 2019), ["WFT"] = (2020, 2021), ["WAS"] = (2022, 2025) }, 2025);
+        var redskins = washington.Single(t => t.Key == "WASR");
+        Assert.Equal(("Washington", "Redskins", "WAS", "WAS", 2019), (redskins.Team.City, redskins.Team.Name, redskins.Team.Abbreviation, redskins.FranchiseKey, redskins.ActiveTo));
+        Assert.Null(redskins.Team.LogoUrl);
+        Assert.Equal(("Football Team", "WAS"), (washington.Single(t => t.Key == "WFT").Team.Name, washington.Single(t => t.Key == "WFT").Team.Abbreviation));
+        Assert.Equal(("Commanders", 2022), (washington.Single(t => t.Key == "WAS").Team.Name, washington.Single(t => t.Key == "WAS").ActiveFrom));
         Assert.Equal(8, teams.Current.Values.Select(t => t.Division).Distinct().Count());
     }
 

@@ -227,7 +227,20 @@ public sealed partial class BrefCsvSource(HttpClient http, IOptions<BrefOptions>
         return JsonSerializer.Serialize(extras);
     }
 
-    private static string? AwardType(string? award) => award?.Split(' ').LastOrDefault() switch
+    /// <summary>
+    /// "nba mvp" is the MVP. The ABA's awards are in the same file ("aba mvp", "aba roy") and are filed as their own,
+    /// so an NBA shelf never holds two MVPs of one season.
+    /// </summary>
+    internal static string? AwardType(string? award) => award?.Split(' ') switch
+    {
+        ["aba", "mvp"] => AwardTypes.AbaMvp,
+        ["aba", "roy"] => AwardTypes.AbaRookie,
+        ["aba", ..] => null,
+        [.., var last] => NbaAwardType(last),
+        _ => null,
+    };
+
+    private static string? NbaAwardType(string award) => award switch
     {
         "mvp" => AwardTypes.Mvp,
         "dpoy" => AwardTypes.DefensivePlayer,

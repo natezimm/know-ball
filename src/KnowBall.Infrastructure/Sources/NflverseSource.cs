@@ -64,7 +64,8 @@ public static class NflCalendar
 internal sealed class NflTeams
 {
     internal sealed record CurrentTeam(string Key, string Abbreviation, string City, string Name, string Conference, string Division, string LogoUrl);
-    internal sealed record FormerTeam(string Code, string City, string Name, string Franchise);
+    /// <param name="Abbreviation">What the team was called for short, when the key is not it: Washington kept "WAS" through its renames.</param>
+    internal sealed record FormerTeam(string Code, string City, string Name, string Franchise, string? Abbreviation = null);
     internal sealed record SeasonalCode(string Code, int ThroughSeason, string Identity);
     private sealed record TeamFile(List<CurrentTeam> Current, Dictionary<string, string> Aliases, List<SeasonalCode> Seasonal, List<FormerTeam> Former);
 
@@ -120,7 +121,7 @@ internal sealed class NflTeams
             teams.Add(new HistoryTeam(
                 key,
                 // The Chargers in San Diego or the Raiders in Oakland wore the logo the team wears now; the Oilers did not.
-                new SourceTeam(key, f.City, f.Name, key, franchise.Conference, franchise.Division,
+                new SourceTeam(key, f.City, f.Name, f.Abbreviation ?? key, franchise.Conference, franchise.Division,
                     LogoUrl: f.Name == franchise.Name ? franchise.LogoUrl : null),
                 span.From,
                 span.To >= latestSeason ? null : span.To,

@@ -145,6 +145,8 @@ public class BackOfTheCardGameTests : IDisposable
         Assert.Equal("MVP", BackOfTheCardGame.Stamp(["AllStar", "AllNBA1", "MVP"]));
         Assert.Equal("All-NBA", BackOfTheCardGame.Stamp(["AllStar", "AllNBA3"]));
         Assert.Equal("6MOY", BackOfTheCardGame.Stamp(["SMOY"]));
+        Assert.Equal("ABA MVP", BackOfTheCardGame.Stamp(["AllStar", "ABAMVP"]));
+        Assert.Equal("ABA ROY", BackOfTheCardGame.Stamp(["ABAROY"]));
         Assert.Null(BackOfTheCardGame.Stamp(["AllDefense1", "AllRookie1"]));
     }
 
