@@ -93,6 +93,9 @@ public static class AwardTypes
     public const string SixthMan = "SMOY";
     public const string MostImproved = "MIP";
     public const string Clutch = "ClutchPOY";
+    /// <summary>The ABA's MVP and Rookie of the Year (1967-68 to 1975-76): its own awards, never the NBA's.</summary>
+    public const string AbaMvp = "ABAMVP";
+    public const string AbaRookie = "ABAROY";
     /// <summary>Followed by 1, 2 or 3 for first, second or third team.</summary>
     public const string AllLeague = "AllNBA";
     public const string AllDefense = "AllDefense";

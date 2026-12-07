@@ -56,7 +56,7 @@ const TEAM_STAMPS = new Set(['All-Star', 'All-NBA', 'All-Pro', 'All-Pro 2nd', 'P
 /** On a narrow phone the longer stamps print short, so each fits on its season's line. */
 const SHORT_STAMPS: Record<string, string> = {
   'All-Star': 'AS', 'All-NBA': 'A-NBA', 'All-Pro': 'AP', 'All-Pro 2nd': 'AP2', 'Pro Bowl': 'PB',
-  'Cy Young': 'CY', 'Silver Slugger': 'SLG', 'Gold Glove': 'GG', 'WS MVP': 'WSMVP',
+  'ABA MVP': 'MVP', 'ABA ROY': 'ROY', 'Cy Young': 'CY', 'Silver Slugger': 'SLG', 'Gold Glove': 'GG', 'WS MVP': 'WSMVP',
   'Conn Smythe': 'Smythe', 'Rocket Richard': 'Rocket', 'Art Ross': 'Ross', 'Stanley Cup': 'Cup', 'Lady Byng': 'Byng',
 };
 
