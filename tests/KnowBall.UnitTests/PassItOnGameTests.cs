@@ -138,6 +138,15 @@ public class PassItOnGameTests : IDisposable
         Assert.Equal([1, 4, 5, 6], graph.Path(1, 6, id => fame.GetValueOrDefault(id)));
         // The greedy step-by-step pick would have gone the other way.
         Assert.Equal(2, graph.Closer(1, graph.Distances(6), id => fame.GetValueOrDefault(id), new HashSet<int>()));
+        // A weak player every chain shares sets the floor; the best total then decides (2, 90, 3 over 2, 40, 30).
+        var shared = new TeammateGraph([
+            new Spell(1, 1, 2000), new Spell(2, 1, 2000),
+            new Spell(2, 2, 2001), new Spell(3, 2, 2001), new Spell(4, 3, 2002), new Spell(2, 3, 2002),
+            new Spell(3, 4, 2003), new Spell(5, 4, 2003), new Spell(4, 5, 2004), new Spell(6, 5, 2004),
+            new Spell(5, 6, 2005), new Spell(6, 6, 2005), new Spell(9, 6, 2005),
+        ]);
+        var ranks = new Dictionary<int, double> { [2] = 1, [3] = 90, [4] = 40, [5] = 2, [6] = 30 };
+        Assert.Equal([1, 2, 3, 5, 9], shared.Path(1, 9, id => ranks.GetValueOrDefault(id)));
         Assert.Equal([1, 6], new TeammateGraph([new Spell(1, 1, 1), new Spell(6, 1, 1)]).Path(1, 6, _ => 0));
     }
 

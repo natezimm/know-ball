@@ -90,23 +90,11 @@ public sealed class TeammateGraph
         foreach (var (player, d) in fromStart)
             if (d <= length && toEnd.TryGetValue(player, out var rest) && d + rest == length) layers[d].Add(player);
 
-        // Best chain onward from each player, scored over the middle players from it (itself included) to the end.
-        var best = new Dictionary<int, (double Min, double Sum, int Next)> { [to] = (double.MaxValue, 0, -1) };
-        for (var k = length - 1; k >= 0; k--)
-        {
-            foreach (var player in layers[k])
-            {
-                (double Min, double Sum, int Next)? choice = null;
-                foreach (var mate in MatesOf(player))
-                {
-                    if (!best.TryGetValue(mate, out var onward) || toEnd[mate] != length - k - 1) continue;
-                    if (choice is null || Better(onward.Min, onward.Sum, mate, choice.Value.Min, choice.Value.Sum, choice.Value.Next))
-                        choice = (onward.Min, onward.Sum, mate);
-                }
-                if (choice is not { } c) continue;
-                best[player] = k == 0 ? c : (Math.Min(c.Min, rank(player)), c.Sum + rank(player), c.Next);
-            }
-        }
+        // First the best a chain can do for its least-known middle player, then the best total among chains that do
+        // that well. One pass that keeps a single best onward chain per player could drop a better total behind a shared
+        // weak player, so the two are worked out apart.
+        var floor = Onward(layers, toEnd, to, rank, double.MinValue, (onward, own) => Math.Min(onward, own), double.MaxValue);
+        var best = Onward(layers, toEnd, to, rank, floor.TryGetValue(from, out var f) ? f.Score : double.MinValue, (onward, own) => onward + own, 0);
 
         var path = new List<int> { from };
         for (var current = from; current != to; path.Add(current))
@@ -114,8 +102,33 @@ public sealed class TeammateGraph
         return path;
     }
 
-    private static bool Better(double min, double sum, int id, double bestMin, double bestSum, int bestId) =>
-        min != bestMin ? min > bestMin : sum != bestSum ? sum > bestSum : id < bestId;
+    /// <summary>
+    /// For each player on a shortest chain, the best score of a chain onward to <paramref name="to"/> over its middle
+    /// players (the player itself included, the start left out), and the next player on it. Middle players ranked under
+    /// <paramref name="minRank"/> are left out. Ties go to the lower id.
+    /// </summary>
+    private Dictionary<int, (double Score, int Next)> Onward(List<int>[] layers, IReadOnlyDictionary<int, int> toEnd, int to,
+        Func<int, double> rank, double minRank, Func<double, double, double> add, double atEnd)
+    {
+        var length = layers.Length - 1;
+        var best = new Dictionary<int, (double Score, int Next)> { [to] = (atEnd, -1) };
+        for (var k = length - 1; k >= 0; k--)
+        {
+            foreach (var player in layers[k])
+            {
+                if (k > 0 && rank(player) < minRank) continue;
+                (double Score, int Next)? choice = null;
+                foreach (var mate in MatesOf(player))
+                {
+                    if (!best.TryGetValue(mate, out var onward) || toEnd[mate] != length - k - 1) continue;
+                    if (choice is null || onward.Score > choice.Value.Score || (onward.Score == choice.Value.Score && mate < choice.Value.Next))
+                        choice = (onward.Score, mate);
+                }
+                if (choice is { } c) best[player] = (k == 0 ? c.Score : add(c.Score, rank(player)), c.Next);
+            }
+        }
+        return best;
+    }
 
     private IEnumerable<int> MatesOf(int player)
     {
