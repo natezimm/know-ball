@@ -94,10 +94,11 @@ that shared a team-season with the last player in the chain links: it is wrong w
 `{ "link": 2, "via": { "abbreviation", "team", "season", "logoUrl" }, "teams": [...] }`, and the end player's link is the correct
 guess that wins. The sixth link that is not the end player loses. Anyone else is a miss with feedback
 `{ "notTeammate": true, "hint": { "abbreviation", "team", "season", "logoUrl" } }`, the hint a team-season the last player shared
-with someone a link nearer the end. A player missed earlier may be named again; the same miss for the same player
+with someone a link nearer the end (the answer chain's next player when the last player is on it); from the second miss on
+it also has `"initials"` (`"K. G."`), that teammate's initials. A player missed earlier may be named again; the same miss for the same player
 costs nothing (`{ "again": true }`), nor does a player already in the chain (`{ "inChain": true }`). `maxGuesses` (3)
 limits misses. The answer is `{ "par", "path": [{ "playerId", "name", "headshotUrl", "via" }] }`, one shortest chain from
-start to end. Dailies join two of the league's 250 best-known players whose shortest chain is 3 or 4 links and whose
+start to end: of the shortest chains, the one whose least-known middle player is best known, then the best known in total. Dailies join two of the league's 250 best-known players whose shortest chain is 3 or 4 links and whose
 careers are centred at least 8 seasons apart, loosening those rules only when no pair fits. Stats, `me/today` and
 `me/history` count misses, as for Team Photo.
 

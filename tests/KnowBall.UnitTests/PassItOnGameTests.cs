@@ -125,6 +125,40 @@ public class PassItOnGameTests : IDisposable
     }
 
     [Fact]
+    public void The_chain_prefers_well_known_middles_over_one_famous_step_and_an_obscure_rest()
+    {
+        // 1 to 6 in three links: through 2 (famous) then 3 (obscure), or through 4 then 5 (both fairly known).
+        var graph = new TeammateGraph([
+            new Spell(1, 10, 2000), new Spell(2, 10, 2000), new Spell(4, 10, 2000),
+            new Spell(2, 20, 2003), new Spell(3, 20, 2003), new Spell(4, 30, 2004), new Spell(5, 30, 2004),
+            new Spell(3, 40, 2008), new Spell(5, 40, 2008), new Spell(6, 40, 2008),
+        ]);
+        var fame = new Dictionary<int, double> { [2] = 90, [3] = 1, [4] = 40, [5] = 30 };
+
+        Assert.Equal([1, 4, 5, 6], graph.Path(1, 6, id => fame.GetValueOrDefault(id)));
+        // The greedy step-by-step pick would have gone the other way.
+        Assert.Equal(2, graph.Closer(1, graph.Distances(6), id => fame.GetValueOrDefault(id), new HashSet<int>()));
+        // A weak player every chain shares sets the floor; the best total then decides (2, 90, 3 over 2, 40, 30).
+        var shared = new TeammateGraph([
+            new Spell(1, 1, 2000), new Spell(2, 1, 2000),
+            new Spell(2, 2, 2001), new Spell(3, 2, 2001), new Spell(4, 3, 2002), new Spell(2, 3, 2002),
+            new Spell(3, 4, 2003), new Spell(5, 4, 2003), new Spell(4, 5, 2004), new Spell(6, 5, 2004),
+            new Spell(5, 6, 2005), new Spell(6, 6, 2005), new Spell(9, 6, 2005),
+        ]);
+        var ranks = new Dictionary<int, double> { [2] = 1, [3] = 90, [4] = 40, [5] = 2, [6] = 30 };
+        Assert.Equal([1, 2, 3, 5, 9], shared.Path(1, 9, id => ranks.GetValueOrDefault(id)));
+        Assert.Equal([1, 6], new TeammateGraph([new Spell(1, 1, 1), new Spell(6, 1, 1)]).Path(1, 6, _ => 0));
+    }
+
+    [Theory]
+    [InlineData("Karl-Anthony Towns", "K. T.")]
+    [InlineData("Ken Griffey Jr.", "K. G.")]
+    [InlineData("Shaquille O'Neal", "S. O.")]
+    [InlineData("Ron Hextall III", "R. H.")]
+    public void Initials_leave_out_suffixes(string name, string initials) =>
+        Assert.Equal(initials, PassItOnGame.Initials(name));
+
+    [Fact]
     public async Task The_daily_shows_both_ends_and_their_teams_but_not_the_chain()
     {
         var state = await Daily();
@@ -191,6 +225,7 @@ public class PassItOnGameTests : IDisposable
         // The hint is the team the start player shared with the next player on the shortest chain.
         Assert.Equal(start == "Old Star" ? "AAA" : "DDD", miss.Guesses[^1].Feedback!["hint"]!["abbreviation"]!.GetValue<string>());
 
+        Assert.Null(miss.Guesses[^1].Feedback!["initials"]);
         var again = (await Guess(state.PuzzleId, "Nobody Else")).Result!;
         Assert.False(again.Guesses[^1].IsMiss);
         Assert.True(again.Guesses[^1].Feedback!["again"]!.GetValue<bool>());
@@ -199,7 +234,10 @@ public class PassItOnGameTests : IDisposable
         Assert.False(self.Guesses[^1].IsMiss);
         Assert.True(self.Guesses[^1].Feedback!["inChain"]!.GetValue<bool>());
 
-        await Guess(state.PuzzleId, "Filler 1");
+        // The second miss points to the same teammate, now with their initials.
+        var second = (await Guess(state.PuzzleId, "Filler 1")).Result!.Guesses[^1].Feedback!;
+        Assert.Equal(start == "Old Star" ? "AAA" : "DDD", second["hint"]!["abbreviation"]!.GetValue<string>());
+        Assert.Equal(start == "Old Star" ? "L. O." : "L. T.", second["initials"]!.GetValue<string>());
         var lost = (await Guess(state.PuzzleId, "Filler 2")).Result!;
         Assert.Equal(GameStatus.Lost, lost.Status);
         Assert.Equal(4, lost.Answer!["par"]!.GetValue<int>());
