@@ -129,9 +129,11 @@ function atRest(): boolean {
           }
 
           @if (store.over()) {
-            <div #result tabindex="-1" class="result kb-result" kbTilt [class.won]="s.status === 'won'" [attr.data-tier]="tier(s)" [attr.data-stamp]="stamp(s)" role="status">
+            <div #result tabindex="-1" class="result kb-result" kbTilt [class.won]="s.status === 'won'" [attr.data-tier]="tier(s)" [attr.data-stamp]="stamp(s)" [class.bare]="!resultArt()" role="status">
               <i class="kb-shine" aria-hidden="true"></i>
-              <app-avatar [src]="resultName() ? resultImage() : $safeNavigationMigration(s.answer?.headshotUrl)" [name]="resultName() || (s.answer?.name ?? '')" />
+              @if (resultArt()) {
+                <app-avatar [src]="resultName() ? resultImage() : $safeNavigationMigration(s.answer?.headshotUrl)" [name]="resultName() ? resultImageName() || resultName() : (s.answer?.name ?? '')" />
+              }
               <div class="who kb-result-who">
                 <span class="kb-label">{{ verdict(s) }}</span>
                 <strong>{{ resultName() || s.answer?.name }}</strong>
@@ -370,6 +372,10 @@ export class GameShell {
   readonly winAt = input(0);
   /** The dots in place of one per guess, for a points game: "hit", "half", "miss" or "" (still to come). */
   readonly marks = input<string[] | null>(null);
+  /** Who or what {@link resultImage} shows, whose initials stand in when it is missing or fails to load. */
+  readonly resultImageName = input('');
+  /** False for a game whose result names no one to picture (Wrong Locker): the card then has no picture. */
+  readonly resultArt = input(true, { transform: booleanAttribute });
   /** What the guess box asks for, in place of the guess or miss count: "Teammate of LeBron James · 3 misses left". */
   readonly prompt = input('');
   /** The line over the result's name, in place of the shell's own: "4 links, par 3". */

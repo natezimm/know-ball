@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { GameState, GuessRecord, LEAGUE_NAMES, League, isMiss } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
+import { noticeOnMiss } from '../../core/miss-notice';
 import { loadFromRoute } from '../../core/puzzle-route';
 import { Avatar } from '../../shared/avatar/avatar';
 import { GameShell } from '../../shared/game-shell/game-shell';
@@ -97,7 +98,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
   template: `
     <app-game-shell
       name="Trophy Room" trim="var(--gold)" limitsMisses includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
-      [shareRows]="rows()" [resultName]="title()" [resultImage]="resultImage()"
+      [shareRows]="rows()" [resultName]="title()" [resultImage]="resultImage()" [resultImageName]="state()?.answer?.winners?.[0]?.name ?? ''"
     >
       <div help>
         <p>
@@ -334,6 +335,10 @@ export class TrophyRoom {
 
   constructor() {
     loadFromRoute(this.store, 'trophy-room', this.puzzleId, this.league);
+    noticeOnMiss(this.store, this.state, (now, before) => {
+      const open = now.clues?.open ?? 0;
+      return open > (before.clues?.open ?? 0) ? `Each winner's ${HINT_NAMES[open - 1]} is open.` : null;
+    });
   }
 
   protected hasHints(spot: ShelfSpot): boolean {

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GuessRecord } from '../../core/game-api';
+import { GameStore } from '../../core/game-store';
 import { gameState } from '../../core/testing';
 import { PassFeedback, PassItOn, PassPayload, careerLabel, chainOf, passRows, seasonLabel, stopLabel } from './pass-it-on';
 
@@ -76,6 +77,29 @@ describe('Pass It On', () => {
     expect(el.querySelector('.hint')?.textContent).toBe('Try the 1965–66 Boston Celtics.');
     expect(dots()).toEqual(['miss', '', '']);
     expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Teammate of Don Nelson');
+  });
+
+  it('says a miss and its team to try beside the guess box, where a phone can see it', async () => {
+    await open({ guesses: [link('Don Nelson', 1, 'BOS', 1965)] });
+    const store = fixture.debugElement.injector.get(GameStore);
+
+    store.guess(9);
+    http.expectOne('/api/pass-it-on/7/guess').flush(
+      gameState({ game: 'pass-it-on', maxGuesses: 3, payload, guesses: [link('Don Nelson', 1, 'BOS', 1965), miss('Magic Johnson', 'BOS')] }),
+    );
+    await fixture.whenStable();
+
+    expect(el.querySelector('.kb-toast')?.textContent).toBe('Not Magic Johnson. Try the 1965–66 Boston Celtics.');
+
+    const second = miss('Larry Bird', 'BOS');
+    second.feedback!.initials = 'J. H.';
+    store.guess(10);
+    http.expectOne('/api/pass-it-on/7/guess').flush(
+      gameState({ game: 'pass-it-on', maxGuesses: 3, payload, guesses: [link('Don Nelson', 1, 'BOS', 1965), miss('Magic Johnson', 'BOS'), second] }),
+    );
+    await fixture.whenStable();
+
+    expect(el.querySelector('.kb-toast')?.textContent).toBe('Not Larry Bird. Try J. H. on the 1965–66 Boston Celtics.');
   });
 
   it('names the teammate initials in the hint from the second miss on', async () => {
