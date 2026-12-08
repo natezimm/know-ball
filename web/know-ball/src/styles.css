@@ -47,6 +47,12 @@
   --ball-puck: #17181d;
   --ball-puck-top: #3b3f4a;
 
+  /* Materials on the home cards: the clipboard's board, faint ruled lines and the trophy case's glass. */
+  --board-wood: #8a5a2b;
+  --photo-frame: var(--print-navy);
+  --rule: rgb(29 43 83 / .12);
+  --glass: rgb(255 255 255 / .35);
+
   /*
    * The scales every component draws from. Pick the nearest step rather than a new pixel value;
    * a size that falls between two steps is a sign the design wants one or the other.
@@ -133,6 +139,9 @@
   --bar-bg: #0b1122;
   --bar-ink: #f1e6c8;
   --halftone: rgb(241 230 200 / .045);
+  --rule: rgb(241 230 200 / .1);
+  --glass: rgb(255 255 255 / .05);
+  --photo-frame: #5a4632;
   --card-lift: 3px 5px 0 rgb(0 0 0 / .4);
   color-scheme: dark;
 }
@@ -158,6 +167,9 @@
     --bar-bg: #0b1122;
     --bar-ink: #f1e6c8;
     --halftone: rgb(241 230 200 / .045);
+    --rule: rgb(241 230 200 / .1);
+    --glass: rgb(255 255 255 / .05);
+    --photo-frame: #5a4632;
     --card-lift: 3px 5px 0 rgb(0 0 0 / .4);
     color-scheme: dark;
   }
