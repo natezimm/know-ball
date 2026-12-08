@@ -97,6 +97,8 @@ public sealed class HistoryImportService(ITriviaDb db, TimeProvider clock, ILogg
         }
 
         var matcher = new PlayerMatcher(snapshot.IdSource, existing);
+        // Another source's id belongs to one player: a record that repeats one keeps it with whoever had it first.
+        var claimed = existing.SelectMany(p => p.ExternalIds).Select(x => (x.Source, x.Value)).ToHashSet();
         var seen = new HashSet<string>();
         var done = new HashSet<Player>(ReferenceEqualityComparer.Instance);
         var batch = new List<Player>(BatchSize);
@@ -120,6 +122,12 @@ public sealed class HistoryImportService(ITriviaDb db, TimeProvider clock, ILogg
                 .Select(s => (s.Season, s.TeamKey!)));
 
             var changed = CopyFacts(player, hp, fullName);
+            foreach (var (idSource, value) in hp.OtherIds ?? new Dictionary<string, string>())
+            {
+                if (player.ExternalIds.Any(x => x.Source == idSource) || !claimed.Add((idSource, value))) continue;
+                player.ExternalIds.Add(new PlayerExternalId { Source = idSource, Value = value });
+                changed = true;
+            }
             if (isNew && hp.ToYear == snapshot.LatestSeason && spans.Count > 0)
             {
                 // Until a roster import says otherwise, whoever played last season is still on that team.

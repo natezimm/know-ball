@@ -149,7 +149,7 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
         return run!;
     }
 
-    /// <summary>The full record, then (for the NBA) the id links and birthplaces that hang off it.</summary>
+    /// <summary>The full record, then the id links and birthplaces that hang off it, for the leagues Wikidata can link.</summary>
     private async Task RunHistoryIfDueAsync(string sourceName, ImportOptions opts, bool force, CancellationToken ct)
     {
         try
@@ -174,10 +174,10 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
 
             var run = await services.GetRequiredService<HistoryImportService>().RunAsync(history, ct);
             Console.WriteLine(Describe(run));
-            if (run.Status != ImportStatus.Succeeded || history.Name != BrefCsvSource.SourceName) return;
+            var crosswalk = services.GetRequiredService<ICrosswalkSource>();
+            if (run.Status != ImportStatus.Succeeded || run.LeagueCode is not { } league || !crosswalk.Leagues.Contains(league)) return;
 
-            var links = await services.GetRequiredService<CrosswalkImportService>()
-                .RunAsync(services.GetRequiredService<ICrosswalkSource>(), run.LeagueCode, ct);
+            var links = await services.GetRequiredService<CrosswalkImportService>().RunAsync(crosswalk, league, ct);
             Console.WriteLine(Describe(links));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

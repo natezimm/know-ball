@@ -218,11 +218,13 @@ public sealed class NflverseHistorySource(HttpClient http, IOptions<NflverseOpti
 {
     public const string SourceName = "nflverse-history";
     public const string IdSource = "gsis";
+    /// <summary>Pro-Football-Reference's id, kept on each player so Wikidata can be joined to him for his birthplace.</summary>
+    public const string PfrIdSource = "pfr";
     public string Name => SourceName;
 
     internal sealed record PlayerFacts(
         string Id, string DisplayName, string? Position, int? Height, int? Weight, DateOnly? BirthDate, string? College,
-        string? Jersey, string? Headshot, int? RookieSeason, int? DraftYear, int? DraftPick, string? EspnId = null);
+        string? Jersey, string? Headshot, int? RookieSeason, int? DraftYear, int? DraftPick, string? EspnId = null, string? PfrId = null);
 
     internal sealed record DraftRecord(double? CareerValue, int ProBowls, int AllPros, bool HallOfFame);
 
@@ -372,7 +374,8 @@ public sealed class NflverseHistorySource(HttpClient http, IOptions<NflverseOpti
                 JerseyNumber: facts.Jersey == "0" && lastSeason < 2023 ? null : facts.Jersey,
                 HeadshotUrl: facts.Headshot,
                 Popularity: popularity,
-                KeepSeasonLines: keepLines));
+                KeepSeasonLines: keepLines,
+                OtherIds: facts.PfrId is { } pfr ? new Dictionary<string, string> { [PfrIdSource] = pfr } : null));
         }
 
         return new HistorySnapshot("nfl", IdSource, latestSeason, teams.HistoryTeams(seen, latestSeason), history);
@@ -702,7 +705,7 @@ public sealed class NflverseHistorySource(HttpClient http, IOptions<NflverseOpti
         return new PlayerFacts(
             id, name, NflverseFiles.Position(r.Str("position")), NflverseFiles.Height(r.Str("height")), r.Int("weight"),
             NflverseFiles.Date(r.Str("birth_date")), r.Str("college_name"), r.Str("jersey_number"), r.Str("headshot"),
-            r.Int("rookie_season"), r.Int("draft_year"), r.Int("draft_pick"), EspnId(r.Str("espn_id")));
+            r.Int("rookie_season"), r.Int("draft_year"), r.Int("draft_pick"), EspnId(r.Str("espn_id")), r.Str("pfr_id"));
     }
 
     /// <summary>"14856" or "14856.0" → "14856".</summary>

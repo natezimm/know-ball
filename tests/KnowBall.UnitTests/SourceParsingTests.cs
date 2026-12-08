@@ -301,6 +301,23 @@ public class WikidataCrosswalkSourceTests
     }
 
     [Fact]
+    public void Other_leagues_are_keyed_by_their_own_ids_and_asked_only_for_birthplaces()
+    {
+        using var ids = JsonDocument.Parse("""
+            { "results": { "bindings": [
+              { "bref": { "value": "545361" }, "place": { "value": "http://www.wikidata.org/entity/Q1" }, "coord": { "value": "Point(-75.03 39.49)" } }
+            ] } }
+            """);
+        var entries = WikidataCrosswalkSource.ParseEntries(ids.RootElement, new() { ["http://www.wikidata.org/entity/Q1"] = ("Vineland", "USA") }, "mlbam");
+
+        Assert.Equal(("mlbam", "545361", "Vineland", 39.49, -75.03), (entries[0].KeySource, entries[0].KeyValue, entries[0].BirthPlace, entries[0].Latitude, entries[0].Longitude));
+        Assert.Contains("wdt:P3541", WikidataCrosswalkSource.BirthQuery(WikidataCrosswalkSource.Keys["mlb"].Property));
+        Assert.Contains("wdt:P3561", WikidataCrosswalkSource.PlacesQuery(WikidataCrosswalkSource.Keys["nfl"].Property));
+        Assert.Equal(["mlb", "nba", "nfl"], WikidataCrosswalkSource.Keys.Keys.Order());
+        Assert.Equal(("pfr", "mlbam"), (WikidataCrosswalkSource.Keys["nfl"].IdSource, WikidataCrosswalkSource.Keys["mlb"].IdSource));
+    }
+
+    [Fact]
     public void A_response_without_results_is_an_error_not_an_empty_list()
     {
         using var broken = JsonDocument.Parse("""{ "error": "timeout" }""");

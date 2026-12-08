@@ -313,6 +313,8 @@ lives on a path of the Know Ball domain.
 | Wrong Locker | The odd-one-out game | None found (searched 2026-12-04, including app stores); the only use of the phrase found is a novel by Mallory Grant | None found for "WRONG LOCKER"; nearest are unrelated LOCKER marks such as LOCKER ROCKERS and LOCKER LINGO | **Chosen** |
 | On the Clock | The draft-order game | The OnTheClock NBA and NFL draft app, which has daily games such as "Who Went First"; Fanspeak's "On The Clock" draft simulator | ON THE CLOCK for a card game (serial 98813140, pending) | Ruled out (2026-12-04) |
 | Draft Class | The draft-order game | None found as a game or app (searched 2026-12-04) | None found for DRAFT CLASS | **Chosen** |
+| Hometown | The birthplace map game | Generic word; no sports trivia game found | HOMETOWN (reg. 6722133, RSI IP Holding, the Rush Street sportsbook), class 41, covering online games of chance | Ruled out (checked 2026-12-04) |
+| Born and Raised | The birthplace map game | Songs and shows, no game found | BORN & RAISED (reg. 6563469, AEG) covers live concerts and festivals, not games | **Chosen** (2026-12-04) |
 
 Rules that came out of this, for every game:
 

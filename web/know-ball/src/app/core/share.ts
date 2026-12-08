@@ -35,3 +35,9 @@ export function missHeadline(name: string, number: number | null, misses: number
   const which = number === null ? 'practice' : `#${number}`;
   return `Know Ball · ${name} ${which} ${won ? `${misses} ${misses === 1 ? 'miss' : 'misses'}` : `X/${max}`}`;
 }
+
+/** For a game scored in points: "Know Ball · Born and Raised #12 7/10", or "… practice 7/10". Every day ends with a score, so there is no X. */
+export function pointsHeadline(name: string, number: number | null, points: number, max: number): string {
+  const which = number === null ? 'practice' : `#${number}`;
+  return `Know Ball · ${name} ${which} ${points}/${max}`;
+}

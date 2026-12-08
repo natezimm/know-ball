@@ -17,7 +17,8 @@ public sealed class WikidataOptions
 /// <summary>
 /// Wikidata as the link between sources: for everyone with a Basketball-Reference id it gives
 /// their NBA.com and ESPN ids and where they were born. Two queries, because asking for ids and
-/// place names in one runs past the service's 60 second limit and comes back cut short.
+/// place names in one runs past the service's 60 second limit and comes back cut short. For MLB
+/// (by MLB.com id) and the NFL (by Pro-Football-Reference id) it gives only the birthplace.
 /// </summary>
 public sealed class WikidataCrosswalkSource(
     HttpClient http,
@@ -27,27 +28,43 @@ public sealed class WikidataCrosswalkSource(
     public const string SourceName = "wikidata";
     public string Name => SourceName;
 
-    // P2685 Basketball-Reference id, P3647 NBA.com id, P3685 ESPN NBA id, P19 place of birth, P625 coordinates.
+    /// <summary>Each league's key: the Wikidata property holding the id, and the id source it is stored under here.</summary>
+    internal static readonly IReadOnlyDictionary<string, (string Property, string IdSource)> Keys = new Dictionary<string, (string, string)>
+    {
+        // P2685 Basketball-Reference id, P3541 MLB.com id, P3561 Pro-Football-Reference id.
+        ["nba"] = ("P2685", BrefCsvSource.SourceName),
+        ["mlb"] = ("P3541", MlbStatsHistorySource.IdSource),
+        ["nfl"] = ("P3561", NflverseHistorySource.PfrIdSource),
+    };
+
+    public IReadOnlyCollection<string> Leagues => Keys.Keys.ToList();
+
+    // P3647 NBA.com id, P3685 ESPN NBA id, P19 place of birth, P625 coordinates.
     internal const string IdsQuery =
         "SELECT ?bref ?nba ?espn ?place ?coord WHERE { ?p wdt:P2685 ?bref . " +
         "OPTIONAL { ?p wdt:P3647 ?nba } OPTIONAL { ?p wdt:P3685 ?espn } " +
         "OPTIONAL { ?p wdt:P19 ?place . OPTIONAL { ?place wdt:P625 ?coord } } }";
 
+    /// <summary>Birthplaces alone, for a league keyed by <paramref name="property"/>: only players with a birthplace.</summary>
+    internal static string BirthQuery(string property) =>
+        $"SELECT ?bref ?place ?coord WHERE {{ ?p wdt:{property} ?bref ; wdt:P19 ?place . OPTIONAL {{ ?place wdt:P625 ?coord }} }}";
+
     // P17 country.
-    internal const string PlacesQuery =
+    internal static string PlacesQuery(string property = "P2685") =>
         "SELECT ?place ?placeLabel ?countryLabel WHERE { " +
-        "{ SELECT DISTINCT ?place WHERE { ?p wdt:P2685 ?bref ; wdt:P19 ?place . } } " +
+        $"{{ SELECT DISTINCT ?place WHERE {{ ?p wdt:{property} ?bref ; wdt:P19 ?place . }} }} " +
         "OPTIONAL { ?place rdfs:label ?placeLabel . FILTER(LANG(?placeLabel) = \"en\") } " +
         "OPTIONAL { ?place wdt:P17 ?country . ?country rdfs:label ?countryLabel . FILTER(LANG(?countryLabel) = \"en\") } }";
 
-    public async Task<IReadOnlyList<CrosswalkEntry>> FetchAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CrosswalkEntry>> FetchAsync(string leagueCode, CancellationToken cancellationToken)
     {
-        using var ids = await QueryAsync(IdsQuery, cancellationToken);
+        if (!Keys.TryGetValue(leagueCode, out var key)) throw new InvalidOperationException($"Wikidata has no player ids for {leagueCode}.");
+        using var ids = await QueryAsync(leagueCode == "nba" ? IdsQuery : BirthQuery(key.Property), cancellationToken);
 
         Dictionary<string, (string? Name, string? Country)> places = [];
         try
         {
-            using var labels = await QueryAsync(PlacesQuery, cancellationToken);
+            using var labels = await QueryAsync(PlacesQuery(key.Property), cancellationToken);
             places = ParsePlaces(labels.RootElement);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
@@ -56,9 +73,9 @@ public sealed class WikidataCrosswalkSource(
             logger.LogWarning("Wikidata place names could not be loaded: {Error}", ex.Message);
         }
 
-        var entries = ParseEntries(ids.RootElement, places);
-        logger.LogInformation("wikidata returned {Entries} players, {WithNba} with an NBA id",
-            entries.Count, entries.Count(e => e.Ids.ContainsKey(CrosswalkImportService.NbaIdSource)));
+        var entries = ParseEntries(ids.RootElement, places, key.IdSource);
+        logger.LogInformation("wikidata returned {Entries} {League} players, {WithPoint} with a birthplace point",
+            entries.Count, leagueCode, entries.Count(e => e.Latitude is not null));
         return entries;
     }
 
@@ -88,12 +105,12 @@ public sealed class WikidataCrosswalkSource(
         return places;
     }
 
-    internal static List<CrosswalkEntry> ParseEntries(JsonElement root, Dictionary<string, (string? Name, string? Country)> places)
+    internal static List<CrosswalkEntry> ParseEntries(JsonElement root, Dictionary<string, (string? Name, string? Country)> places, string keySource = BrefCsvSource.SourceName)
     {
         var entries = new Dictionary<string, CrosswalkEntry>();
         foreach (var row in Bindings(root))
         {
-            // Stored as "j/jamesle01".
+            // The key is in ?bref for every league. A Basketball-Reference id is stored as "j/jamesle01".
             if (Value(row, "bref") is not { } raw) continue;
             var bref = raw[(raw.LastIndexOf('/') + 1)..];
             if (bref.Length == 0 || entries.ContainsKey(bref)) continue;
@@ -106,7 +123,7 @@ public sealed class WikidataCrosswalkSource(
             if (Value(row, "place") is { } placeId) places.TryGetValue(placeId, out place);
             var (latitude, longitude) = ParsePoint(Value(row, "coord"));
 
-            entries[bref] = new CrosswalkEntry(BrefCsvSource.SourceName, bref, ids, place.Name, place.Country, latitude, longitude);
+            entries[bref] = new CrosswalkEntry(keySource, bref, ids, place.Name, place.Country, latitude, longitude);
         }
         return entries.Values.ToList();
     }

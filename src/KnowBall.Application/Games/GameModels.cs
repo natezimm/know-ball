@@ -97,7 +97,8 @@ public sealed record GuessEvaluation(bool Correct, JsonNode? Feedback = null, bo
 
 /// <summary>A guess as it is saved and as it is sent back to the player.</summary>
 /// <param name="Miss">Set only when a wrong guess does not count as a miss (false); null means it is one when not correct.</param>
-public sealed record GuessRecord(int PlayerId, string Name, string? HeadshotUrl, bool Correct, JsonNode? Feedback, Guid? RequestId = null, bool? Miss = null)
+/// <param name="Place">The place guessed, by code, in a game played on a map (<see cref="IPlaceGame"/>); null in the others.</param>
+public sealed record GuessRecord(int PlayerId, string Name, string? HeadshotUrl, bool Correct, JsonNode? Feedback, Guid? RequestId = null, bool? Miss = null, string? Place = null)
 {
     public bool IsMiss => Miss ?? !Correct;
 }

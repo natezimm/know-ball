@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class';
+export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised';
 /** The dailies with several answers, which count misses rather than guesses, and what a clean sweep is called in each. */
 export const MISS_GAME_SWEEPS: Readonly<Record<string, string>> = { 'team-photo': 'Full photo', 'pass-it-on': 'Chain complete', 'trophy-room': 'Full shelf', 'wrong-locker': 'All five found' };
 export const MISS_GAMES: ReadonlySet<string> = new Set(Object.keys(MISS_GAME_SWEEPS));
@@ -23,6 +23,8 @@ export interface GuessRecord<TFeedback = unknown> {
   feedback: TFeedback | null;
   /** Only sent as false, for a wrong guess that does not count as a miss (a bench player in Team Photo). */
   miss?: boolean;
+  /** The state guessed, by postal code, in Born and Raised; absent in the player games. */
+  place?: string;
 }
 
 /** Whether a guess used up one of the misses: a wrong guess, unless the game says otherwise. */
@@ -76,7 +78,7 @@ export interface GameStats {
   distribution: number[];
 }
 
-/** One finished daily, for the recent results on the stats page. `guesses` counts misses in Team Photo. */
+/** One finished daily, for the recent results on the stats page. `guesses` counts misses in Team Photo and points in Born and Raised. */
 export interface HistoryEntry {
   game: GameSlug;
   league: League;
@@ -129,6 +131,11 @@ export class GameApi {
 
   guess(game: GameSlug, puzzleId: number, playerId: number, requestId?: string): Observable<GameState> {
     return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { playerId, requestId });
+  }
+
+  /** Born and Raised: a state by postal code, such as "IL". */
+  guessPlace(game: GameSlug, puzzleId: number, state: string, requestId?: string): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { state, requestId });
   }
 
   /** A try at the whole order, in a game played by ordering its players (Draft Class). */

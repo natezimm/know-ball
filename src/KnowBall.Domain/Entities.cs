@@ -181,9 +181,10 @@ public enum GameType
     DraftClass = 12,
     /// <summary>Find the player who does not belong with the other three, five rooms a day.</summary>
     WrongLocker = 13,
-    // 15 is taken by a game built alongside these.
     /// <summary>Name the winners on one season's trophy shelf.</summary>
     TrophyRoom = 14,
+    /// <summary>Tap the state each of five players was born in.</summary>
+    BornAndRaised = 15,
 }
 
 public enum PuzzleStatus

@@ -48,6 +48,8 @@ public class NflverseSourceTests
         Assert.Equal((2017, 2025), (alpha.FromYear, alpha.ToYear));
         Assert.Equal((1, 2017), (alpha.DraftNumber, alpha.DraftYear));
         Assert.Equal(("15", "https://static.www.nfl.com/image/upload/alpha"), (alpha.JerseyNumber, alpha.HeadshotUrl));
+        // His Pro-Football-Reference id rides along, for Wikidata to give his birthplace; Bravo has none.
+        Assert.Equal("PassAl00", alpha.OtherIds!["pfr"]);
         // ESPN's AP awards, linked by the ESPN id in the players file; a tied vote's other winner is no one here.
         Assert.Equal([new HistoryAward(2024, AwardTypes.OffensivePlayer), new HistoryAward(2025, AwardTypes.Mvp)], alpha.Awards);
         // His career began before the first season read, but the stat lines from then on are still his: Team Photo
@@ -68,6 +70,7 @@ public class NflverseSourceTests
         Assert.Equal(73, bravo.HeightInches); // "6-1"
         Assert.Equal("0", bravo.JerseyNumber); // 0 has been allowed since 2023
         Assert.Null(bravo.DraftNumber);
+        Assert.Null(bravo.OtherIds);
     }
 
     [Fact]

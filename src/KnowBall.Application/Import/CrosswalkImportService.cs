@@ -6,7 +6,8 @@ namespace KnowBall.Application.Import;
 
 /// <summary>
 /// Joins players to their ids in other sources and adds what only the linking source knows:
-/// where they were born. An NBA id also gives the player a headshot.
+/// where they were born. An NBA id also gives the player a headshot. In the NBA the linking source names the
+/// birthplace; elsewhere the league's own record does, and only the point (and a missing name) is filled in.
 /// </summary>
 public sealed class CrosswalkImportService(ITriviaDb db, TimeProvider clock, ILogger<CrosswalkImportService> logger)
 {
@@ -21,7 +22,7 @@ public sealed class CrosswalkImportService(ITriviaDb db, TimeProvider clock, ILo
 
         try
         {
-            var entries = await source.FetchAsync(cancellationToken);
+            var entries = await source.FetchAsync(leagueCode, cancellationToken);
             if (entries.Count == 0) throw new InvalidOperationException("Crosswalk source returned nothing.");
 
             run.PlayersUpdated = await ApplyAsync(entries, leagueCode, cancellationToken);
@@ -87,7 +88,11 @@ public sealed class CrosswalkImportService(ITriviaDb db, TimeProvider clock, ILo
                 if (player.HeadshotUrl != headshot) { player.HeadshotUrl = headshot; changed = true; }
             }
 
-            if (entry.BirthPlace is not null && player.BirthPlace != entry.BirthPlace) { player.BirthPlace = entry.BirthPlace; changed = true; }
+            if (entry.BirthPlace is not null && player.BirthPlace != entry.BirthPlace && (leagueCode == "nba" || player.BirthPlace is null))
+            {
+                player.BirthPlace = entry.BirthPlace;
+                changed = true;
+            }
             if (entry.Latitude is not null && entry.Longitude is not null
                 && (player.BirthLatitude != entry.Latitude || player.BirthLongitude != entry.Longitude))
             {

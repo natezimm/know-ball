@@ -87,6 +87,16 @@ export class GameStore {
     this.submit(state, this.api.guess(state.game, state.puzzleId, playerId, this.pending.requestId), 'Retry your guess');
   }
 
+  /** Born and Raised: guesses a state by its postal code. */
+  guessPlace(code: string): void {
+    const state = this.state();
+    if (!state || this.over() || this.busy()) return;
+    const key = `state:${code}`;
+    if (this.pending?.puzzleId !== state.puzzleId || this.pending?.key !== key)
+      this.pending = { puzzleId: state.puzzleId, key, requestId: crypto.randomUUID() };
+    this.submit(state, this.api.guessPlace(state.game, state.puzzleId, code, this.pending.requestId), 'Retry your guess');
+  }
+
   /** A try at the whole order, in a game played that way (Draft Class): the puzzle's player ids, first pick first. */
   order(playerIds: number[]): void {
     const state = this.state();

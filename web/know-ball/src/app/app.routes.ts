@@ -9,6 +9,7 @@ const passItOn = () => import('./games/pass-it-on/pass-it-on').then((m) => m.Pas
 const trophyRoom = () => import('./games/trophy-room/trophy-room').then((m) => m.TrophyRoom);
 const wrongLocker = () => import('./games/wrong-locker/wrong-locker').then((m) => m.WrongLocker);
 const draftClass = () => import('./games/draft-class/draft-class').then((m) => m.DraftClass);
+const bornAndRaised = () => import('./games/born-and-raised/born-and-raised').then((m) => m.BornAndRaised);
 
 // A game's bare address is today's puzzle; "/puzzle/:puzzleId" is one from the archive or a practice round.
 // Search engines index each game's bare address and skip archive puzzles and the design lab (core/page-meta.ts).
@@ -293,6 +294,33 @@ export const routes: Routes = [
     loadComponent: draftClass,
   },
   { path: 'draft-class/puzzle/:puzzleId', title: 'Draft Class — Know Ball', data: archive, loadComponent: draftClass },
+  {
+    path: 'born-and-raised',
+    title: 'Born and Raised — Know Ball',
+    data: {
+      description: 'Born and Raised: five NBA players, one map. Tap the state each one was born in. A new puzzle every day.',
+    } satisfies PageMetaData,
+    loadComponent: bornAndRaised,
+  },
+  {
+    path: 'born-and-raised/nfl',
+    title: 'Born and Raised NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: 'Born and Raised NFL: five NFL players, one map. Tap the state each one was born in. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: bornAndRaised,
+  },
+  {
+    path: 'born-and-raised/mlb',
+    title: 'Born and Raised MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Born and Raised MLB: five MLB players, one map. Tap the state each one was born in. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: bornAndRaised,
+  },
+  { path: 'born-and-raised/puzzle/:puzzleId', title: 'Born and Raised — Know Ball', data: archive, loadComponent: bornAndRaised },
   {
     path: 'mockups',
     title: 'Mockups — Know Ball',

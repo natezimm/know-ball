@@ -22,9 +22,10 @@ const GAMES = [
   { slug: 'trophy-room', name: 'Trophy Room', trim: '#b8860b', line: "One season's trophy shelf. Name every award winner before your fourth miss." },
   { slug: 'wrong-locker', name: 'Wrong Locker', trim: '#e0a526', line: 'Four players to a locker room, and one does not belong. Find him in five rooms.', kicker: 'Daily · NBA · NFL' },
   { slug: 'draft-class', name: 'Draft Class', trim: '#1f6f6b', line: 'Five players from one draft class. Put them back in the order they were picked.', kicker: 'Daily · NBA · NFL' },
+  { slug: 'born-and-raised', name: 'Born and Raised', trim: '#1f6f6b', line: 'Five players, one map. Tap the state each one was born in.', leagues: 'NBA · A new puzzle every day' },
   { slug: 'numbers-dont-lie', name: "Numbers Don't Lie", trim: '#1d2b53', line: 'Five questions about records, nicknames, famous numbers and history.', leagues: 'A new quiz every day' },
 ];
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const count = WORDS[GAMES.length] ?? String(GAMES.length);
 const esc = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 

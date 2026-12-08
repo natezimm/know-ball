@@ -76,6 +76,19 @@ public class HistoryImportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Keeps_another_sources_id_once_and_only_for_its_first_holder()
+    {
+        var pfr = new Dictionary<string, string> { ["pfr"] = "DuraKe00" };
+        await Import(Snapshot(Durant() with { OtherIds = pfr }, Retired() with { OtherIds = pfr }));
+        // A second load adds nothing more.
+        var again = await Import(Snapshot(Durant() with { OtherIds = pfr }, Retired() with { OtherIds = pfr }));
+
+        Assert.Equal(ImportStatus.Succeeded, again.Status);
+        Assert.Equal(["bref", "pfr"], (await Load("Kevin Durant")).ExternalIds.Select(x => x.Source).Order());
+        Assert.Equal(["bref"], (await Load("Old Guard")).ExternalIds.Select(x => x.Source));
+    }
+
+    [Fact]
     public async Task Stints_follow_the_season_lines_and_the_last_one_stays_open_for_a_current_player()
     {
         await Import(Snapshot(Durant(Line(2025, "GSW", 24)), Retired()));
@@ -401,6 +414,35 @@ public class CrosswalkImportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Outside_the_nba_it_adds_the_point_but_keeps_the_leagues_own_birthplace_name()
+    {
+        await using (var setup = _db.NewContext())
+        {
+            var mlb = new League { Code = "mlb", Name = "MLB", Sport = "Baseball" };
+            setup.Players.AddRange(
+                new Player { League = mlb, ExternalId = "545361", FullName = "Mike Trout", NormalizedName = "mike trout", BirthPlace = "Vineland, NJ",
+                    ExternalIds = [new PlayerExternalId { Source = "mlbam", Value = "545361" }] },
+                new Player { League = mlb, ExternalId = "1", FullName = "No Name", NormalizedName = "no name",
+                    ExternalIds = [new PlayerExternalId { Source = "mlbam", Value = "1" }] });
+            await setup.SaveChangesAsync();
+        }
+
+        await using (var ctx = _db.NewContext())
+        {
+            var run = await new CrosswalkImportService(ctx, _clock, NullLogger<CrosswalkImportService>.Instance).RunAsync(new Fake([
+                new CrosswalkEntry("mlbam", "545361", new Dictionary<string, string>(), "Vineland", "USA", 39.49, -75.03),
+                new CrosswalkEntry("mlbam", "1", new Dictionary<string, string>(), "Millville", "USA", 39.4, -75.04),
+            ]), "mlb");
+            Assert.Equal((ImportStatus.Succeeded, 2), (run.Status, run.PlayersUpdated));
+        }
+
+        await using var check = _db.NewContext();
+        var trout = await check.Players.SingleAsync(p => p.ExternalId == "545361");
+        Assert.Equal(("Vineland, NJ", 39.49, -75.03), (trout.BirthPlace, trout.BirthLatitude, trout.BirthLongitude));
+        Assert.Equal("Millville", (await check.Players.SingleAsync(p => p.ExternalId == "1")).BirthPlace); // filled where missing
+    }
+
+    [Fact]
     public async Task An_empty_crosswalk_is_a_failure()
     {
         var run = await Run();
@@ -412,6 +454,7 @@ public class CrosswalkImportServiceTests : IDisposable
     private sealed class Fake(IReadOnlyList<CrosswalkEntry> entries) : ICrosswalkSource
     {
         public string Name => "wikidata";
-        public Task<IReadOnlyList<CrosswalkEntry>> FetchAsync(CancellationToken cancellationToken) => Task.FromResult(entries);
+        public IReadOnlyCollection<string> Leagues => ["nba", "mlb", "nfl"];
+        public Task<IReadOnlyList<CrosswalkEntry>> FetchAsync(string leagueCode, CancellationToken cancellationToken) => Task.FromResult(entries);
     }
 }

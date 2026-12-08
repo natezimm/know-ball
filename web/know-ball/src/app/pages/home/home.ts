@@ -14,7 +14,7 @@ interface GameCard {
   /** What kind of game it is, in a word or two, above its name. */
   kind: string;
   /** Which badge sits in the navy circle; drawn as inline SVG so it is centred whatever the font. */
-  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chain' | 'trophy' | 'locker' | 'board' | 'chart';
+  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chain' | 'trophy' | 'locker' | 'board' | 'pin' | 'chart';
   /** The play label for a game without a tracked daily puzzle. */
   play?: string;
   /** The colour of this game's card border. One theme for the site, one trim per game. */
@@ -24,6 +24,8 @@ interface GameCard {
   daily?: GameSlug;
   /** A daily that counts misses rather than guesses (Team Photo), whose today entry reports misses. */
   limitsMisses?: boolean;
+  /** A daily scored in points (Born and Raised), whose today entry reports points. */
+  scoresPoints?: boolean;
   /** The daily quiz, whose state for today is remembered by this browser rather than listed by the API. */
   quiz?: boolean;
 }
@@ -38,7 +40,7 @@ interface Edition {
   status: PuzzleStatus;
 }
 
-const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 
 @Component({
   selector: 'app-home',
@@ -133,6 +135,10 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
                   @case ('board') {
                     <path d="M5 4.5h14M5 9.5h14M5 14.5h14M5 19.5h14" />
                     <rect x="4" y="7.6" width="16" height="3.8" rx="1" fill="var(--mustard)" stroke="none" />
+                  }
+                  @case ('pin') {
+                    <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
+                    <circle cx="12" cy="10" r="2.4" fill="var(--mustard)" stroke="none" />
                   }
                   @case ('chart') {
                     <path d="M4 20.5h16" />
@@ -376,6 +382,10 @@ export class Home {
     {
       name: 'Draft Class', kind: 'Daily', link: '/draft-class', daily: 'draft-class', icon: 'board', trim: 'var(--teal)',
       blurb: 'Five players from one draft class. Put them back in the order they were picked, in three tries.',
+    },
+    {
+      name: 'Born and Raised', kind: 'Daily', link: '/born-and-raised', daily: 'born-and-raised', icon: 'pin', trim: 'var(--teal)', scoresPoints: true,
+      blurb: 'Five players, one map. Tap the state each one was born in.',
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', icon: 'chart', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },

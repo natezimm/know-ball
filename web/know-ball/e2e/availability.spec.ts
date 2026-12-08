@@ -14,7 +14,7 @@ test('daily cards wait for availability and explain a day without a puzzle', asy
     await route.fulfill({ json: today });
   });
   await page.goto('/');
-  await expect(page.getByText('Checking today…', { exact: true })).toHaveCount(8);
+  await expect(page.getByText('Checking today…', { exact: true })).toHaveCount(9);
   await expect(page.getByRole('link', { name: /^Career Path/ })).toHaveCount(0);
   release();
   await expect(page.getByText('No puzzle today', { exact: true })).toBeVisible();
@@ -63,6 +63,6 @@ test('old photo-game and admin bookmarks return to the home page', async ({ page
   for (const path of ['/whos-that', '/whos-that/puzzle/1', '/admin']) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('list', { name: 'Games' }).getByRole('heading', { level: 2 })).toHaveText(['Letter Jacket', 'Scouting Report', 'Career Path', 'Back of the Card', 'Team Photo', 'Pass It On', 'Trophy Room', 'Wrong Locker', 'Draft Class', "Numbers Don't Lie"]);
+    await expect(page.getByRole('list', { name: 'Games' }).getByRole('heading', { level: 2 })).toHaveText(['Letter Jacket', 'Scouting Report', 'Career Path', 'Back of the Card', 'Team Photo', 'Pass It On', 'Trophy Room', 'Wrong Locker', 'Draft Class', 'Born and Raised', "Numbers Don't Lie"]);
   }
 });

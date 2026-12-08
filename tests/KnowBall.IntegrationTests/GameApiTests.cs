@@ -250,6 +250,68 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
             history[0].GetProperty("guesses").GetInt32(), history[0].GetProperty("maxGuesses").GetInt32()));
     }
 
+    /// <summary>Gives some fixture players a birthplace, as the Wikidata step would, so Born and Raised can make a puzzle.</summary>
+    private Task SeedBirthplacesAsync() => Db(async db =>
+    {
+        (string Bref, string Place, double Lat, double Lon)[] born =
+        [
+            ("jamesle01", "Akron", 41.0814, -81.5185), ("duranke01", "Washington, D.C.", 38.9072, -77.0369),
+            ("rosede01", "Chicago", 41.8781, -87.6298), ("bryanko01", "Philadelphia", 39.9526, -75.1652),
+            ("hardeja01", "Los Angeles", 34.0522, -118.2437), ("howardw01", "Atlanta", 33.749, -84.388),
+            ("foxde01", "New Orleans", 29.9511, -90.0715), ("tatumja01", "St. Louis", 38.627, -90.1994),
+        ];
+        foreach (var b in born)
+        {
+            var player = await db.Players.FirstAsync(p => p.League!.Code == "nba" && (p.ExternalId == b.Bref || p.ExternalIds.Any(x => x.Value == b.Bref)));
+            (player.BirthPlace, player.BirthLatitude, player.BirthLongitude, player.Country) = (b.Place, b.Lat, b.Lon, "USA");
+        }
+        return await db.SaveChangesAsync();
+    });
+
+    [Fact]
+    public async Task Born_and_raised_takes_states_keeps_them_back_and_scores_the_day_in_points()
+    {
+        await SeedBirthplacesAsync();
+        var client = NewPlayer();
+        var daily = await Json(await client.GetAsync("/api/born-and-raised/daily"));
+        var puzzleId = daily.GetProperty("puzzleId").GetInt32();
+        var payload = daily.GetProperty("payload");
+        Assert.Equal(("born-and-raised", 10, 5), (daily.GetProperty("game").GetString(), daily.GetProperty("maxGuesses").GetInt32(), payload.GetProperty("players").GetArrayLength()));
+        Assert.DoesNotContain("\"state", payload.GetRawText());
+        Assert.Equal(JsonValueKind.Null, daily.GetProperty("answer").ValueKind);
+
+        var secret = JsonDocument.Parse(await Db(async db => (await db.Puzzles.AsNoTracking().SingleAsync(p => p.Id == puzzleId)).SecretJson)).RootElement;
+        var states = secret.GetProperty("players").EnumerateArray().Select(p => p.GetProperty("state").GetString()!).ToList();
+
+        // A player, or a place that is not a state, is turned away.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/born-and-raised/{puzzleId}/guess", new { playerId = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/born-and-raised/{puzzleId}/guess", new { state = "ZZ" })).StatusCode);
+
+        // A miss names the distance and direction but not the answer; a hit names where he was born.
+        var wrong = states[0] == "AK" ? "HI" : "AK";
+        var missed = await Json(await client.PostAsJsonAsync($"/api/born-and-raised/{puzzleId}/guess", new { state = wrong, requestId = Guid.NewGuid() }));
+        var miss = missed.GetProperty("guesses")[0];
+        Assert.Equal((wrong, false), (miss.GetProperty("place").GetString(), miss.GetProperty("correct").GetBoolean()));
+        Assert.True(miss.GetProperty("feedback").GetProperty("miles").GetInt32() > 0);
+        Assert.False(miss.GetProperty("feedback").TryGetProperty("answer", out _));
+
+        JsonElement state = missed;
+        foreach (var code in states)
+            state = await Json(await client.PostAsJsonAsync($"/api/born-and-raised/{puzzleId}/guess", new { state = code.ToLowerInvariant() }));
+        Assert.Equal("won", state.GetProperty("status").GetString());
+        Assert.Equal(5, state.GetProperty("answer").GetProperty("players").GetArrayLength());
+
+        // 1 + 2 + 2 + 2 + 2 = 9 points: the stats count the win at 9, and the home page and recent results say 9.
+        var stats = await Json(await client.GetAsync("/api/me/stats"));
+        var mine = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "born-and-raised" && s.GetProperty("league").GetString() == "nba");
+        Assert.Equal(1, mine.GetProperty("distribution")[8].GetInt32());
+        var today = await Json(await client.GetAsync("/api/me/today"));
+        Assert.Equal(9, today.EnumerateArray().Single(t => t.GetProperty("game").GetString() == "born-and-raised" && t.GetProperty("league").GetString() == "nba").GetProperty("guesses").GetInt32());
+        var history = await Json(await client.GetAsync("/api/me/history"));
+        Assert.Equal(("born-and-raised", "won", 9, 10), (history[0].GetProperty("game").GetString(), history[0].GetProperty("status").GetString(),
+            history[0].GetProperty("guesses").GetInt32(), history[0].GetProperty("maxGuesses").GetInt32()));
+    }
+
     [Fact]
     public async Task Pass_it_on_keeps_the_chain_back_until_the_end_and_links_are_free()
     {
@@ -448,7 +510,8 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
              "pass-it-on nba", "pass-it-on nfl", "pass-it-on mlb", "pass-it-on nhl",
              "trophy-room nba", "trophy-room nfl", "trophy-room mlb", "trophy-room nhl",
              "wrong-locker nba", "wrong-locker nfl",
-             "draft-class nba", "draft-class nfl"],
+             "draft-class nba", "draft-class nfl",
+             "born-and-raised nba", "born-and-raised nfl", "born-and-raised mlb"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));
     }
 
