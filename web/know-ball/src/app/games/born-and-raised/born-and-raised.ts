@@ -81,8 +81,9 @@ export function bornRounds(payload: BornPayload, guesses: GuessRecord<BornFeedba
   });
 }
 
-/** "Akron, Ohio", or just "Ohio" when the town is not known or is the state's own name. */
+/** "Akron, Ohio", or just "Ohio" when the town is not known or is the state's own name; the capital is "Washington, D.C.". */
 export function placeName(answer: BornPlace): string {
+  if (answer.state === 'DC') return 'Washington, D.C.';
   return answer.place && answer.place !== answer.stateName ? `${answer.place}, ${answer.stateName}` : answer.stateName;
 }
 
@@ -103,6 +104,8 @@ const ARROW_MAX = 260;
  * it said. It shows no more than the note does.
  */
 export function missArrow(guess: GuessRecord<BornFeedback>): { x1: number; y1: number; x2: number; y2: number } | null {
+  // Alaska and Hawaii are drawn in boxes away from where they are, so a heading from them would point off the map.
+  if (guess.place === 'AK' || guess.place === 'HI') return null;
   const from = US_STATES.find((s) => s.code === guess.place);
   const step = compassStep(guess.feedback?.direction);
   if (!from || !step || guess.correct || guess.feedback?.miles == null) return null;

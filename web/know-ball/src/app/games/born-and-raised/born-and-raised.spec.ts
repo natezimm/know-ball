@@ -47,6 +47,7 @@ describe('Born and Raised', () => {
       expect(placeName(akron)).toBe('Akron, Ohio');
       expect(placeName({ state: 'NY', stateName: 'New York', place: 'New York' })).toBe('New York');
       expect(placeName({ state: 'NY', stateName: 'New York', place: null })).toBe('New York');
+      expect(placeName({ state: 'DC', stateName: 'District of Columbia', place: 'Washington' })).toBe('Washington, D.C.');
     });
 
     it('puts a birthplace on its town, inside its state, and Alaska and Hawaii in their boxes', () => {
@@ -80,6 +81,9 @@ describe('Born and Raised', () => {
       const huge = missArrow(tap('TX', 'Texas', false, { round: 0, state: 'TX', miles: 5000, direction: 'east' }))!;
       expect(huge.x2 - huge.x1).toBeLessThanOrEqual(260);
       expect(missArrow(tap('OH', 'Ohio', true, { round: 0, state: 'OH', points: 2, answer: akron }))).toBeNull();
+      // Alaska and Hawaii sit in boxes at the bottom left, so no arrow is drawn from them.
+      expect(missArrow(tap('AK', 'Alaska', false, { round: 0, state: 'AK', miles: 3400, direction: 'southeast' }))).toBeNull();
+      expect(missArrow(tap('HI', 'Hawaii', false, { round: 0, state: 'HI', miles: 2600, direction: 'northeast' }))).toBeNull();
     });
 
     it('has a map outline for all fifty states and DC', () => {

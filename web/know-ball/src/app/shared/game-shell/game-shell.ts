@@ -280,6 +280,8 @@ function atRest(): boolean {
 
     .state { margin: 40px 0; text-align: center; font-size: var(--fs-lg); }
     .state p { margin: 0 0 14px; }
+    /* "All games" and "Practice round" side by side, apart, wrapping on a narrow phone. */
+    .state > .kb-btn + .kb-btn { margin-left: var(--space-2); }
     .state.loading { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; }
     .state.loading .bar { height: 54px; border-radius: var(--radius-md); }
     .state.loading .row { height: 44px; }
