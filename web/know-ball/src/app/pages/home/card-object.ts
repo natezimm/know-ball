@@ -64,7 +64,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .clip::before { content: ""; position: absolute; top: 6px; left: 50%; width: 26px; height: 8px; transform: translateX(-50%); border-radius: var(--radius-sm); background: var(--print-navy); }
     .big-no { position: absolute; right: 30px; top: 6px; font: 400 96px/1 var(--display); color: transparent; -webkit-text-stroke: 3px var(--mustard); opacity: .4; }
     .name-row { position: absolute; left: 10px; right: 10px; top: 10px; height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
-      background: var(--mustard); color: var(--mustard-ink); font: 700 var(--fs-2xs)/1 var(--font); text-transform: uppercase; letter-spacing: .14em; border-radius: var(--radius-sm); }
+      background: var(--mustard); color: var(--mustard-ink); font: 700 var(--fs-xs)/1 var(--font); text-transform: uppercase; letter-spacing: .14em; border-radius: var(--radius-sm); }
     .name-row i { flex: 0 1 140px; height: 13px; background: var(--print-navy); }
     .stat-rows { position: absolute; left: 10px; right: 10px; top: 46px; bottom: 10px;
       background: repeating-linear-gradient(transparent 0 21px, var(--rule) 21px 22px), repeating-linear-gradient(90deg, transparent 0 56px, var(--rule) 56px 57px); }
