@@ -504,7 +504,7 @@ const DIRECTIONS: { id: Direction; name: string; line: string }[] = [
       .b .g-trophy-room h2 { padding-right: 80px; }
       .b .case { width: 80px; }
       .b .g-wrong-locker h2 { padding-right: 70px; } .b .g-wrong-locker p { padding-right: 0; }
-      .b .plate { top: 50px; right: 14px; } .b .latch { top: auto; bottom: 120px; }
+      .b .plate { display: none; }
       .b .g-career-path .big-no { font-size: 80px; opacity: .3; }
       .b .g-born-and-raised p { padding-right: 0; }
       .b .g-pass-it-on .chain { width: 84px; }
