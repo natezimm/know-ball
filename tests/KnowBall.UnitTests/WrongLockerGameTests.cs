@@ -162,6 +162,8 @@ public class WrongLockerGameTests : IDisposable
                         Assert.All(three, p => Assert.True(Played(p, parts[0], parts[1])));
                         Assert.DoesNotContain(odd.Stints, s => s.TeamId == parts[0]);
                         Assert.StartsWith("All three played for the ", round.Link);
+                        // A basketball season is written as the other games write it: 2021–22, with an en dash.
+                        Assert.Matches($@"^All three played for the {parts[1]}–{(parts[1] + 1) % 100:00} ", round.Link);
                         Assert.Equal((await ctx.Teams.SingleAsync(t => t.Id == parts[0])).LogoUrl, round.Logo);
                         break;
                     case LockerKinds.Award:

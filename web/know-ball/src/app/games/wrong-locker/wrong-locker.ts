@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { GameState, GuessRecord, League } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
+import { noticeOnMiss } from '../../core/miss-notice';
 import { loadFromRoute } from '../../core/puzzle-route';
 import { Avatar } from '../../shared/avatar/avatar';
 import { GameShell } from '../../shared/game-shell/game-shell';
@@ -81,7 +82,7 @@ export function shareMarks(rooms: LockerRoom[]): string {
   template: `
     <app-game-shell
       name="Wrong Locker" trim="var(--teal)" limitsMisses taps includeInactive practice [leagues]="['nba', 'nfl']"
-      [shareRows]="share()" resultName="Wrong Locker"
+      [shareRows]="share()" resultName="Wrong Locker" [resultArt]="false"
     >
       <div help>
         <p>
@@ -260,6 +261,8 @@ export class WrongLocker {
 
   constructor() {
     loadFromRoute(this.store, 'wrong-locker', this.puzzleId, this.league);
+    // On a small phone the note under the lockers is below the fold, so the hint is also said at the top.
+    noticeOnMiss(this.store, this.state, (now) => (now.guesses.at(-1)?.feedback as { hint?: string } | null)?.hint ?? null);
   }
 
   protected tap(playerId: number): void {

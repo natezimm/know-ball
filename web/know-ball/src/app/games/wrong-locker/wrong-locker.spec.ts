@@ -86,6 +86,16 @@ describe('Wrong Locker', () => {
     expect([...el.querySelectorAll('.dots i')].map((i) => i.className)).toEqual(['miss', '', '']);
   });
 
+  it('says the hint of a wrong tap at the top as well, where a small phone can see it', async () => {
+    await open({ guesses: [right(0)] });
+
+    lockers()[0].click();
+    http.expectOne('/api/wrong-locker/7/guess').flush(gameState({ game: 'wrong-locker', maxGuesses: 3, payload, guesses: [right(0), wrong(1, 1)] }));
+    await fixture.whenStable();
+
+    expect(el.querySelector('.kb-toast')?.textContent).toBe('Not Player 11. Three of them went to the same school.');
+  });
+
   it('shows the three who belonged as headshots, and a team link with its logo', async () => {
     const team = guess('Player 2', true, { round: 0, link: 'All three played for the 2015-16 Golden State Warriors.', logo: 'https://logos/GSW.svg' }, 2);
     await open({ guesses: [team] });
@@ -103,5 +113,8 @@ describe('Wrong Locker', () => {
     expect(el.querySelectorAll('.cleared li').length).toBe(5);
     expect(el.querySelectorAll('.cleared li.missed').length).toBe(4);
     expect(el.querySelector('.kb-result-detail')?.textContent).toBe('1 of 5 rooms cleared');
+    // No one player stands for the day, so the result card has no picture, rather than a lettered stand-in.
+    expect(el.querySelector('.kb-result app-avatar')).toBeNull();
+    expect(el.querySelector('.kb-result')?.classList).toContain('bare');
   });
 });

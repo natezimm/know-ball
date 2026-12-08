@@ -124,7 +124,7 @@ export function markLine(feedback: DraftFeedback): string {
   template: `
     <app-game-shell
       name="Draft Class" trim="var(--teal)" ordering practice [leagues]="['nba', 'nfl']"
-      [shareRows]="rows()" [resultName]="className()" [resultImage]="state()?.answer?.picks?.[0]?.headshotUrl ?? null"
+      [shareRows]="rows()" [resultName]="className()" [resultImage]="state()?.answer?.picks?.[0]?.headshotUrl ?? null" [resultImageName]="state()?.answer?.picks?.[0]?.name ?? ''"
     >
       <div help>
         <p>
@@ -247,7 +247,7 @@ export function markLine(feedback: DraftFeedback): string {
       background: var(--print-navy); border: 3px solid var(--teal); box-shadow: var(--card-lift);
     }
     .plaque {
-      display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 12px;
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; padding: 4px 12px;
       border-radius: var(--radius-sm); background: var(--stock); color: var(--navy); border: 2px solid var(--gold);
     }
     .plaque b { font: 400 var(--fs-md)/1.2 var(--display); }
@@ -280,7 +280,8 @@ export function markLine(feedback: DraftFeedback): string {
     .who app-avatar { --size: 48px; border-color: var(--print-cream); }
     .who .face { margin-right: 4px; }
     .name { display: grid; min-width: 0; line-height: 1.15; }
-    .name b { font-weight: 700; overflow-wrap: anywhere; }
+    /* A name breaks between words; only a word too long for the line on its own is split. */
+    .name b { font-weight: 700; overflow-wrap: break-word; }
     .name small { font-size: var(--fs-xs); opacity: .85; }
     /* Know Ball's marks, drawn rather than typed so every font shows them alike: filled, half, empty. */
     .mark { flex: none; width: 16px; height: 16px; border: 2px solid currentColor; border-radius: 50%; box-sizing: border-box; }
@@ -324,8 +325,15 @@ export function markLine(feedback: DraftFeedback): string {
     .tries .dots { display: flex; gap: 6px; color: var(--navy); }
     .tries .mark { width: 18px; height: 18px; }
 
+    /* Phones: the arrows stack, so the name keeps the width it needs. */
+    @media (max-width: 420px) {
+      .slot { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 4px; }
+      .moves { flex-direction: column; }
+      .who { gap: 6px; }
+      .who app-avatar { --size: 44px; }
+    }
     @media (max-width: 360px) {
-      .slot { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px; }
+      .slot { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 4px; }
       .who app-avatar { --size: 40px; }
       .move { width: 32px; height: 32px; }
     }
