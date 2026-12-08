@@ -3,11 +3,14 @@ import { GeoSportsMock } from './games/geo-sports';
 import { GoatMock } from './games/goat';
 import { SoundItOutMock } from './games/sound-it-out';
 import { StatQuizMock } from './games/stat-quiz';
+import { HomeCardsMock } from './home-cards/home-cards';
 import { Mockups } from './mockups';
 import { ThemesMock } from './themes/themes';
 
 // Paths match MOCK_GAMES in mock-data.ts. The version 1 games were built and their sketches removed.
 export const MOCKUP_ROUTES: Routes = [
+  // Drawn on the real palette and grid, so it sits outside the gallery's dark frame.
+  { path: 'home-cards', component: HomeCardsMock },
   {
     path: '',
     component: Mockups,
