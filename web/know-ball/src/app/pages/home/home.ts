@@ -291,6 +291,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
       background: repeating-linear-gradient(transparent 0 25px, rgb(31 111 107 / .22) 25px 26px) 0 58px / 100% 100% no-repeat, var(--surface); }
     .g-scouting-report::before { content: ""; position: absolute; top: 0; bottom: 0; left: 30px; width: 2px; background: rgb(185 45 34 / .45); z-index: -1; }
     .g-scouting-report .set-no { border-color: var(--board-wood); }
+    .g-scouting-report h2 { padding-right: 64px; }
 
     /* Career Path: jersey side stripes and a big outlined number. */
     .grid > .card.g-career-path { padding-left: 36px; padding-right: 36px;
