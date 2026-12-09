@@ -67,6 +67,23 @@ describe('Home', () => {
     expect([...el.querySelectorAll('.streak')].map((n) => n.getAttribute('aria-label'))).toEqual(['3-day streak']);
   });
 
+  it("dresses each card as its game's object, hidden from screen readers", async () => {
+    const el = await render([entry({})]);
+    const cards = [...el.querySelectorAll('.card')];
+
+    expect(cards.map((c) => [...c.classList].find((k) => k.startsWith('g-')))).toEqual([
+      'g-letter-jacket', 'g-scouting-report', 'g-career-path', 'g-back-of-the-card', 'g-team-photo', 'g-pass-it-on',
+      'g-trophy-room', 'g-wrong-locker', 'g-draft-class', 'g-born-and-raised', 'g-numbers-dont-lie',
+    ]);
+    for (const card of cards) {
+      const piece = card.querySelector('app-card-object');
+      expect(piece?.getAttribute('aria-hidden')).toBe('true');
+      expect(piece?.firstElementChild).not.toBeNull();
+    }
+    // The pieces never change what a card says: its link is still labelled by the game and status alone.
+    expect(cards[1].querySelector('a.badge')?.getAttribute('aria-label')).toBe('Scouting Report: Play No. 12');
+  });
+
   it('counts eleven ways when every game has a puzzle', async () => {
     const el = await render([
       entry({}), entry({ game: 'career-path' }), entry({ game: 'back-of-the-card' }), entry({ game: 'team-photo', maxGuesses: 4 }), entry({ game: 'pass-it-on', maxGuesses: 3 }), entry({ game: 'trophy-room', maxGuesses: 4 }), entry({ game: 'wrong-locker', maxGuesses: 3 }), entry({ game: 'draft-class', maxGuesses: 3 }),

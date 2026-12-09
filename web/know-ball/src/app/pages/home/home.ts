@@ -6,6 +6,7 @@ import { easternDate, nextEasternMidnight } from '../../core/games';
 import { numbersStreak, numbersToday } from '../../core/numbers-today';
 import { PuzzleStatus, cardStatus, quizStatus, todayPlan } from '../../core/today-plan';
 import { Countdown } from '../../shared/countdown/countdown';
+import { CardObject } from './card-object';
 import { Tilt } from '../../shared/tilt/tilt';
 
 interface GameCard {
@@ -13,8 +14,6 @@ interface GameCard {
   blurb: string;
   /** What kind of game it is, in a word or two, above its name. */
   kind: string;
-  /** Which badge sits in the navy circle; drawn as inline SVG so it is centred whatever the font. */
-  icon: 'tile' | 'clipboard' | 'jersey' | 'card' | 'photo' | 'chain' | 'trophy' | 'locker' | 'board' | 'pin' | 'chart';
   /** The play label for a game without a tracked daily puzzle. */
   play?: string;
   /** The colour of this game's card border. One theme for the site, one trim per game. */
@@ -44,7 +43,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 
 @Component({
   selector: 'app-home',
-  imports: [NgTemplateOutlet, RouterLink, Tilt, Countdown],
+  imports: [NgTemplateOutlet, RouterLink, Tilt, Countdown, CardObject],
   template: `
     <section class="hero">
       <p class="kicker">Daily sports trivia</p>
@@ -80,75 +79,15 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 
     <ul class="grid" aria-label="Games">
       @for (card of cards(); track card.name; let i = $index) {
-        <li class="card" kbTilt [style.--trim]="card.trim" [class.off]="!card.status.open && !card.anyEditionOpen" [class.kb-foil]="card.status.foil">
+        <li class="card" kbTilt [class]="'card g-' + card.link.slice(1)" [style.--trim]="card.trim" [class.off]="!card.status.open && !card.anyEditionOpen" [class.kb-foil]="card.status.foil">
           <i class="kb-shine" [class.gold]="card.status.foil === 'gold'" aria-hidden="true"></i>
+          <!-- What turns this card into its game's object: a letterman patch, a clipboard clip, a locker door... -->
+          <app-card-object [game]="card.link.slice(1)" />
           <div class="top">
             <span class="no">{{ card.kind }}</span>
             @if (card.streak) {
               <span class="streak" [attr.aria-label]="card.streak + '-day streak'"><span aria-hidden="true">🔥</span>{{ card.streak }}</span>
             }
-            <span class="glyph" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                @switch (card.icon) {
-                  @case ('tile') {
-                    <rect x="3.5" y="3.5" width="17" height="17" rx="2" fill="var(--mustard)" stroke="var(--cream)" />
-                    <path d="M9.5 7v10h5.5" stroke="var(--navy)" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" />
-                  }
-                  @case ('clipboard') {
-                    <rect x="5" y="4.5" width="14" height="16.5" rx="1.5" />
-                    <path d="M9 3h6v3H9z" fill="currentColor" />
-                    <path d="M8.5 10.5h1.5M12 10.5h3.5M8.5 14h1.5M12 14h3.5M8.5 17.5h1.5M12 17.5h2" />
-                  }
-                  @case ('jersey') {
-                    <path d="M9 3.5c.5 1.4 1.6 2.2 3 2.2s2.5-.8 3-2.2l5 2.3-1.8 4.4-2.2-.9V20.5H8V9.3l-2.2.9L4 5.8z" />
-                    <path d="M10.2 11h3.6l-2.4 6" stroke-width="2" />
-                  }
-                  @case ('card') {
-                    <rect x="4.5" y="3" width="15" height="18" rx="1.5" />
-                    <path d="M7.5 6.5h9" stroke="var(--mustard)" stroke-width="2.4" />
-                    <path d="M7.5 11h2M11.5 11h5M7.5 14h2M11.5 14h5M7.5 17h2M11.5 17h3.5" />
-                  }
-                  @case ('photo') {
-                    <rect x="3" y="5" width="18" height="14" rx="1.5" />
-                    <circle cx="8" cy="10" r="1.6" fill="currentColor" stroke="none" />
-                    <circle cx="12" cy="9.5" r="1.6" fill="var(--mustard)" stroke="none" />
-                    <circle cx="16" cy="10" r="1.6" fill="currentColor" stroke="none" />
-                    <path d="M5.5 16.5c.4-2 1.4-3 2.5-3s2.1 1 2.5 3M9.5 16c.4-2 1.4-3 2.5-3s2.1 1 2.5 3M13.5 16.5c.4-2 1.4-3 2.5-3s2.1 1 2.5 3" />
-                  }
-                  @case ('chain') {
-                    <path d="M6 17.5 12 7l6 10.5" stroke-dasharray="2.2 2" />
-                    <circle cx="6" cy="17.5" r="2.4" fill="currentColor" stroke="none" />
-                    <circle cx="12" cy="7" r="2.4" fill="var(--mustard)" stroke="none" />
-                    <circle cx="18" cy="17.5" r="2.4" fill="currentColor" stroke="none" />
-                  }
-                  @case ('trophy') {
-                    <path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="var(--mustard)" stroke="var(--cream)" />
-                    <path d="M8 6H5.5c0 2.2 1.1 3.5 2.8 3.8M16 6h2.5c0 2.2-1.1 3.5-2.8 3.8" />
-                    <path d="M12 13v3.5M9 20.5h6M10 17h4v3.5h-4z" />
-                  }
-                  @case ('locker') {
-                    <rect x="4" y="3" width="7.5" height="18" rx="1" />
-                    <rect x="12.5" y="3" width="7.5" height="18" rx="1" fill="var(--mustard)" />
-                    <path d="M6 6.5h3.5M6 8.5h3.5M14.5 6.5h3.5M14.5 8.5h3.5" />
-                    <path d="M9.5 13v2M14.5 13v2" stroke-width="2.2" />
-                  }
-                  @case ('board') {
-                    <path d="M5 4.5h14M5 9.5h14M5 14.5h14M5 19.5h14" />
-                    <rect x="4" y="7.6" width="16" height="3.8" rx="1" fill="var(--mustard)" stroke="none" />
-                  }
-                  @case ('pin') {
-                    <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
-                    <circle cx="12" cy="10" r="2.4" fill="var(--mustard)" stroke="none" />
-                  }
-                  @case ('chart') {
-                    <path d="M4 20.5h16" />
-                    <rect x="5.5" y="12" width="3" height="8.5" fill="currentColor" stroke="none" />
-                    <rect x="10.5" y="6" width="3" height="14.5" fill="var(--mustard)" stroke="none" />
-                    <rect x="15.5" y="9.5" width="3" height="11" fill="currentColor" stroke="none" />
-                  }
-                }
-              </svg>
-            </span>
           </div>
           <h2>{{ card.name }}</h2>
           <p>{{ card.blurb }}</p>
@@ -208,8 +147,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
       </span>
       <!-- A long status breaks after its dot, not inside "3 of 8". -->
       <span class="st">@for (part of l.status.label.split(' · '); track $index; let last = $last, count = $count) {<span [class.nw]="count > 1">{{ part }}{{ last ? '' : ' ·' }}</span>{{ last ? '' : ' ' }}}</span>
-    </ng-template>
-  `,
+    </ng-template>  `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .hero { padding: 12px 0 34px; max-width: 720px; }
@@ -282,23 +220,21 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     .card {
       position: relative; isolation: isolate; min-height: 220px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 6px;
       background: var(--surface); border: 6px solid var(--trim); border-radius: var(--radius-lg);
-      box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--navy), var(--card-lift);
+      --frame: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--navy);
+      box-shadow: var(--frame), var(--card-lift);
       transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
     }
     .card.off { opacity: .75; }
-    .top { display: flex; align-items: center; justify-content: space-between; }
+    /* The streak sits beside the kind, clear of each card's corner piece. */
+    .top { display: flex; align-items: center; gap: 10px; }
     .no { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
-    .streak { margin-left: auto; margin-right: 8px; font-weight: 700; font-size: var(--fs-sm); }
-    .glyph {
-      width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
-      background: var(--navy); color: var(--cream); box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--trim);
-    }
-    .glyph svg { display: block; }
+    .streak { font-weight: 700; font-size: var(--fs-sm); }
     h2 { margin: 8px 0 0; font: 400 var(--fs-lg)/1.15 var(--display); }
     p { margin: 0; flex: 1; color: var(--muted); font-size: var(--fs-md); line-height: 1.3; }
     .badge {
       align-self: flex-start; margin-top: 10px; padding: 3px 12px; border: 2px solid var(--navy); border-radius: var(--radius-pill);
       font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+      background: var(--surface); color: var(--navy);
     }
     /* Tiles are quiet: red belongs to the one "Play next" button above the grid. Colour on a tile means a state. */
     .badge.play { background: var(--surface); color: var(--navy); text-decoration: none; transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
@@ -336,8 +272,84 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     /* With a mouse the card turns toward the pointer and lifts off the table. */
     .card:has(.play).tilting {
       transform: perspective(800px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-4px);
-      box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--navy), 6px 12px 0 rgb(29 43 83 / .14);
+      box-shadow: var(--frame), 6px 12px 0 rgb(29 43 83 / .14);
       transition: box-shadow var(--dur-fast) ease;
+    }
+
+
+    /* ---------- Each card is made of its game's object ----------
+       Here the card's stock: felt, paper, a board, a frame. The pieces on it (patch, clip, vents...) are CardObject. */
+    /* Letter Jacket: red felt, sleeve stripes and a chenille patch. */
+    .grid > .card.g-letter-jacket { background: var(--red); color: var(--cream); border-color: var(--navy); --frame: inset 0 0 0 3px var(--cream), inset 0 0 0 5px var(--navy); padding-bottom: 42px; }
+    .g-letter-jacket::before { content: ""; position: absolute; inset: auto 0 0; height: 26px; z-index: -1; border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+      background: linear-gradient(var(--red) 0 4px, var(--cream) 4px 9px, var(--navy) 9px 14px, var(--cream) 14px 19px, var(--red) 19px); }
+    .g-letter-jacket .no, .g-letter-jacket p { color: var(--cream); opacity: .92; }
+    .g-letter-jacket h2, .g-letter-jacket p { padding-right: 84px; }
+
+    /* Scouting Report: a clipboard with ruled paper. */
+    .grid > .card.g-scouting-report { border: 10px solid var(--board-wood); border-radius: var(--radius-xl); padding-top: 34px; padding-left: 42px; --frame: inset 0 0 0 2px var(--navy);
+      background: repeating-linear-gradient(transparent 0 25px, rgb(31 111 107 / .22) 25px 26px) 0 58px / 100% 100% no-repeat, var(--surface); }
+    .g-scouting-report::before { content: ""; position: absolute; top: 0; bottom: 0; left: 30px; width: 2px; background: rgb(185 45 34 / .45); z-index: -1; }
+    .g-scouting-report .set-no { border-color: var(--board-wood); }
+    .g-scouting-report h2 { padding-right: 64px; }
+
+    /* Career Path: jersey side stripes and a big outlined number. */
+    .grid > .card.g-career-path { padding-left: 36px; padding-right: 36px;
+      background: linear-gradient(90deg, var(--mustard) 0 10px, var(--navy) 10px 16px, var(--mustard) 16px 22px, transparent 22px calc(100% - 22px), var(--mustard) calc(100% - 22px) calc(100% - 16px), var(--navy) calc(100% - 16px) calc(100% - 10px), var(--mustard) calc(100% - 10px)), var(--surface); }
+
+    /* Back of the Card: grey card back, a name bar blacked out, faint stat rows. */
+    .grid > .card.g-back-of-the-card { background: var(--surface-2); padding-top: 54px; }
+
+    /* Team Photo: a framed, matted photo with a blank row of players; the caption is centred under it. */
+    .grid > .card.g-team-photo { border: 12px solid var(--photo-frame); border-radius: var(--radius-sm); text-align: center; align-items: center; padding-top: 98px;
+      --frame: inset 0 0 0 10px var(--surface), inset 0 0 0 12px var(--tan); }
+    .g-team-photo .top { align-self: stretch; justify-content: center; }
+    .g-team-photo .leagues, .g-team-photo .badge { align-self: stretch; }
+    .g-team-photo .badge:not(.league) { align-self: center; }
+    .g-team-photo h2 { margin-top: 4px; }
+    .g-team-photo .set-no { border-color: var(--photo-frame); }
+
+    /* Pass It On: a chain from one player to the other. */
+    .grid > .card.g-pass-it-on { background: radial-gradient(circle at 100% 0, rgb(31 111 107 / .12) 0 90px, transparent 91px), var(--surface); }
+    .g-pass-it-on h2 { padding-right: 100px; }
+
+    /* Trophy Room: a glass case with a shelf of cups and a wooden base. */
+    .grid > .card.g-trophy-room { background: linear-gradient(115deg, transparent 0 55%, var(--glass) 55% 62%, transparent 62%), var(--surface); padding-bottom: 34px; }
+    .g-trophy-room h2, .g-trophy-room p { padding-right: 96px; }
+
+    /* Wrong Locker: a mustard locker door with vents, a number plate and a latch. */
+    .grid > .card.g-wrong-locker { background: linear-gradient(90deg, rgb(0 0 0 / .05) 0 50%, transparent 50%), var(--mustard); color: var(--mustard-ink); border-color: var(--navy); padding-right: 46px; }
+    .g-wrong-locker .no, .g-wrong-locker p { color: var(--mustard-ink); opacity: .88; }
+    .g-wrong-locker h2, .g-wrong-locker p { padding-right: 70px; }
+    .g-wrong-locker .set-no { border-color: var(--navy); }
+
+    /* Draft Class: the navy draft board, with the first pick card pinned up. */
+    .grid > .card.g-draft-class { background: repeating-linear-gradient(transparent 0 34px, rgb(246 236 210 / .08) 34px 36px), var(--bar-bg); color: var(--bar-ink); }
+    .g-draft-class .no { color: var(--mustard); }
+    .g-draft-class p { color: var(--bar-ink); opacity: .85; }
+    .g-draft-class h2 { padding-right: 70px; }
+    .g-draft-class .badge { box-shadow: 2px 2px 0 rgb(0 0 0 / .4); }
+
+    /* Born and Raised: map contours around a pin. */
+    .grid > .card.g-born-and-raised { background: repeating-radial-gradient(circle at 85% 18%, transparent 0 14px, rgb(31 111 107 / .16) 14px 15.5px), var(--surface); }
+    .g-born-and-raised h2, .g-born-and-raised p { padding-right: 60px; }
+
+    /* Numbers Don't Lie: a scoreboard with an LED ticker of famous numbers. */
+    .grid > .card.g-numbers-dont-lie { background: var(--bar-bg); color: var(--bar-ink); border-color: var(--mustard); padding-top: 64px; }
+    .g-numbers-dont-lie .no { color: var(--mustard); }
+    .g-numbers-dont-lie p { color: var(--bar-ink); opacity: .85; }
+
+    @media (max-width: 500px) {
+      .g-letter-jacket h2, .g-letter-jacket p { padding-right: 64px; }
+      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p { padding-right: 0; }
+      .g-trophy-room h2 { padding-right: 80px; }
+      .g-pass-it-on h2 { padding-right: 80px; }
+      .grid > .card.g-career-path { padding-left: 30px; padding-right: 30px; }
+      .grid > .card.g-scouting-report { padding-left: 36px; }
+      .grid > .card.g-team-photo { padding-top: 92px; }
+      .grid > .card.g-letter-jacket { padding-bottom: 40px; }
+      .grid > .card.g-numbers-dont-lie { padding-top: 62px; }
+      .grid > .card.g-back-of-the-card { padding-top: 52px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -350,44 +362,44 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 export class Home {
   /** The games, in the order the home page shows them. */
   private readonly games: GameCard[] = [
-    { name: 'Letter Jacket', kind: 'Word game', link: '/letter-jacket', icon: 'tile', trim: 'var(--red)', blurb: 'Six guesses to find a sports word of 4, 5 or 6 letters.' },
+    { name: 'Letter Jacket', kind: 'Word game', link: '/letter-jacket', trim: 'var(--red)', blurb: 'Six guesses to find a sports word of 4, 5 or 6 letters.' },
     {
-      name: 'Scouting Report', kind: 'Daily', link: '/scouting-report', daily: 'scouting-report', icon: 'clipboard', trim: 'var(--teal)',
+      name: 'Scouting Report', kind: 'Daily', link: '/scouting-report', daily: 'scouting-report', trim: 'var(--teal)',
       blurb: 'Guess the player in 8 tries with team, position, height, age and number clues.',
     },
     {
-      name: 'Career Path', kind: 'Daily', link: '/career-path', daily: 'career-path', icon: 'jersey', trim: 'var(--mustard)',
+      name: 'Career Path', kind: 'Daily', link: '/career-path', daily: 'career-path', trim: 'var(--mustard)',
       blurb: 'Every team they played for, in order. Who is it?',
     },
     {
-      name: 'Back of the Card', kind: 'Daily', link: '/back-of-the-card', daily: 'back-of-the-card', icon: 'card', trim: 'var(--gold)',
+      name: 'Back of the Card', kind: 'Daily', link: '/back-of-the-card', daily: 'back-of-the-card', trim: 'var(--gold)',
       blurb: "Every season's stats from a player's card, with the name blacked out. Who is it?",
     },
     {
-      name: 'Team Photo', kind: 'Daily', link: '/team-photo', daily: 'team-photo', icon: 'photo', trim: 'var(--red)', limitsMisses: true,
+      name: 'Team Photo', kind: 'Daily', link: '/team-photo', daily: 'team-photo', trim: 'var(--red)', limitsMisses: true,
       blurb: 'A blank team photo of a Finals, Super Bowl, World Series or Stanley Cup Final team. Name the starters before your fourth miss.',
     },
     {
-      name: 'Pass It On', kind: 'Daily', link: '/pass-it-on', daily: 'pass-it-on', icon: 'chain', trim: 'var(--teal)', limitsMisses: true,
+      name: 'Pass It On', kind: 'Daily', link: '/pass-it-on', daily: 'pass-it-on', trim: 'var(--teal)', limitsMisses: true,
       blurb: 'Get from one player to another by naming teammates, one link at a time.',
     },
     {
-      name: 'Trophy Room', kind: 'Daily', link: '/trophy-room', daily: 'trophy-room', icon: 'trophy', trim: 'var(--gold)', limitsMisses: true,
+      name: 'Trophy Room', kind: 'Daily', link: '/trophy-room', daily: 'trophy-room', trim: 'var(--gold)', limitsMisses: true,
       blurb: "One season's trophy shelf. Name every award winner before your fourth miss.",
     },
     {
-      name: 'Wrong Locker', kind: 'Daily', link: '/wrong-locker', daily: 'wrong-locker', icon: 'locker', trim: 'var(--mustard)', limitsMisses: true,
+      name: 'Wrong Locker', kind: 'Daily', link: '/wrong-locker', daily: 'wrong-locker', trim: 'var(--mustard)', limitsMisses: true,
       blurb: 'Four players to a locker room, and one of them does not belong. Find him in five rooms before your third miss.',
     },
     {
-      name: 'Draft Class', kind: 'Daily', link: '/draft-class', daily: 'draft-class', icon: 'board', trim: 'var(--teal)',
+      name: 'Draft Class', kind: 'Daily', link: '/draft-class', daily: 'draft-class', trim: 'var(--teal)',
       blurb: 'Five players from one draft class. Put them back in the order they were picked, in three tries.',
     },
     {
-      name: 'Born and Raised', kind: 'Daily', link: '/born-and-raised', daily: 'born-and-raised', icon: 'pin', trim: 'var(--teal)', scoresPoints: true,
+      name: 'Born and Raised', kind: 'Daily', link: '/born-and-raised', daily: 'born-and-raised', trim: 'var(--teal)', scoresPoints: true,
       blurb: 'Five players, one map. Tap the state each one was born in.',
     },
-    { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', icon: 'chart', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
+    { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },
   ];
 
