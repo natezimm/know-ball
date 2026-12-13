@@ -99,7 +99,10 @@ test('players can be dragged into place with the mouse', async ({ page }) => {
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 600 } });
 
-  test('a finger resting on a player drags him without scrolling the page', async ({ page }) => {
+  test('a finger resting on a player drags him without scrolling the page', async ({ page, browserName }) => {
+    // A resting, moving finger can only be sent through Chromium's DevTools protocol; Playwright has no
+    // touch-move input for WebKit, so this one stays a Chromium test.
+    test.skip(browserName !== 'chromium', 'touch drags need Chromium touch input');
     const before = await board(page);
     await page.evaluate(() => window.scrollTo(0, 120));
     const scrolled = await page.evaluate(() => window.scrollY);
