@@ -197,8 +197,19 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
             foreach (var game in registry.All)
             foreach (var league in registry.LeaguesOf(game))
             {
-                var made = await scheduler.FillQueueAsync(game, opts.PuzzleDaysAhead, ct, league);
-                if (made > 0) logger.LogInformation("Queued {Count} {Game} puzzles", made, league == LeagueCodes.Nba ? game.Name : $"{game.Name} ({league.ToUpperInvariant()})");
+                var name = league == LeagueCodes.Nba ? game.Name : $"{game.Name} ({league.ToUpperInvariant()})";
+                // One game failing to make a puzzle must not leave the games after it, or the clean-ups below, without a night's work.
+                try
+                {
+                    var made = await scheduler.FillQueueAsync(game, opts.PuzzleDaysAhead, ct, league);
+                    if (made > 0) logger.LogInformation("Queued {Count} {Game} puzzles", made, name);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogError(ex, "Queuing {Game} puzzles failed", name);
+                    // The failed game's half-made puzzles stay tracked; drop them so the next game saves only its own.
+                    scope.ServiceProvider.GetRequiredService<ITriviaDb>().ClearTracked();
+                }
             }
 
             var purged = await scheduler.PurgePracticeAsync(TimeSpan.FromDays(opts.PracticeRetentionDays), ct);

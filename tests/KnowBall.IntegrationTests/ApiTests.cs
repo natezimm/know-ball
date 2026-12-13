@@ -259,6 +259,8 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.Equal("Succeeded", run.GetProperty("status").GetString());
         Assert.Equal("seed", run.GetProperty("source").GetString());
         Assert.Equal(30, run.GetProperty("teamsUpserted").GetInt32());
+        Assert.False(run.TryGetProperty("error", out _));
+        Assert.False(run.GetProperty("failed").GetBoolean());
     }
 
     [Fact]

@@ -313,6 +313,9 @@ public class WikidataCrosswalkSourceTests
         Assert.Equal(("mlbam", "545361", "Vineland", 39.49, -75.03), (entries[0].KeySource, entries[0].KeyValue, entries[0].BirthPlace, entries[0].Latitude, entries[0].Longitude));
         Assert.Contains("wdt:P3541", WikidataCrosswalkSource.BirthQuery(WikidataCrosswalkSource.Keys["mlb"].Property));
         Assert.Contains("wdt:P3561", WikidataCrosswalkSource.PlacesQuery(WikidataCrosswalkSource.Keys["nfl"].Property));
+        // A birthplace that is a whole country or a US state gets no point, in every league's query.
+        foreach (var query in new[] { WikidataCrosswalkSource.IdsQuery, WikidataCrosswalkSource.BirthQuery("P3541") })
+            Assert.Contains("FILTER NOT EXISTS { ?place wdt:P31 ?broad . VALUES ?broad { wd:Q6256 wd:Q3624078 wd:Q35657 } }", query);
         Assert.Equal(["mlb", "nba", "nfl"], WikidataCrosswalkSource.Keys.Keys.Order());
         Assert.Equal(("pfr", "mlbam"), (WikidataCrosswalkSource.Keys["nfl"].IdSource, WikidataCrosswalkSource.Keys["mlb"].IdSource));
     }

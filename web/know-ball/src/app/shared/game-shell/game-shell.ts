@@ -81,7 +81,9 @@ function atRest(): boolean {
           <div class="state">
             <p>{{ store.reason() }}</p>
             <a class="kb-btn" routerLink="/">All games</a>
-            @if (practice()) {
+            <!-- No daily means the game could not make one today, and a practice round is made the same way, so it is
+                 offered only beside a past puzzle that was not found. -->
+            @if (practice() && !store.forToday()) {
               <button type="button" class="kb-btn" [disabled]="store.busy()" (click)="startPractice()">Practice round</button>
             }
           </div>

@@ -28,6 +28,8 @@ export class GameStore {
   readonly notice = signal('');
   /** Why there is nothing to play, when the phase is "unavailable". */
   readonly reason = signal('');
+  /** Today's puzzle was asked for, rather than a past or practice one by its id. */
+  readonly forToday = signal(true);
 
   readonly over = computed(() => {
     const status = this.state()?.status;
@@ -51,6 +53,7 @@ export class GameStore {
     this.game.set(game);
     this.league.set(league);
     this.requestedId = puzzleId;
+    this.forToday.set(puzzleId === undefined);
     this.fetch(puzzleId === undefined ? this.api.daily(game, league) : this.api.puzzle(game, puzzleId));
   }
 

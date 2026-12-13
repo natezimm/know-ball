@@ -394,6 +394,18 @@ public class CrosswalkImportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_birthplace_that_is_only_a_country_or_state_drops_the_point_stored_before()
+    {
+        await Run(Entry("jamesle01", "2544", place: "United States", lat: 39.83, lon: -98.58));
+        // Wikidata now gives the place without a point, as it does for a country or a US state.
+        await Run(Entry("jamesle01", "2544", place: "United States"));
+
+        await using var ctx = _db.NewContext();
+        var lebron = await ctx.Players.SingleAsync(p => p.ExternalId == "jamesle01");
+        Assert.Equal(("United States", (double?)null, (double?)null), (lebron.BirthPlace, lebron.BirthLatitude, lebron.BirthLongitude));
+    }
+
+    [Fact]
     public async Task Running_it_again_updates_nobody()
     {
         await Run(Entry("jamesle01", "2544", "1966", "Akron", "United States", 41.07, -81.52));
