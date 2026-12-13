@@ -260,16 +260,20 @@ public sealed class PassItOnGame(ITriviaDb db, TeammateGraphCache? graphs = null
         new(stamp, new TeammateGraph(await SpellsAsync(leagueId, ct)), await PopularityAsync(leagueId, ct));
 
     /// <summary>
-    /// Changes whenever the player data does: every import adds a run, and new players, season lines and stints get new
-    /// ids. Each part is the largest key of its table, which the database reads from the index without a scan.
+    /// Changes whenever the player data does: every import adds a run when it starts and finishes it at the end, and new
+    /// players, season lines and stints get new ids. The count of finished runs matters because an import also corrects
+    /// rows in place, which changes no id: a graph built while a run was still going is rebuilt once that run finishes.
+    /// The id parts are the largest key of their table, which the database reads from the index without a scan; the
+    /// run table holds a few rows a night.
     /// </summary>
     private async Task<string> StampAsync(CancellationToken ct)
     {
         var run = await db.ImportRuns.MaxAsync(r => (int?)r.Id, ct) ?? 0;
+        var finished = await db.ImportRuns.CountAsync(r => r.FinishedAt != null, ct);
         var player = await db.Players.MaxAsync(p => (int?)p.Id, ct) ?? 0;
         var line = await db.PlayerSeasonStats.MaxAsync(s => (int?)s.Id, ct) ?? 0;
         var stint = await db.PlayerTeamStints.MaxAsync(s => (int?)s.Id, ct) ?? 0;
-        return $"{run}:{player}:{line}:{stint}";
+        return $"{run}:{finished}:{player}:{line}:{stint}";
     }
 
     /// <summary>

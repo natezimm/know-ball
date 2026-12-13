@@ -220,6 +220,37 @@ public class PassItOnGameTests : IDisposable
     }
 
     [Fact]
+    public async Task A_graph_built_during_an_import_is_rebuilt_when_the_import_finishes()
+    {
+        int runId;
+        await using (var db = _db.NewContext())
+        {
+            var run = new ImportRun { Source = "history", LeagueCode = "nba", StartedAt = GameWorld.Start, Status = ImportStatus.Running };
+            db.ImportRuns.Add(run);
+            await db.SaveChangesAsync();
+            runId = run.Id;
+        }
+
+        // The daily is made, and the graph kept, while the import is still going.
+        var state = await Daily();
+
+        await using (var db = _db.NewContext())
+        {
+            // The import then corrects a season line in place, which gives no table a new id, and finishes.
+            var start = await db.Players.Include(p => p.SeasonStats).SingleAsync(p => p.FullName == StartName(state));
+            var spell = start.SeasonStats.OrderBy(s => s.Season).First();
+            var line = await db.PlayerSeasonStats.SingleAsync(s => s.PlayerId == _ids["Nobody Else"]);
+            (line.TeamId, line.Season) = (spell.TeamId, spell.Season);
+            var run = await db.ImportRuns.SingleAsync(r => r.Id == runId);
+            (run.FinishedAt, run.Status) = (GameWorld.Start, ImportStatus.Succeeded);
+            await db.SaveChangesAsync();
+        }
+
+        var linked = (await Guess(state.PuzzleId, "Nobody Else")).Result!.Guesses[^1];
+        Assert.Equal(1, linked.Feedback!["link"]!.GetValue<int>());
+    }
+
+    [Fact]
     public async Task Teammates_extend_the_chain_for_free_and_the_end_player_wins()
     {
         var state = await Daily();
