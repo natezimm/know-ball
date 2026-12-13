@@ -141,7 +141,7 @@ function atRest(): boolean {
               </div>
               <div class="next kb-result-next">
                 <button type="button" class="kb-btn primary" (click)="share(s)">{{ shareLabel() }}</button>
-                @if (practice()) {
+                @if (practice() && !store.noPractice()) {
                   <button type="button" class="kb-btn" [disabled]="store.busy()" (click)="startPractice()">Practice round</button>
                 }
                 @if (!s.nextPuzzleAt) {

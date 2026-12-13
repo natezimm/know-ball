@@ -59,8 +59,8 @@ describe('GameStore', () => {
 
     expect(store.phase()).toBe('unavailable');
     expect(store.reason()).toBe("There is no Career Path puzzle today.");
-    // No daily means no practice either, so the page stops offering it.
-    expect(store.noPractice()).toBe(true);
+    // A missing daily alone does not rule out practice: some games draw practice from another pool.
+    expect(store.noPractice()).toBe(false);
 
     store.load('career-path');
     http.expectOne('/api/career-path/daily').flush('boom', { status: 500, statusText: 'Server Error' });
