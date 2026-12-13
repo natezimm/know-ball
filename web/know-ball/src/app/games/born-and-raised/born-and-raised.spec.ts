@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GuessRecord } from '../../core/game-api';
 import { gameState } from '../../core/testing';
-import { BornAndRaised, BornFeedback, BornPayload, bornRounds, missArrow, pinPoint, placeName, shareMarks } from './born-and-raised';
+import { BornAndRaised, BornFeedback, BornPayload, bornFacts, bornRounds, missArrow, pinPoint, placeName, shareMarks } from './born-and-raised';
 import { mapPoint } from './projection';
 import { US_STATES } from './us-map';
 
@@ -48,6 +48,10 @@ describe('Born and Raised', () => {
       expect(placeName({ state: 'NY', stateName: 'New York', place: 'New York' })).toBe('New York');
       expect(placeName({ state: 'NY', stateName: 'New York', place: null })).toBe('New York');
       expect(placeName({ state: 'DC', stateName: 'District of Columbia', place: 'Washington' })).toBe('Washington, D.C.');
+      // A college named for a state is labelled, so "California" does not read as a birth state.
+      const brown = { playerId: 1, name: 'Jaylen Brown', headshotUrl: null, position: 'F-G', fromYear: 2016, toYear: 2026, college: 'California' };
+      expect(bornFacts(brown)).toBe('F-G · 2016–2026 · College: California');
+      expect(bornFacts({ ...brown, college: null, toYear: 2016 })).toBe('F-G · 2016');
     });
 
     it('puts a birthplace on its town, inside its state, and Alaska and Hawaii in their boxes', () => {

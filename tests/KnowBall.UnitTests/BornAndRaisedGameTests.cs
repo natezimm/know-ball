@@ -201,6 +201,7 @@ public class BornAndRaisedGameTests : IDisposable
         var stats = (await service.GetStatsAsync(Me, CancellationToken.None)).Single(x => x.Game == Slug);
         Assert.Equal(1, stats.Wins);
         Assert.Equal(1, stats.Distribution[6]);
+        Assert.Equal(7, stats.TotalPoints);
         Assert.Equal(7, (await service.GetTodayAsync(Me, CancellationToken.None)).Single(x => x.Game == Slug).Guesses);
         Assert.Equal(7, (await service.GetHistoryAsync(Me, CancellationToken.None)).Single().Guesses);
         Assert.Equal(7, (await service.GetArchiveAsync(Slug, Me, CancellationToken.None)).Result!.Single().Guesses);
@@ -221,7 +222,10 @@ public class BornAndRaisedGameTests : IDisposable
         Assert.Equal("lost", s.Status);
         Assert.Equal(10, s.Guesses.Count);
         Assert.Equal(0, (await service.GetTodayAsync(Me, CancellationToken.None)).Single(x => x.Game == Slug).Guesses);
-        Assert.Equal(0, (await service.GetStatsAsync(Me, CancellationToken.None)).Single(x => x.Game == Slug).Wins);
+        var stats = (await service.GetStatsAsync(Me, CancellationToken.None)).Single(x => x.Game == Slug);
+        Assert.Equal((1, 0, 0), (stats.Played, stats.Wins, stats.TotalPoints));
+        // Only points games carry a points total.
+        Assert.Null((await service.GetStatsAsync(Me, CancellationToken.None)).First(x => x.Game != Slug).TotalPoints);
     }
 
     [Fact]

@@ -140,7 +140,9 @@ public sealed record GameStats(
     int BestStreak,
     /// <summary>Wins by number of guesses: index 0 is a first-guess win.</summary>
     IReadOnlyList<int> Distribution,
-    string League = LeagueCodes.Nba);
+    string League = LeagueCodes.Nba,
+    /// <summary>A game scored in points (Born and Raised): points over every finished daily, losses too; null for the others.</summary>
+    int? TotalPoints = null);
 
 /// <summary>
 /// One finished daily, for the player's recent results. <c>Guesses</c> counts misses in a game that limits

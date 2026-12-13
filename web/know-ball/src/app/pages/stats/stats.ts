@@ -114,7 +114,7 @@ const TRIM: Record<string, string> = {
                 </tbody>
               </table>
               <p class="fine">
-                Avg is {{ g.averageOf }} in a {{ g.averageOf === 'points' ? 'win' : 'solve' }}.
+                @if (g.averageOf === 'points') { Avg is points a day, wins and losses. } @else { Avg is {{ g.averageOf }} in a solve. }
                 @if (g.slug === 'letter-jacket') {
                   Kept in this browser.@if (fastest(); as f) { Fastest solve {{ f }}. }
                 }

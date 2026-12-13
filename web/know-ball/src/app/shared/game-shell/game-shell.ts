@@ -81,7 +81,7 @@ function atRest(): boolean {
           <div class="state">
             <p>{{ store.reason() }}</p>
             <a class="kb-btn" routerLink="/">All games</a>
-            @if (practice()) {
+            @if (practice() && !store.noPractice()) {
               <button type="button" class="kb-btn" [disabled]="store.busy()" (click)="startPractice()">Practice round</button>
             }
           </div>
@@ -226,7 +226,7 @@ function atRest(): boolean {
         <h2 id="shell-archive-title">Past puzzles</h2>
         <button type="button" class="kb-close" aria-label="Close" (click)="archiveDialog.close()">×</button>
       </div>
-      @if (practice() && !store.state()?.practice) {
+      @if (practice() && !store.state()?.practice && !store.noPractice()) {
         <div class="practice">
           <button type="button" class="kb-btn" [disabled]="store.busy()" (click)="archiveDialog.close(); startPractice()">Practice round</button>
           <span>A random puzzle that never counts toward your stats. Today's game stays where you left it.</span>

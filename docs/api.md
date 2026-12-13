@@ -151,6 +151,8 @@ compass points) and `nextDoor` (when the guess borders the right state) for a mi
 `answer` (`state`, `stateName`, `place`, and `latitude` and `longitude` when known), so the page can pin the town
 where that player was born before the next one; the
 others stay hidden until the day is over. A result's `score` is points out of 10, and six or more is a win.
+In `me/stats` its `distribution` counts wins by points (index 0 is 1 point), and `totalPoints` adds up the points of
+every finished daily, losses included, for the average; other games leave `totalPoints` null.
 
 Birthplaces are Wikidata's coordinates, placed in a state by the Census Bureau's cartographic boundaries (public
 domain, simplified by `web/know-ball/scripts/build-born-and-raised-map.mjs` into

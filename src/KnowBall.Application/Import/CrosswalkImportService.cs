@@ -100,6 +100,13 @@ public sealed class CrosswalkImportService(ITriviaDb db, TimeProvider clock, ILo
                 player.BirthLongitude = entry.Longitude;
                 changed = true;
             }
+            else if (entry.BroadPlace && (player.BirthLatitude is not null || player.BirthLongitude is not null))
+            {
+                // Born "in the United States" or "in Texas": that point is a map's middle, not a town, so Born and Raised skips him.
+                player.BirthLatitude = null;
+                player.BirthLongitude = null;
+                changed = true;
+            }
             if (player.Country is null && entry.Country is not null) { player.Country = entry.Country; changed = true; }
 
             if (!changed) continue;

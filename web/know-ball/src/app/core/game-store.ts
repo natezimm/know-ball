@@ -28,6 +28,11 @@ export class GameStore {
   readonly notice = signal('');
   /** Why there is nothing to play, when the phase is "unavailable". */
   readonly reason = signal('');
+  /**
+   * This edition cannot make a puzzle at all: today's daily is missing, or a practice round was refused. Practice
+   * draws on the same players as the daily, so the page stops offering it rather than leading to an error.
+   */
+  readonly noPractice = signal(false);
 
   readonly over = computed(() => {
     const status = this.state()?.status;
@@ -73,6 +78,7 @@ export class GameStore {
       },
       error: (error) => {
         this.busy.set(false);
+        if (error instanceof HttpErrorResponse && error.status === 404) this.noPractice.set(true);
         this.notice.set(serverMessage(error) ?? 'Could not start a practice round. Please try again.');
       },
     });
@@ -140,6 +146,7 @@ export class GameStore {
     this.state.set(null);
     this.notice.set('');
     this.busy.set(false);
+    this.noPractice.set(false);
     this.phase.set('loading');
 
     this.request = source.subscribe({
@@ -147,6 +154,8 @@ export class GameStore {
       error: (error) => {
         const missing = error instanceof HttpErrorResponse && error.status === 404;
         this.reason.set(missing ? (serverMessage(error) ?? 'There is no puzzle here.') : '');
+        // No daily for this edition means its players cannot make one, so neither can practice.
+        if (missing && this.requestedId === undefined) this.noPractice.set(true);
         this.phase.set(missing ? 'unavailable' : 'error');
       },
     });

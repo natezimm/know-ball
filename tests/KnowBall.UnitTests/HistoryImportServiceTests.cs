@@ -443,6 +443,31 @@ public class CrosswalkImportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_birthplace_that_is_only_a_country_or_state_clears_the_point()
+    {
+        await using (var setup = _db.NewContext())
+        {
+            var mlb = new League { Code = "mlb", Name = "MLB", Sport = "Baseball" };
+            setup.Players.Add(new Player { League = mlb, ExternalId = "7", FullName = "Somewhere Born", NormalizedName = "somewhere born",
+                BirthLatitude = 39.83, BirthLongitude = -98.58, ExternalIds = [new PlayerExternalId { Source = "mlbam", Value = "7" }] });
+            await setup.SaveChangesAsync();
+        }
+
+        await using (var ctx = _db.NewContext())
+        {
+            var run = await new CrosswalkImportService(ctx, _clock, NullLogger<CrosswalkImportService>.Instance).RunAsync(new Fake([
+                new CrosswalkEntry("mlbam", "7", new Dictionary<string, string>(), "United States", "USA", BroadPlace: true),
+            ]), "mlb");
+            Assert.Equal((ImportStatus.Succeeded, 1), (run.Status, run.PlayersUpdated));
+        }
+
+        await using var check = _db.NewContext();
+        var player = await check.Players.SingleAsync(p => p.ExternalId == "7");
+        Assert.Null(player.BirthLatitude);
+        Assert.Null(player.BirthLongitude);
+    }
+
+    [Fact]
     public async Task An_empty_crosswalk_is_a_failure()
     {
         var run = await Run();

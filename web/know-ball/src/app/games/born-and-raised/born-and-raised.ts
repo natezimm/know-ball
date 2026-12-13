@@ -114,6 +114,12 @@ export function missArrow(guess: GuessRecord<BornFeedback>): { x1: number; y1: n
   return { x1: from.x, y1: from.y, x2: round(from.x + step[0] * length), y2: round(from.y + step[1] * length) };
 }
 
+/** The line under a player's name: "PG · 2004–2026 · College: Kentucky". A school named for a state is labelled so it does not read as where he was born. */
+export function bornFacts(player: BornPlayer): string {
+  const years = player.fromYear ? (player.toYear && player.toYear !== player.fromYear ? `${player.fromYear}–${player.toYear}` : `${player.fromYear}`) : null;
+  return [player.position, years, player.college ? `College: ${player.college}` : null].filter(Boolean).join(' · ');
+}
+
 export function shareMarks(rounds: BornRound[]): string {
   return rounds.map((r) => (r.points >= 2 ? '●' : r.points === 1 ? '◐' : '○')).join('');
 }
@@ -419,9 +425,7 @@ export class BornAndRaised {
     return STATE_NAMES.get(code) ?? code;
   }
 
-  /** "PG · 2004–2026 · Kentucky". */
   protected facts(player: BornPlayer): string {
-    const years = player.fromYear ? (player.toYear && player.toYear !== player.fromYear ? `${player.fromYear}–${player.toYear}` : `${player.fromYear}`) : null;
-    return [player.position, years, player.college].filter(Boolean).join(' · ');
+    return bornFacts(player);
   }
 }
