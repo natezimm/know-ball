@@ -10,16 +10,17 @@ SDKs installed there, and would make each deploy a little different.
 ## Decision
 
 One Docker image holds the API, the built Angular app and the importer, running as a non-root user. CI builds it
-and smoke-tests it on a fresh Postgres; on `main` the publish job builds it again from the same commit and build
-cache, publishes it to GitHub's registry tagged with the commit, and the deploy
-job tells the VM to pull that tag and restart with Docker Compose. The SSH step pins the VM's host key, and the job
+and smoke-tests it on a fresh Postgres. On `main` that build is pushed to GitHub's registry by digest and the smoke
+test runs on the pulled image; once every job passes, the publish job tags that same digest with the commit and
+`latest` without building again, and the deploy job tells the VM to pull the commit's tag, check that it resolves to
+the tested digest, and restart with Docker Compose. The SSH step pins the VM's host key, and the job
 fails unless `/health` answers within the retry window. Postgres runs in production; tests and quick local runs
 use SQLite through the same EF Core model.
 
 ## Consequences
 
-- What runs is built from the tested commit with the same cache, but it is a second build, not the tested image
-  promoted by digest. Promoting the digest would close that gap.
+- What runs is the image the smoke test ran, promoted by digest (until December 2026 the publish job built it a
+  second time from the same commit and cache).
 - Rolling back the app is running an earlier tag. Migrations are not rolled back: the older app runs on the newer
   schema, which works when the migrations since then only added things. See deploy/README.md.
 - The VM needs only Docker and nginx.

@@ -23,6 +23,7 @@ Run from the repository root unless a line says otherwise. `global.json` selects
 | Web unit tests, in `web/know-ball` | `npm test` |
 | Web production build, in `web/know-ball` | `npm run build` |
 | Browser tests, in `web/know-ball` | `npm run e2e` (builds first; needs the .NET SDK; `npx playwright install chromium` once) |
+| Browser tests in WebKit, in `web/know-ball` | `npm run e2e:webkit` (`npx playwright install webkit` once) |
 | Visual comparisons, in `web/know-ball` | `npm run visual` (first run with `-- --update-snapshots=all` to make local baselines) |
 | Share card images, in `web/know-ball` | `npm run social-card` (rewrites `public/social-card.png` and `public/social/*.png`) |
 | Postgres for local runs | `docker compose up -d db` |
@@ -104,7 +105,7 @@ rather than raw values or unstyled controls.
   (`scripts/coverage-floor.py`, with the table in the job summary). `mutation.yml` runs Stryker.NET over
   `KnowBall.Application` every Sunday and on demand; it reports a score and surviving mutants and never fails a build.
 - The browser tests in `web/know-ball/e2e` start their own site (`e2e/serve.sh`) on port 5180 with a fresh SQLite
-  database loaded offline, and win and lose each game. Requests that leave the site are blocked, so headshots
+  database loaded offline, and win and lose each game. CI runs them in Chromium (`e2e`) and WebKit (`e2e-webkit`). Requests that leave the site are blocked, so headshots
   and logos show their fallbacks there.
 - `visual.yml` compares screenshots of the puzzle-independent pages (`web/know-ball/visual`) at three widths in both
   themes against baselines that each push to `main` saves in the Actions cache. It reports and never gates a deploy.
