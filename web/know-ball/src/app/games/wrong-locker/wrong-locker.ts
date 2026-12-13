@@ -121,12 +121,15 @@ export function shareMarks(rooms: LockerRoom[]): string {
                   <button
                     type="button" class="locker" [class.wrong]="room.wrong.has(p.id)"
                     [disabled]="room.wrong.has(p.id) || busy()"
-                    [attr.aria-label]="room.wrong.has(p.id) ? p.name + ', not him' : p.name"
                     (click)="tap(p.id)"
                   >
                     <span class="vents" aria-hidden="true"></span>
                     <app-avatar [src]="p.headshotUrl" [name]="p.name" />
+                    <!-- The button is named by its plate, as it reads on screen. -->
                     <span class="plate">{{ p.name }}</span>
+                    @if (room.wrong.has(p.id)) {
+                      <span class="visually-hidden">, not him</span>
+                    }
                     @if (room.wrong.has(p.id)) {
                       <span class="stamp" aria-hidden="true">Belongs</span>
                     }
