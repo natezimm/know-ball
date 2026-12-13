@@ -258,12 +258,16 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         return GameOutcome<IReadOnlyList<ArchiveEntry>>.Success(entries);
     }
 
-    /// <summary>Played, win rate, streaks and guess distribution for each live edition of each game, from daily puzzles only.</summary>
+    /// <summary>
+    /// Played, win rate, streaks and guess distribution for each live edition of each game, from daily puzzles only. A
+    /// past daily played from the archive counts toward played, wins and the distribution, but only a daily started on
+    /// its own Eastern day counts toward a streak, so a streak cannot be built after the fact.
+    /// </summary>
     public async Task<IReadOnlyList<GameStats>> GetStatsAsync(string userKey, CancellationToken ct)
     {
         var finished = (await db.UserResults.AsNoTracking()
                 .Where(r => r.UserKey == userKey && r.Puzzle!.Status == PuzzleStatus.Scheduled && r.Puzzle.Date != null)
-                .Select(r => new { r.Puzzle!.GameType, League = r.Puzzle.League!.Code, Date = r.Puzzle.Date!.Value, r.Solved, r.Score, r.CompletedAt })
+                .Select(r => new { r.Puzzle!.GameType, League = r.Puzzle.League!.Code, Date = r.Puzzle.Date!.Value, r.Solved, r.Score, r.StartedAt, r.CompletedAt })
                 .ToListAsync(ct))
             .Where(r => r.CompletedAt is not null)
             .ToList();
@@ -277,9 +281,10 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             var distribution = new int[game.MaxGuesses];
             foreach (var win in mine.Where(r => r.Solved && r.Score >= 1 && r.Score <= game.MaxGuesses)) distribution[win.Score - 1]++;
 
-            var (current, best) = Streaks(mine.Where(r => r.Solved).Select(r => r.Date), today);
+            var onTheDay = mine.Where(r => PuzzleCalendar.DayOf(r.StartedAt) == r.Date).ToList();
+            var (current, best) = Streaks(onTheDay.Where(r => r.Solved).Select(r => r.Date), today);
             // Yesterday's run survives an unplayed today, but not a completed loss today.
-            if (mine.Any(r => r.Date == today && !r.Solved)) current = 0;
+            if (onTheDay.Any(r => r.Date == today && !r.Solved)) current = 0;
             stats.Add(new GameStats(game.Slug, game.Name, game.MaxGuesses, mine.Count, mine.Count(r => r.Solved), current, best, distribution, league));
         }
         return stats;

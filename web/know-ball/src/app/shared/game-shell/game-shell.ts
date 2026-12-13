@@ -214,7 +214,7 @@ function atRest(): boolean {
             }
           </ol>
         }
-        <p class="fine">Daily puzzles only. Practice rounds are not counted.</p>
+        <p class="fine">Daily puzzles only. Practice rounds are not counted, and a past puzzle counts toward wins but not your streak.</p>
         <a class="kb-btn all-stats" routerLink="/stats" (click)="statsDialog.close()">All your stats</a>
       } @else {
         <p role="status">{{ dialogError() || 'Loading…' }}</p>
@@ -233,6 +233,7 @@ function atRest(): boolean {
         </div>
       }
       @if (archive(); as entries) {
+        <p class="fine">A past puzzle counts toward your wins, but only puzzles played on their own day keep a streak going.</p>
         <ol class="archive">
           @for (entry of entries; track entry.puzzleId) {
             <li>

@@ -5,7 +5,10 @@ public sealed class PuzzleCalendar(TimeProvider clock)
 {
     public static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
 
-    public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Zone).DateTime);
+    public DateOnly Today => DayOf(clock.GetUtcNow());
+
+    /// <summary>The Eastern date of a moment: the puzzle day it fell in.</summary>
+    public static DateOnly DayOf(DateTimeOffset moment) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, Zone).DateTime);
 
     /// <summary>The moment tomorrow's puzzle goes live.</summary>
     public DateTimeOffset NextPuzzleAt
