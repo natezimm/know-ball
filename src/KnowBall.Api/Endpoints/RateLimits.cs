@@ -19,8 +19,13 @@ public static class RateLimits
     public const string LetterJacketStart = "letter-jacket-start";
     /// <summary><c>LetterJacket:GuessesPerMinute</c>, default 20; shared by guesses and hints.</summary>
     public const string LetterJacketPlay = "letter-jacket-play";
-    /// <summary><c>Games:GuessesPerMinute</c>, default 60; guesses and practice rounds in the daily games.</summary>
+    /// <summary><c>Games:GuessesPerMinute</c>, default 60; guesses in the daily games, and Numbers Don't Lie.</summary>
     public const string GamePlay = "game-play";
+    /// <summary>
+    /// <c>Games:PracticePerMinute</c>, default 10; new practice rounds in the daily games. A round is made on the spot,
+    /// which costs far more than a guess, so one address cannot keep the server busy making them.
+    /// </summary>
+    public const string GamePractice = "game-practice";
 
     /// <summary>
     /// <c>RateLimits:RequestsPerMinute</c>, default 300: every request to the site, pages and files included,
@@ -55,6 +60,7 @@ public static class RateLimits
             options.AddPolicy(LetterJacketStart, http => PerMinute(http, "LetterJacket:GamesPerMinute", 30));
             options.AddPolicy(LetterJacketPlay, http => PerMinute(http, "LetterJacket:GuessesPerMinute", 20));
             options.AddPolicy(GamePlay, http => PerMinute(http, "Games:GuessesPerMinute", 60));
+            options.AddPolicy(GamePractice, http => PerMinute(http, "Games:PracticePerMinute", 10));
         });
 
     private static RateLimitPartition<string> PerMinute(HttpContext http, string settingKey, int fallback)

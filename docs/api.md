@@ -208,7 +208,8 @@ traced. Console logs are JSON lines except in Development.
 
 Every request to the site, pages and files included, is limited per address by `RateLimits:RequestsPerMinute`
 (300; 0 turns it off; `/health` is exempt). A cold page load makes about a dozen requests. Guesses have stricter
-limits on top: `Games:GuessesPerMinute` (60, also covering practice rounds and Numbers Don't Lie),
+limits on top: `Games:GuessesPerMinute` (60, also covering Numbers Don't Lie), `Games:PracticePerMinute` (10 new practice rounds in
+the daily games, which are made on the spot and cost far more than a guess),
 `LetterJacket:GuessesPerMinute` (20, shared by guesses and hints) and `LetterJacket:GamesPerMinute` (30). IPv6 addresses
 count by their /64. A visitor over a limit gets `429` with `Retry-After` in seconds.
 
