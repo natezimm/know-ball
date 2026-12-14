@@ -16,7 +16,7 @@ It identifies a browser, not an account. Errors the API reports itself have the 
 | `POST /api/{game}/{id}/order` | Draft Class only: `{ "order": [12, 7, 3, 40, 9], "requestId": "<uuid>" }`, the board's five player ids, earliest pick first |
 | `POST /api/{game}/practice` | A new practice round |
 | `GET /api/{game}/archive` | Past dailies, newest first, with this player's result on each |
-| `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only |
+| `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only. A past daily played from the archive counts toward played and wins; only dailies started on their own Eastern day count toward streaks |
 | `GET /api/me/history` | This player's latest 30 finished dailies across every game and league, newest first, for the stats page |
 | `GET /api/me/today` | Where this player stands on each of today's puzzles, for the home page |
 | `GET /api/players/search?q=&league=&includeInactive=` | Autocomplete for the guess box (`league` defaults to `nba`) |

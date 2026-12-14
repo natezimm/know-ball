@@ -235,6 +235,28 @@ public class GameServiceTests : IDisposable
         Assert.Empty(await engine.Service.GetHistoryAsync("someone-else-99", default));
     }
 
+    [Fact]
+    public async Task Past_dailies_played_from_the_archive_count_as_wins_but_never_build_a_streak()
+    {
+        var first = await Daily();
+        _world.Clock.Advance(TimeSpan.FromDays(1));
+        var second = await Daily();
+        _world.Clock.Advance(TimeSpan.FromDays(1));
+        var today = await Daily();
+
+        // Two days late, both past dailies are won from the archive.
+        await Guess(first.PuzzleId, await AnswerOf(first.PuzzleId));
+        await Guess(second.PuzzleId, await AnswerOf(second.PuzzleId));
+        using var engine = _world.NewEngine();
+        var late = (await engine.Service.GetStatsAsync(Me, default)).Single(s => s.Game == Scouting);
+        Assert.Equal((2, 2, 0, 0), (late.Played, late.Wins, late.CurrentStreak, late.BestStreak));
+
+        // Today's, played today, starts a streak of one: the archive wins do not join it.
+        await Guess(today.PuzzleId, await AnswerOf(today.PuzzleId));
+        var now = (await engine.Service.GetStatsAsync(Me, default)).Single(s => s.Game == Scouting);
+        Assert.Equal((3, 3, 1, 1), (now.Played, now.Wins, now.CurrentStreak, now.BestStreak));
+    }
+
     [Theory]
     [InlineData("scouting-report")]
     [InlineData("career-path")]
