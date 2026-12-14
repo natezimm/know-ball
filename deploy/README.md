@@ -9,7 +9,8 @@ other apps on that machine. The host's nginx owns ports 80 and 443 and forwards 
 
 Every push to `main` that passes CI publishes the image to `ghcr.io/natezimm/know-ball` and then the `deploy`
 job copies `deploy/docker-compose.yml` to `~/know-ball` on the VM, pulls that commit's image and restarts.
-The VM never builds anything.
+The published image is the one CI smoke-tested, tagged by its digest rather than built again, and `deploy.sh`
+refuses to restart unless the commit's tag resolves to that digest. The VM never builds anything.
 
 ## One-time setup
 
@@ -181,7 +182,8 @@ docker compose logs --tail 100 site
 docker compose restart site
 ```
 
-To roll back, set `KNOWBALL_TAG` in `.env` to an earlier commit's full SHA and run `docker compose up -d`.
+To roll back, run `bash ~/know-ball/deploy.sh <earlier-full-sha>` (it holds the operations lock, pulls that tag
+and sets `KNOWBALL_TAG` in `.env`), or set `KNOWBALL_TAG` yourself and run `docker compose up -d`.
 The API applies migrations when it starts, and rolling back does not undo them, so the older app runs on the newer
 schema. That works when the migrations added since that commit only add tables or nullable columns; check with
 `git diff <old-sha> HEAD --stat -- src/KnowBall.Infrastructure/Persistence/Migrations`. If one renamed or dropped

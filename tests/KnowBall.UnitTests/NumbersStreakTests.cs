@@ -85,4 +85,33 @@ public class NumbersStreakTests
         var later = await new NumbersPlayService(context, clock).Stats("anon-1", CancellationToken.None);
         Assert.Equal((0, 3), (later.CurrentStreak, later.BestStreak));
     }
+
+    [Fact]
+    public async Task Daily_retention_leaves_stats_alone_and_counts_days_on_the_eastern_calendar()
+    {
+        using var testDb = new TestDb();
+        // 22:30 on November 9 in New York is already November 10 in UTC; the cutoff is October 10 Eastern.
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 10, 3, 30, 0, TimeSpan.Zero));
+        NumbersPlay Unfinished(string owner, DateOnly date, int position = 3) =>
+            new() { Id = Guid.NewGuid(), Owner = owner, StartKey = date.ToString("yyyy-MM-dd"), Date = date, Position = position };
+        await using (var db = testDb.NewContext())
+        {
+            db.NumbersPlays.AddRange(
+                Scored("anon-1", new(2026, 9, 1), 4), Scored("anon-1", new(2026, 11, 8), 5),
+                Unfinished("anon-1", new(2026, 10, 9)), Unfinished("anon-1", new(2026, 10, 10)),
+                Unfinished("_daily", new(2026, 9, 2), position: 0));
+            await db.SaveChangesAsync();
+        }
+        await using var context = testDb.NewContext();
+        var service = new NumbersPlayService(context, clock);
+        var before = await service.Stats("anon-1", CancellationToken.None);
+
+        // The October 9 round and the shared September 2 seed go.
+        Assert.Equal(2, await service.PurgeOldDailiesAsync(ct: CancellationToken.None));
+
+        Assert.Equal([new DateOnly(2026, 9, 1), new(2026, 10, 10), new(2026, 11, 8)],
+            context.NumbersPlays.Select(p => p.Date!.Value).AsEnumerable().Order());
+        var after = await service.Stats("anon-1", CancellationToken.None);
+        Assert.Equal((before.Played, before.Correct, before.BestStreak), (after.Played, after.Correct, after.BestStreak));
+    }
 }

@@ -3,11 +3,13 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env['E2E_PORT'] ?? 5180);
 
 /**
- * End-to-end tests: each game played in Chromium against the real API and the production build,
- * started by e2e/serve.sh on a fresh SQLite database with offline test data.
+ * End-to-end tests: each game played against the real API and the production build, started by
+ * e2e/serve.sh on a fresh SQLite database with offline test data. The same tests run in Chromium and,
+ * for Safari's engine, in WebKit.
  *
- *   npm run e2e                       # build the app, start the site, run every test
- *   npx playwright test e2e/letter-jacket   # one file, once the app is built
+ *   npm run e2e                       # build the app, start the site, run every test in Chromium
+ *   npm run e2e:webkit                # the same in WebKit (`npx playwright install webkit` once)
+ *   npx playwright test --project=chromium e2e/letter-jacket   # one file, once the app is built
  */
 export default defineConfig({
   testDir: 'e2e',
@@ -33,6 +35,7 @@ export default defineConfig({
         launchOptions: process.env['E2E_CHROMIUM'] ? { executablePath: process.env['E2E_CHROMIUM'] } : {},
       },
     },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {
     command: 'bash e2e/serve.sh',

@@ -37,6 +37,11 @@ public sealed class ImportOptions
     public int PuzzleDaysAhead { get; set; } = 30;
     /// <summary>Practice rounds are deleted after this many days.</summary>
     public int PracticeRetentionDays { get; set; } = 7;
+    /// <summary>
+    /// Numbers Don't Lie daily rounds nobody finished are deleted after this many days (at least 30).
+    /// Finished dailies are kept for the player's stats.
+    /// </summary>
+    public int NumbersDailyRetentionDays { get; set; } = NumbersPlayService.MinimumDailyRetentionDays;
 }
 
 /// <summary>
@@ -205,8 +210,11 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
             if (purged > 0) logger.LogInformation("Deleted {Count} old practice rounds", purged);
             var expired = await scope.ServiceProvider.GetRequiredService<LetterJacketGameService>().PurgeExpiredAsync(ct);
             if (expired > 0) logger.LogInformation("Deleted {Count} expired LetterJacket sessions", expired);
-            var numbers = await scope.ServiceProvider.GetRequiredService<NumbersPlayService>().PurgeExpiredAsync(ct);
+            var numbersPlays = scope.ServiceProvider.GetRequiredService<NumbersPlayService>();
+            var numbers = await numbersPlays.PurgeExpiredAsync(ct);
             if (numbers > 0) logger.LogInformation("Deleted {Count} expired Numbers Don't Lie practice rounds", numbers);
+            var dailies = await numbersPlays.PurgeOldDailiesAsync(opts.NumbersDailyRetentionDays, ct);
+            if (dailies > 0) logger.LogInformation("Deleted {Count} old unfinished Numbers Don't Lie daily rounds", dailies);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -118,6 +118,7 @@ More on each source, and the ones that were rejected, in [research.md](research.
 | `Import:HistoryRefreshDays` | `30` | 0 = only with `--history` |
 | `Import:PuzzleDaysAhead` | `30` | Days of daily puzzles kept queued per generated game |
 | `Import:PracticeRetentionDays` | `7` | Practice rounds older than this are deleted |
+| `Import:NumbersDailyRetentionDays` | `30` | Numbers Don't Lie daily rounds nobody finished, and each day's shared seed row, are deleted once this many days old (never under 30). Finished dailies stay, since stats and streaks read them |
 | `Sources:Bref:Directory` | empty | Read the CSVs from a folder instead of GitHub |
 | `Sources:Nflverse:Directory` | empty | Read the nflverse files from a folder laid out like the releases (`players/players.csv`) |
 | `Sources:Nflverse:FirstSeason` / `WeeklyFromSeason` | `1990` / `2016` | First season of rosters read, and the first read from the weekly files |
