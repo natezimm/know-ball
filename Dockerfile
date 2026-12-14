@@ -31,7 +31,10 @@ COPY --from=web /web/dist/know-ball/browser /app/api/wwwroot
 ENV ASPNETCORE_URLS=http://+:8080
 # Npgsql loads the Kerberos library when it opens a connection; without it every start logs
 # "Cannot load library libgssapi_krb5.so.2". We never use Kerberos, but the noise hides real errors.
+# The upgrade takes Ubuntu security fixes published since Microsoft last rebuilt the base image, so the
+# image scan does not fail on an OS package advisory that already has a fix.
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
  && rm -rf /var/lib/apt/lists/*
 # Run as the image's non-root "app" user. It must own /data before VOLUME, so that a fresh volume
