@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +31,8 @@ public sealed record PassSecret(string Key, int StartId, int EndId, int Par, IRe
 /// <see cref="MaxLinks"/> names, and three names that do not link lose. Par is the shortest chain, which the scheduler
 /// works out with a breadth-first search over every team-season in the league and keeps in the secret.
 /// </summary>
-public sealed class PassItOnGame(ITriviaDb db) : IGame
+/// <param name="graphs">Keeps each league's teammate graph between requests; without one, every call builds its own.</param>
+public sealed class PassItOnGame(ITriviaDb db, TeammateGraphCache? graphs = null) : IGame
 {
     public const string GameSlug = "pass-it-on";
     public const int MaxLinks = 6;
@@ -62,7 +62,8 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
 
     public async Task<GeneratedPuzzle?> GenerateAsync(GenerationContext context, CancellationToken cancellationToken)
     {
-        var graph = new TeammateGraph(await SpellsAsync(context.League.Id, null, cancellationToken));
+        var league = await LeagueAsync(context.League.Id, cancellationToken);
+        var graph = league.Graph;
         var known = await db.Players.AsNoTracking()
             .Where(p => p.LeagueId == context.League.Id)
             .OrderByDescending(p => p.Popularity).ThenBy(p => p.Id)
@@ -70,7 +71,7 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
             .Take(PoolSize * 4)
             .ToListAsync(cancellationToken);
         // Every player's fame, not just the pool's, so the answer chain can prefer names people know.
-        var popularity = await PopularityAsync(context.League.Id, cancellationToken);
+        var popularity = league.Popularity;
         // Ends need a few seasons on record, so their era and teams are clear.
         var pool = known.Where(p => graph.SpellsOf(p.Id).Select(s => s.Season).Distinct().Count() >= 3).Take(PoolSize).ToList();
         if (pool.Count < 2) return null;
@@ -115,8 +116,8 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         if (earlier.Reverse().TakeWhile(g => !IsLink(g)).Any(g => g.IsMiss && g.PlayerId == guess.Id))
             return new GuessEvaluation(false, new JsonObject { ["again"] = true }, Miss: false);
 
-        var pair = new TeammateGraph(await SpellsAsync(puzzle.LeagueId, [current, guess.Id], cancellationToken));
-        if (pair.Shared(current, guess.Id) is { } shared)
+        var league = await LeagueAsync(puzzle.LeagueId, cancellationToken);
+        if (league.Graph.Shared(current, guess.Id) is { } shared)
         {
             var feedback = new JsonObject
             {
@@ -132,7 +133,7 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         // A miss earns a hint toward a teammate a link nearer the end: the team-season they shared with the current
         // player, and from the second miss on, that teammate's initials too.
         var miss = new JsonObject { ["notTeammate"] = true };
-        if (await HintAsync(puzzle, secret, current, chain, cancellationToken) is { } hint)
+        if (await HintAsync(league, secret, current, chain, cancellationToken) is { } hint)
         {
             miss["hint"] = GameJson.Node(hint.Via);
             if (earlier.Count(g => g.IsMiss) >= 1) miss["initials"] = Initials(hint.Name);
@@ -219,18 +220,15 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
     /// current player is on the answer chain it is the chain's next player, so the hints and the answer agree;
     /// otherwise it is the best-known teammate a link nearer the end.
     /// </summary>
-    private async Task<(PassVia Via, string Name)?> HintAsync(Puzzle puzzle, PassSecret secret, int current, IReadOnlyCollection<int> chain, CancellationToken ct)
+    private async Task<(PassVia Via, string Name)?> HintAsync(LeagueTeammates league, PassSecret secret, int current, IReadOnlyCollection<int> chain, CancellationToken ct)
     {
         var onPath = secret.Path.Select(s => s.PlayerId).ToList().IndexOf(current);
         if (onPath >= 0 && onPath < secret.Path.Count - 1 && secret.Path[onPath + 1] is { Via: { } via } next && !chain.Contains(next.PlayerId))
             return (via, next.Name);
 
-        var toEnd = await DistancesToEndAsync(puzzle, secret.EndId, ct);
-        // Only the current player's teams matter for the next link, so the graph here is just those franchises.
-        var teams = (await SpellsAsync(puzzle.LeagueId, [current], ct)).Select(s => s.TeamId).Distinct().ToList();
-        var graph = new TeammateGraph(await SpellsAsync(puzzle.LeagueId, null, ct, teams));
-        var popularity = await PopularityAsync(puzzle.LeagueId, ct);
-        if (graph.CloserVia(current, toEnd, id => popularity.GetValueOrDefault(id), chain.ToHashSet()) is not { } n) return null;
+        // A breadth-first search over a graph already in memory takes milliseconds, so it is not kept between misses.
+        var toEnd = league.Graph.Distances(secret.EndId);
+        if (league.Graph.CloserVia(current, toEnd, id => league.Popularity.GetValueOrDefault(id), chain.ToHashSet()) is not { } n) return null;
         var name = await db.Players.AsNoTracking().Where(p => p.Id == n.Mate).Select(p => p.FullName).FirstAsync(ct);
         return (await ViaAsync(n.Via, ct), name);
     }
@@ -250,42 +248,42 @@ public sealed class PassItOnGame(ITriviaDb db) : IGame
         return string.Join(' ', parts.Select(w => $"{char.ToUpperInvariant(w[0])}."));
     }
 
-    /// <summary>
-    /// Each player's links to the end player, worked out over the whole league on the puzzle's first miss and kept for
-    /// the next ones, so a miss does not load every roster again.
-    /// </summary>
-    private async Task<IReadOnlyDictionary<int, int>> DistancesToEndAsync(Puzzle puzzle, int endId, CancellationToken ct)
+    /// <summary>The league's teammate graph and fame: kept between requests when there is a cache, until the player data changes.</summary>
+    private async Task<LeagueTeammates> LeagueAsync(int leagueId, CancellationToken ct)
     {
-        var key = (puzzle.Id, puzzle.SecretJson);
-        if (DistanceCache.TryGetValue(key, out var cached)) return cached;
-        var distances = new TeammateGraph(await SpellsAsync(puzzle.LeagueId, null, ct)).Distances(endId);
-        // A day's dailies and a few practice rounds: a small cache that starts over when it fills.
-        if (DistanceCache.Count >= DistanceCacheSize) DistanceCache.Clear();
-        DistanceCache[key] = distances;
-        return distances;
+        if (graphs is null) return await BuildLeagueAsync(leagueId, "", ct);
+        var stamp = await StampAsync(ct);
+        return await graphs.GetAsync(leagueId, stamp, c => BuildLeagueAsync(leagueId, stamp, c), ct);
     }
 
-    private const int DistanceCacheSize = 16;
-    private static readonly ConcurrentDictionary<(int, string), Dictionary<int, int>> DistanceCache = new();
+    private async Task<LeagueTeammates> BuildLeagueAsync(int leagueId, string stamp, CancellationToken ct) =>
+        new(stamp, new TeammateGraph(await SpellsAsync(leagueId, ct)), await PopularityAsync(leagueId, ct));
 
     /// <summary>
-    /// Every team-season of the league's players, or only of <paramref name="only"/> or on <paramref name="teams"/>: per-team season lines, and the
-    /// seasons of each stint, which also cover players without a stat line (an NFL lineman, a rookie yet to play).
+    /// Changes whenever the player data does: every import adds a run when it starts and finishes it at the end, and new
+    /// players, season lines and stints get new ids. The count of finished runs matters because an import also corrects
+    /// rows in place, which changes no id: a graph built while a run was still going is rebuilt once that run finishes.
+    /// The id parts are the largest key of their table, which the database reads from the index without a scan; the
+    /// run table holds a few rows a night.
     /// </summary>
-    private async Task<List<Spell>> SpellsAsync(int leagueId, IReadOnlyCollection<int>? only, CancellationToken ct, IReadOnlyCollection<int>? teams = null)
+    private async Task<string> StampAsync(CancellationToken ct)
+    {
+        var run = await db.ImportRuns.MaxAsync(r => (int?)r.Id, ct) ?? 0;
+        var finished = await db.ImportRuns.CountAsync(r => r.FinishedAt != null, ct);
+        var player = await db.Players.MaxAsync(p => (int?)p.Id, ct) ?? 0;
+        var line = await db.PlayerSeasonStats.MaxAsync(s => (int?)s.Id, ct) ?? 0;
+        var stint = await db.PlayerTeamStints.MaxAsync(s => (int?)s.Id, ct) ?? 0;
+        return $"{run}:{finished}:{player}:{line}:{stint}";
+    }
+
+    /// <summary>
+    /// Every team-season of the league's players: per-team season lines, and the seasons of each stint, which also
+    /// cover players without a stat line (an NFL lineman, a rookie yet to play).
+    /// </summary>
+    private async Task<List<Spell>> SpellsAsync(int leagueId, CancellationToken ct)
     {
         var rows = db.PlayerSeasonStats.AsNoTracking().Where(s => s.TeamId != null && s.Player!.LeagueId == leagueId);
         var stints = db.PlayerTeamStints.AsNoTracking().Where(s => s.Player!.LeagueId == leagueId);
-        if (only is not null)
-        {
-            rows = rows.Where(s => only.Contains(s.PlayerId));
-            stints = stints.Where(s => only.Contains(s.PlayerId));
-        }
-        if (teams is not null)
-        {
-            rows = rows.Where(s => teams.Contains(s.TeamId!.Value));
-            stints = stints.Where(s => teams.Contains(s.TeamId));
-        }
 
         var spells = (await rows.Select(s => new { s.PlayerId, TeamId = s.TeamId!.Value, s.Season }).ToListAsync(ct))
             .Select(s => new Spell(s.PlayerId, s.TeamId, s.Season))

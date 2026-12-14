@@ -76,6 +76,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         .UseSetting("LetterJacket:GamesPerMinute", "10000")
         .UseSetting("LetterJacket:GuessesPerMinute", "10000")
         .UseSetting("Games:GuessesPerMinute", "10000")
+        .UseSetting("Games:PracticePerMinute", "10000")
         .UseSetting("Games:Leagues", "nba,nfl,mlb,nhl");
 
     private readonly SemaphoreSlim _nflLock = new(1, 1);

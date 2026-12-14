@@ -15,6 +15,9 @@ public class PassItOnGameTests : IDisposable
     private readonly TestDb _db = new();
     private readonly FakeTimeProvider _clock = new(GameWorld.Start);
     private readonly Dictionary<string, int> _ids = [];
+    // Kept for the whole test, as the site keeps it for the life of the process, so every test also checks that a
+    // kept graph sees the data each test adds.
+    private readonly TeammateGraphCache _graphs = new();
 
     // Old Star (1990s) and New Star (2010s) are the only famous players with three seasons, so every daily joins them.
     // The shortest chain between them is four links: Link One, Link Two, Link Three. Side Guy leads off to a team of
@@ -65,7 +68,7 @@ public class PassItOnGameTests : IDisposable
     {
         var ctx = _db.NewContext();
         var calendar = new PuzzleCalendar(_clock);
-        var registry = new GameRegistry([new PassItOnGame(ctx)]);
+        var registry = new GameRegistry([new PassItOnGame(ctx, _graphs)]);
         var scheduler = new PuzzleScheduler(ctx, calendar, _clock, NullLogger<PuzzleScheduler>.Instance) { Random = new Random(seed) };
         return (new GameService(ctx, registry, scheduler, calendar, _clock), ctx);
     }
@@ -180,6 +183,71 @@ public class PassItOnGameTests : IDisposable
         var puzzle = await db.Puzzles.SingleAsync();
         Assert.Equal(GameType.PassItOn, puzzle.GameType);
         Assert.Contains("\"par\":4", puzzle.SecretJson);
+    }
+
+    [Fact]
+    public async Task A_kept_graph_is_built_once_and_again_only_when_the_stamp_changes()
+    {
+        var cache = new TeammateGraphCache();
+        var builds = 0;
+        Task<LeagueTeammates> Build(string stamp) { builds++; return Task.FromResult(new LeagueTeammates(stamp, new TeammateGraph([]), new Dictionary<int, double>())); }
+
+        var first = await cache.GetAsync(1, "a", _ => Build("a"), CancellationToken.None);
+        Assert.Same(first, await cache.GetAsync(1, "a", _ => Build("a"), CancellationToken.None));
+        await cache.GetAsync(2, "a", _ => Build("a"), CancellationToken.None);
+        var changed = await cache.GetAsync(1, "b", _ => Build("b"), CancellationToken.None);
+
+        Assert.Equal(3, builds);
+        Assert.Equal("b", changed.Stamp);
+    }
+
+    [Fact]
+    public async Task A_kept_graph_picks_up_a_season_imported_after_it_was_built()
+    {
+        // Making the daily builds and keeps the graph, in which "Nobody Else" shares no team-season with either end.
+        var state = await Daily();
+
+        await using (var db = _db.NewContext())
+        {
+            var start = await db.Players.Include(p => p.SeasonStats).SingleAsync(p => p.FullName == StartName(state));
+            var spell = start.SeasonStats.OrderBy(s => s.Season).First();
+            db.PlayerSeasonStats.Add(new PlayerSeasonStat { PlayerId = _ids["Nobody Else"], TeamId = spell.TeamId, Season = spell.Season, Games = 10 });
+            await db.SaveChangesAsync();
+        }
+
+        var linked = (await Guess(state.PuzzleId, "Nobody Else")).Result!.Guesses[^1];
+        Assert.Equal(1, linked.Feedback!["link"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task A_graph_built_during_an_import_is_rebuilt_when_the_import_finishes()
+    {
+        int runId;
+        await using (var db = _db.NewContext())
+        {
+            var run = new ImportRun { Source = "history", LeagueCode = "nba", StartedAt = GameWorld.Start, Status = ImportStatus.Running };
+            db.ImportRuns.Add(run);
+            await db.SaveChangesAsync();
+            runId = run.Id;
+        }
+
+        // The daily is made, and the graph kept, while the import is still going.
+        var state = await Daily();
+
+        await using (var db = _db.NewContext())
+        {
+            // The import then corrects a season line in place, which gives no table a new id, and finishes.
+            var start = await db.Players.Include(p => p.SeasonStats).SingleAsync(p => p.FullName == StartName(state));
+            var spell = start.SeasonStats.OrderBy(s => s.Season).First();
+            var line = await db.PlayerSeasonStats.SingleAsync(s => s.PlayerId == _ids["Nobody Else"]);
+            (line.TeamId, line.Season) = (spell.TeamId, spell.Season);
+            var run = await db.ImportRuns.SingleAsync(r => r.Id == runId);
+            (run.FinishedAt, run.Status) = (GameWorld.Start, ImportStatus.Succeeded);
+            await db.SaveChangesAsync();
+        }
+
+        var linked = (await Guess(state.PuzzleId, "Nobody Else")).Result!.Guesses[^1];
+        Assert.Equal(1, linked.Feedback!["link"]!.GetValue<int>());
     }
 
     [Fact]

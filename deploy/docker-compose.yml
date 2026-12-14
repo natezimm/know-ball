@@ -82,9 +82,11 @@ services:
       - "127.0.0.1:8090:8080"
     # .NET sizes its heap to the container's limit. Locally the site used about 100 MB uncapped and about
     # 72 MB with a 128 MB cap; 160 MB left room for production's larger player data. OpenTelemetry, when
-    # turned on, measured 81 MB without it and 107 MB with it after the same 600 requests, so 192 MB keeps
-    # the same headroom.
-    mem_limit: 192m
+    # turned on, measured 81 MB without it and 107 MB with it after the same 600 requests. With four leagues of
+    # history, Pass It On keeps each league's teammate graph in memory (a few MB each) and a practice round reads a
+    # whole league's season lines, so the earlier 192 MB cap is likely too tight (the live site stalled for seconds).
+    # 320 MB is a cap, not a reservation; the site uses far less when idle.
+    mem_limit: 320m
     volumes:
       - photos:/data
     depends_on:

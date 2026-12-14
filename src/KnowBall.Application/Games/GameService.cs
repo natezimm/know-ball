@@ -308,24 +308,44 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         return entries;
     }
 
-    /// <summary>Where this player stands on each of today's puzzles, for the home page.</summary>
+    /// <summary>
+    /// Where this player stands on each of today's puzzles, for the home page. Today's puzzles and this player's results
+    /// are read in one query each, rather than three for every edition; only an edition with no puzzle yet asks the
+    /// scheduler to make one.
+    /// </summary>
     public async Task<IReadOnlyList<TodayEntry>> GetTodayAsync(string userKey, CancellationToken ct)
     {
+        var today = calendar.Today;
+        var puzzles = (await db.Puzzles.AsNoTracking()
+                .Where(p => p.Status == PuzzleStatus.Scheduled && p.Date == today)
+                .Select(p => new { p.Id, p.GameType, League = p.League!.Code, p.Number })
+                .ToListAsync(ct))
+            .ToLookup(p => (p.GameType, p.League));
+        var ids = puzzles.SelectMany(g => g).Select(p => p.Id).ToList();
+        var results = await db.UserResults.AsNoTracking()
+            .Where(r => r.UserKey == userKey && ids.Contains(r.PuzzleId))
+            .ToDictionaryAsync(r => r.PuzzleId, ct);
+
         var entries = new List<TodayEntry>();
         foreach (var game in games.All)
         foreach (var league in games.LeaguesOf(game))
         {
-            var puzzle = await scheduler.GetOrCreateDailyAsync(game, calendar.Today, ct, league);
-            if (puzzle is null)
+            int puzzleId;
+            int? number;
+            if (puzzles[(game.Type, league)].FirstOrDefault() is { } found)
+                (puzzleId, number) = (found.Id, found.Number);
+            else if (await scheduler.GetOrCreateDailyAsync(game, today, ct, league) is { } made)
+                (puzzleId, number) = (made.Id, made.Number);
+            else
             {
                 entries.Add(new TodayEntry(game.Slug, game.Name, false, null, GameStatus.New, 0, game.MaxGuesses, league));
                 continue;
             }
 
-            var result = await FindResultAsync(puzzle.Id, userKey, ct);
+            results.TryGetValue(puzzleId, out var result);
             // A game that limits misses reports misses here, so "2 of 4" means the same thing as its dots.
             var used = result is null ? 0 : Used(game, ReadGuesses(result));
-            entries.Add(new TodayEntry(game.Slug, game.Name, true, puzzle.Number, StatusOf(result), used, game.MaxGuesses, league));
+            entries.Add(new TodayEntry(game.Slug, game.Name, true, number, StatusOf(result), used, game.MaxGuesses, league));
         }
         return entries;
     }
