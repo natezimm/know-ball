@@ -51,6 +51,7 @@ describe('GameStore', () => {
     http.expectOne('/api/scouting-report/puzzles/41').flush(gameState({ puzzleId: 41 }));
 
     expect(store.state()?.puzzleId).toBe(41);
+    expect(store.forToday()).toBe(false);
   });
 
   it('says why when there is no puzzle, and tells that apart from a failure', () => {
@@ -59,6 +60,7 @@ describe('GameStore', () => {
 
     expect(store.phase()).toBe('unavailable');
     expect(store.reason()).toBe("There is no Career Path puzzle today.");
+    expect(store.forToday()).toBe(true);
 
     store.load('career-path');
     http.expectOne('/api/career-path/daily').flush('boom', { status: 500, statusText: 'Server Error' });

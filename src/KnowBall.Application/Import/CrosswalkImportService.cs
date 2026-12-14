@@ -100,6 +100,14 @@ public sealed class CrosswalkImportService(ITriviaDb db, TimeProvider clock, ILo
                 player.BirthLongitude = entry.Longitude;
                 changed = true;
             }
+            // A named birthplace with no point is a country or a state, or a town with no coordinates; a point stored
+            // from an earlier run (the middle of Kansas for "United States") would put a made-up pin on the map.
+            else if (entry.BirthPlace is not null && entry.Latitude is null && player.BirthLatitude is not null)
+            {
+                player.BirthLatitude = null;
+                player.BirthLongitude = null;
+                changed = true;
+            }
             if (player.Country is null && entry.Country is not null) { player.Country = entry.Country; changed = true; }
 
             if (!changed) continue;

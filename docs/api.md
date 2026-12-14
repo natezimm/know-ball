@@ -25,8 +25,10 @@ A puzzle's answer is attached to the response only once the game is won or lost.
 that was already recorded returns the original result instead of spending another guess; the same id with a
 different player returns 409.
 
-Scouting Report, Career Path and Back of the Card also have an NFL edition. `daily`, `practice` and `archive` take `?league=nba` or
-`?league=nfl` (`nba` when left out); each league has its own daily, numbered from one, with its own archive,
+The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
+Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL and MLB.
+`daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
+own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
 A guess at a player from another league is refused with 400, and a league a game has no edition in returns 404.
 The NFL editions are live only when `Games:Leagues` lists `nfl` (`nba,nfl,mlb,nhl` in appsettings); the importer reads
@@ -196,7 +198,7 @@ draws only questions marked daily-eligible. See
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Database health check; never rate limited |
-| `GET /api/import-runs/latest` | The last importer run, for monitoring |
+| `GET /api/import-runs/latest` | The last importer run, for monitoring: its source, times, status and counts, and `failed`. The error text stays in the importer's log |
 | `GET /api/stats/summary` | Counts of leagues, teams, players and headshots |
 | `GET /api/games/paused` | The slugs of games paused by their feature flags; usually `[]` |
 

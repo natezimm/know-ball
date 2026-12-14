@@ -46,7 +46,7 @@ public sealed class LetterJacketWordBank
         var byCategory = JsonSerializer.Deserialize<Dictionary<string, string>>(answers)
                          ?? throw new InvalidOperationException("sports-words.json is empty");
 
-        // The 4 to 6 letter words from the MIT-licensed `word-list` package, the same dictionary Nerdle uses.
+        // The 4 to 6 letter words from the MIT-licensed `word-list` package, used to check that a guess is a real word.
         using var reader = new StreamReader(OpenResource("guess-words.txt"));
         var dictionary = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 

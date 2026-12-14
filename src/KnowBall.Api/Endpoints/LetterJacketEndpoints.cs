@@ -4,8 +4,7 @@ using KnowBall.Application.Games.LetterJacket;
 namespace KnowBall.Api.Endpoints;
 
 /// <summary>
-/// LetterJacket, the sports word game. Same contract as Nerdle's API: start a game, post guesses,
-/// ask for hints. Errors are returned as <c>{ "error": "..." }</c>.
+/// Letter Jacket, the sports word game: start a game, post guesses, ask for hints. Errors are returned as <c>{ "error": "..." }</c>.
 /// </summary>
 public static class LetterJacketEndpoints
 {

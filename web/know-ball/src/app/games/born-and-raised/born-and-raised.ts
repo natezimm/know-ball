@@ -419,9 +419,16 @@ export class BornAndRaised {
     return STATE_NAMES.get(code) ?? code;
   }
 
-  /** "PG · 2004–2026 · Kentucky". */
   protected facts(player: BornPlayer): string {
-    const years = player.fromYear ? (player.toYear && player.toYear !== player.fromYear ? `${player.fromYear}–${player.toYear}` : `${player.fromYear}`) : null;
-    return [player.position, years, player.college].filter(Boolean).join(' · ');
+    return playerFacts(player);
   }
+}
+
+/**
+ * "PG · 2004–2026 · College: Kentucky". The college is labelled: on a map game a bare "Indiana" or "California" reads as
+ * a birth state, a hint the round never meant to give.
+ */
+export function playerFacts(player: BornPlayer): string {
+  const years = player.fromYear ? (player.toYear && player.toYear !== player.fromYear ? `${player.fromYear}–${player.toYear}` : `${player.fromYear}`) : null;
+  return [player.position, years, player.college ? `College: ${player.college}` : null].filter(Boolean).join(' · ');
 }
