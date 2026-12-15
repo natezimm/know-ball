@@ -138,7 +138,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .mesh { position: absolute; inset: 0 22px; background: radial-gradient(var(--rule) 1.2px, transparent 1.6px) 0 0 / 6px 6px; }
     .collar { position: absolute; top: 4px; left: 50%; width: 64px; transform: translateX(-50%); }
     .c-out { fill: var(--navy); } .c-mid { fill: var(--mustard); } .c-in { fill: var(--surface); }
-    .big-no { position: absolute; right: 30px; top: 10px; font: 400 96px/1 var(--display); color: transparent; -webkit-text-stroke: 3px var(--mustard); opacity: .5; }
+    /* Up in the corner, clear of the title and the line under it, which it used to run behind. */
+    .big-no { position: absolute; right: 22px; top: 2px; font: 400 72px/1 var(--display); color: transparent; -webkit-text-stroke: 3px var(--mustard); opacity: .45; }
     .big-no::before { content: attr(data-n); position: absolute; left: 4px; top: 4px; z-index: -1; -webkit-text-stroke: 3px var(--navy); opacity: .5; }
     :host-context(.card:hover) .big-no { transform: translateY(-4px) rotate(-2deg); }
 
@@ -235,7 +236,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       .plate { display: none; }
       .dial { top: auto; bottom: 26px; right: 16px; }
       .chain { width: 100px; }
-      .big-no { font-size: 80px; opacity: .35; }
+      .big-no { font-size: 64px; opacity: .35; }
       .map { width: 110px; }
       .grade { right: 12px; top: 20px; font-size: var(--fs-xl); }
     }

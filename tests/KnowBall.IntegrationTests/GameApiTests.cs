@@ -461,6 +461,23 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Practice_rounds_have_their_own_lower_limit_and_leave_guesses_alone()
+    {
+        using var limited = factory.WithWebHostBuilder(b => b.UseSetting("Games:PracticePerMinute", "2"));
+        var client = limited.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Anon-Id", Guid.NewGuid().ToString());
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 3; i++) statuses.Add((await client.PostAsync("/api/scouting-report/practice", null)).StatusCode);
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests], statuses);
+
+        // Guesses keep their own budget.
+        var daily = await Json(await client.GetAsync("/api/scouting-report/daily"));
+        var guess = await client.PostAsJsonAsync($"/api/scouting-report/{daily.GetProperty("puzzleId").GetInt32()}/guess", new { playerId = 1 });
+        Assert.NotEqual(HttpStatusCode.TooManyRequests, guess.StatusCode);
+    }
+
+    [Fact]
     public async Task Wrong_locker_keeps_each_link_back_until_its_odd_one_is_found()
     {
         var client = NewPlayer();

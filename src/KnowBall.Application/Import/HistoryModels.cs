@@ -145,7 +145,6 @@ public interface ICrosswalkSource
 
 /// <param name="KeySource">Namespace of <paramref name="KeyValue"/>, e.g. "bref".</param>
 /// <param name="Ids">The same player's ids elsewhere: "nba" → 2544, "espn" → 1966.</param>
-/// <param name="BroadPlace">The birthplace is only a country or state, so it has no point and any stored point is cleared.</param>
 public sealed record CrosswalkEntry(
     string KeySource,
     string KeyValue,
@@ -153,5 +152,4 @@ public sealed record CrosswalkEntry(
     string? BirthPlace = null,
     string? Country = null,
     double? Latitude = null,
-    double? Longitude = null,
-    bool BroadPlace = false);
+    double? Longitude = null);

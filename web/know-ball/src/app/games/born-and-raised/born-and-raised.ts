@@ -114,12 +114,6 @@ export function missArrow(guess: GuessRecord<BornFeedback>): { x1: number; y1: n
   return { x1: from.x, y1: from.y, x2: round(from.x + step[0] * length), y2: round(from.y + step[1] * length) };
 }
 
-/** The line under a player's name: "PG · 2004–2026 · College: Kentucky". A school named for a state is labelled so it does not read as where he was born. */
-export function bornFacts(player: BornPlayer): string {
-  const years = player.fromYear ? (player.toYear && player.toYear !== player.fromYear ? `${player.fromYear}–${player.toYear}` : `${player.fromYear}`) : null;
-  return [player.position, years, player.college ? `College: ${player.college}` : null].filter(Boolean).join(' · ');
-}
-
 export function shareMarks(rounds: BornRound[]): string {
   return rounds.map((r) => (r.points >= 2 ? '●' : r.points === 1 ? '◐' : '○')).join('');
 }
@@ -307,7 +301,9 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
     .card { list-style: none; margin: 0; padding: 0; display: grid; }
     .card li { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-1); border-bottom: 1px dashed var(--miss-line); }
     .card li.now { background: var(--surface-2); border-radius: var(--radius-sm); }
-    .card li.later { opacity: .6; }
+    /* Players still to come read quieter without fading below a readable contrast: muted ink and a grey headshot. */
+    .card li.later { color: var(--muted); }
+    .card li.later app-avatar { color: var(--muted); border-color: var(--muted); filter: grayscale(1); }
     .card app-avatar { --size: 32px; }
     .card .who { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
     .card .who b { overflow-wrap: anywhere; }
@@ -426,6 +422,15 @@ export class BornAndRaised {
   }
 
   protected facts(player: BornPlayer): string {
-    return bornFacts(player);
+    return playerFacts(player);
   }
+}
+
+/**
+ * "PG · 2004–2026 · College: Kentucky". The college is labelled: on a map game a bare "Indiana" or "California" reads as
+ * a birth state, a hint the round never meant to give.
+ */
+export function playerFacts(player: BornPlayer): string {
+  const years = player.fromYear ? (player.toYear && player.toYear !== player.fromYear ? `${player.fromYear}–${player.toYear}` : `${player.fromYear}`) : null;
+  return [player.position, years, player.college ? `College: ${player.college}` : null].filter(Boolean).join(' · ');
 }

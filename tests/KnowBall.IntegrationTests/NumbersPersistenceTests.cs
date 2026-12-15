@@ -66,4 +66,36 @@ public sealed class NumbersPersistenceTests(ApiFactory factory)
             await db.NumbersPlays.Where(p => p.Owner == owner).ExecuteDeleteAsync();
         }
     }
+
+    [Fact]
+    public async Task Daily_retention_keeps_finished_rounds_and_the_last_30_days()
+    {
+        // The date comparison and the delete run on SQLite locally and migrated Postgres in CI.
+        _ = factory.CreateClient();
+        var owner = "retain-" + Guid.NewGuid().ToString("N")[..16];
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        NumbersPlay Daily(string key, int daysAgo, int position) =>
+            new() { Id = Guid.NewGuid(), Owner = owner, StartKey = key, Date = today.AddDays(-daysAgo), Position = position };
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TriviaDbContext>();
+            db.NumbersPlays.AddRange(
+                Daily("old-unfinished", 40, 2),
+                Daily("old-unopened", 400, 0),
+                Daily("old-finished", 400, 5),
+                Daily("recent-unfinished", 3, 1),
+                new NumbersPlay { Id = Guid.NewGuid(), Owner = owner, StartKey = "practice", ExpiresAt = DateTimeOffset.UtcNow.AddDays(5) });
+            await db.SaveChangesAsync();
+        }
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            // Asking for less than 30 days still keeps 30, the window that stops facts repeating.
+            var deleted = await scope.ServiceProvider.GetRequiredService<NumbersPlayService>().PurgeOldDailiesAsync(1);
+            Assert.True(deleted >= 2); // other tests' old dailies may go too
+            var db = scope.ServiceProvider.GetRequiredService<TriviaDbContext>();
+            var left = await db.NumbersPlays.Where(p => p.Owner == owner).Select(p => p.StartKey).ToListAsync();
+            Assert.Equal(["old-finished", "practice", "recent-unfinished"], left.Order().ToArray());
+            await db.NumbersPlays.Where(p => p.Owner == owner).ExecuteDeleteAsync();
+        }
+    }
 }

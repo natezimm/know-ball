@@ -40,21 +40,22 @@ public sealed class WikidataCrosswalkSource(
     public IReadOnlyCollection<string> Leagues => Keys.Keys.ToList();
 
     /// <summary>
-    /// Binds ?broad when the birthplace is a whole country or US state (P31 country, sovereign state, US state) rather
-    /// than a town: its point is the middle of a map, which would put someone listed as born in "United States" in Kansas.
+    /// A birthplace's point, unless the place is a whole country or a US state (P31 instance of Q6256 country, Q3624078
+    /// sovereign state, Q35657 US state). Some players are only born "in the United States", whose point is in Kansas, or
+    /// "in Ohio", whose point is the middle of the state; a pin there would be made up. Their place name is still kept.
     /// </summary>
-    internal const string BroadPlace =
-        "BIND(EXISTS { ?place wdt:P31 ?kind . VALUES ?kind { wd:Q6256 wd:Q3624078 wd:Q35657 } } AS ?broad)";
+    internal const string PointOfPlace =
+        "OPTIONAL { ?place wdt:P625 ?coord . FILTER NOT EXISTS { ?place wdt:P31 ?broad . VALUES ?broad { wd:Q6256 wd:Q3624078 wd:Q35657 } } }";
 
     // P3647 NBA.com id, P3685 ESPN NBA id, P19 place of birth, P625 coordinates.
     internal const string IdsQuery =
-        "SELECT ?bref ?nba ?espn ?place ?coord ?broad WHERE { ?p wdt:P2685 ?bref . " +
+        "SELECT ?bref ?nba ?espn ?place ?coord WHERE { ?p wdt:P2685 ?bref . " +
         "OPTIONAL { ?p wdt:P3647 ?nba } OPTIONAL { ?p wdt:P3685 ?espn } " +
-        "OPTIONAL { ?p wdt:P19 ?place . OPTIONAL { ?place wdt:P625 ?coord } " + BroadPlace + " } }";
+        "OPTIONAL { ?p wdt:P19 ?place . " + PointOfPlace + " } }";
 
     /// <summary>Birthplaces alone, for a league keyed by <paramref name="property"/>: only players with a birthplace.</summary>
     internal static string BirthQuery(string property) =>
-        $"SELECT ?bref ?place ?coord ?broad WHERE {{ ?p wdt:{property} ?bref ; wdt:P19 ?place . OPTIONAL {{ ?place wdt:P625 ?coord }} {BroadPlace} }}";
+        $"SELECT ?bref ?place ?coord WHERE {{ ?p wdt:{property} ?bref ; wdt:P19 ?place . {PointOfPlace} }}";
 
     // P17 country.
     internal static string PlacesQuery(string property = "P2685") =>
@@ -128,11 +129,9 @@ public sealed class WikidataCrosswalkSource(
 
             (string? Name, string? Country) place = default;
             if (Value(row, "place") is { } placeId) places.TryGetValue(placeId, out place);
-            // A country's or state's point is no birthplace: it is dropped, and any point stored before is cleared.
-            var broad = Value(row, "broad") == "true";
-            var (latitude, longitude) = broad ? (null, null) : ParsePoint(Value(row, "coord"));
+            var (latitude, longitude) = ParsePoint(Value(row, "coord"));
 
-            entries[bref] = new CrosswalkEntry(keySource, bref, ids, place.Name, place.Country, latitude, longitude, broad);
+            entries[bref] = new CrosswalkEntry(keySource, bref, ids, place.Name, place.Country, latitude, longitude);
         }
         return entries.Values.ToList();
     }

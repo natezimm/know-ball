@@ -62,7 +62,14 @@ describe('Draft Class', () => {
   }
 
   const board = () => [...el.querySelectorAll('.slot .name b')].map((b) => b.textContent);
-  const button = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.getAttribute('aria-label') === label || b.textContent?.trim().startsWith(label))!;
+  /** A button's name as a screen reader gets it: its label, or its text without the parts hidden from it. */
+  const nameOf = (b: HTMLElement) => {
+    if (b.getAttribute('aria-label')) return b.getAttribute('aria-label')!;
+    const copy = b.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+    return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+  };
+  const button = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => nameOf(b).startsWith(label))!;
 
   afterEach(() => http.verify());
 
@@ -84,7 +91,8 @@ describe('Draft Class', () => {
     expect(el.querySelectorAll('.slot .face app-avatar').length).toBe(5);
     expect(el.querySelectorAll('.slot .team img').length).toBe(4);
     expect(el.querySelector('.slot .team.badge')?.textContent?.trim()).toBe('CLE');
-    expect(button('1st: Dwyane Wade, Cleveland Cavaliers')).toBeTruthy();
+    // Named by what it shows, with the slot before it and the team after it; the badge itself is hidden from it.
+    expect(nameOf(button('1st: Dwyane Wade'))).toMatch(/^1st: Dwyane Wade.*G · State, Cleveland Cavaliers$/);
 
     el.querySelector<HTMLImageElement>('.slot .team img')!.dispatchEvent(new Event('error'));
     await fixture.whenStable();

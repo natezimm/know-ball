@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<CareerPathGame>();
         services.AddScoped<BackOfTheCardGame>();
         services.AddScoped<TeamPhotoGame>();
+        // One teammate graph per league, kept for the life of the process (TeammateGraphCache).
+        services.AddSingleton<TeammateGraphCache>();
         services.AddScoped<PassItOnGame>();
         services.AddScoped<TrophyRoomGame>();
         services.AddScoped<WrongLockerGame>();

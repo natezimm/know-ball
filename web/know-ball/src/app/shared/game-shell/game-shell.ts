@@ -81,7 +81,9 @@ function atRest(): boolean {
           <div class="state">
             <p>{{ store.reason() }}</p>
             <a class="kb-btn" routerLink="/">All games</a>
-            @if (practice() && !store.noPractice()) {
+            <!-- No daily means the game could not make one today, and a practice round is made the same way, so it is
+                 offered only beside a past puzzle that was not found. -->
+            @if (practice() && !store.forToday()) {
               <button type="button" class="kb-btn" [disabled]="store.busy()" (click)="startPractice()">Practice round</button>
             }
           </div>
@@ -141,7 +143,7 @@ function atRest(): boolean {
               </div>
               <div class="next kb-result-next">
                 <button type="button" class="kb-btn primary" (click)="share(s)">{{ shareLabel() }}</button>
-                @if (practice() && !store.noPractice()) {
+                @if (practice()) {
                   <button type="button" class="kb-btn" [disabled]="store.busy()" (click)="startPractice()">Practice round</button>
                 }
                 @if (!s.nextPuzzleAt) {
@@ -214,7 +216,7 @@ function atRest(): boolean {
             }
           </ol>
         }
-        <p class="fine">Daily puzzles only. Practice rounds are not counted.</p>
+        <p class="fine">Daily puzzles only. Practice rounds are not counted, and a past puzzle counts toward wins but not your streak.</p>
         <a class="kb-btn all-stats" routerLink="/stats" (click)="statsDialog.close()">All your stats</a>
       } @else {
         <p role="status">{{ dialogError() || 'Loading…' }}</p>
@@ -226,13 +228,14 @@ function atRest(): boolean {
         <h2 id="shell-archive-title">Past puzzles</h2>
         <button type="button" class="kb-close" aria-label="Close" (click)="archiveDialog.close()">×</button>
       </div>
-      @if (practice() && !store.state()?.practice && !store.noPractice()) {
+      @if (practice() && !store.state()?.practice) {
         <div class="practice">
           <button type="button" class="kb-btn" [disabled]="store.busy()" (click)="archiveDialog.close(); startPractice()">Practice round</button>
           <span>A random puzzle that never counts toward your stats. Today's game stays where you left it.</span>
         </div>
       }
       @if (archive(); as entries) {
+        <p class="fine">A past puzzle counts toward your wins, but only puzzles played on their own day keep a streak going.</p>
         <ol class="archive">
           @for (entry of entries; track entry.puzzleId) {
             <li>

@@ -23,6 +23,7 @@ export const RAIL_QUERY = '(min-width: 1100px)';
         @if (plan(); as plan) {
           <p class="count"><strong>{{ plan.played }}</strong> of {{ plan.total }} played</p>
           <span class="meter" aria-hidden="true"><i [style.width.%]="plan.total ? plan.played / plan.total * 100 : 0"></i></span>
+          <!-- Each chip's name starts from the word it shows (NBA, Play), so voice control finds it by what is on screen. -->
           <ul class="games">
             @for (row of rows(); track row.game) {
               <li>
@@ -31,7 +32,7 @@ export const RAIL_QUERY = '(min-width: 1100px)';
                   @for (item of row.items; track item.key) {
                     <a class="chip" [routerLink]="item.link" [class.here]="item.key === current()" [class.done]="item.status.done && !item.status.missed"
                       [class.missed]="item.status.missed" [class.playing]="item.status.playing"
-                      [attr.aria-current]="item.key === current() ? 'page' : null" [attr.aria-label]="item.title + ': ' + item.status.label">
+                      [attr.aria-current]="item.key === current() ? 'page' : null" [attr.aria-label]="(item.league ? row.name + ' ' + leagueNames[item.league] : 'Play ' + item.title) + ': ' + item.status.label">
                       {{ item.league ? leagueNames[item.league] : 'Play' }}
                     </a>
                   }

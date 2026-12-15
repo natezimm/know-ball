@@ -51,6 +51,7 @@ describe('GameStore', () => {
     http.expectOne('/api/scouting-report/puzzles/41').flush(gameState({ puzzleId: 41 }));
 
     expect(store.state()?.puzzleId).toBe(41);
+    expect(store.forToday()).toBe(false);
   });
 
   it('says why when there is no puzzle, and tells that apart from a failure', () => {
@@ -59,8 +60,7 @@ describe('GameStore', () => {
 
     expect(store.phase()).toBe('unavailable');
     expect(store.reason()).toBe("There is no Career Path puzzle today.");
-    // A missing daily alone does not rule out practice: some games draw practice from another pool.
-    expect(store.noPractice()).toBe(false);
+    expect(store.forToday()).toBe(true);
 
     store.load('career-path');
     http.expectOne('/api/career-path/daily').flush('boom', { status: 500, statusText: 'Server Error' });
@@ -69,18 +69,6 @@ describe('GameStore', () => {
     store.retry();
     http.expectOne('/api/career-path/daily').flush(gameState({ game: 'career-path' }));
     expect(store.phase()).toBe('ready');
-  });
-
-  it('stops offering practice once the server says it cannot make one', () => {
-    store.load('born-and-raised', 7);
-    http.expectOne('/api/born-and-raised/puzzles/7').flush({ error: 'Puzzle not found.' }, { status: 404, statusText: 'Not Found' });
-    // A missing past puzzle says nothing about practice.
-    expect(store.noPractice()).toBe(false);
-
-    store.practice(() => {});
-    http.expectOne('/api/born-and-raised/practice').flush({ error: 'No Born and Raised puzzle could be made.' }, { status: 404, statusText: 'Not Found' });
-    expect(store.noPractice()).toBe(true);
-    expect(store.notice()).toBe('No Born and Raised puzzle could be made.');
   });
 
   it('sends a guess and takes the judged puzzle back', () => {

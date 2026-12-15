@@ -37,6 +37,11 @@ public sealed class ImportOptions
     public int PuzzleDaysAhead { get; set; } = 30;
     /// <summary>Practice rounds are deleted after this many days.</summary>
     public int PracticeRetentionDays { get; set; } = 7;
+    /// <summary>
+    /// Numbers Don't Lie daily rounds nobody finished are deleted after this many days (at least 30).
+    /// Finished dailies are kept for the player's stats.
+    /// </summary>
+    public int NumbersDailyRetentionDays { get; set; } = NumbersPlayService.MinimumDailyRetentionDays;
 }
 
 /// <summary>
@@ -197,16 +202,30 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
             foreach (var game in registry.All)
             foreach (var league in registry.LeaguesOf(game))
             {
-                var made = await scheduler.FillQueueAsync(game, opts.PuzzleDaysAhead, ct, league);
-                if (made > 0) logger.LogInformation("Queued {Count} {Game} puzzles", made, league == LeagueCodes.Nba ? game.Name : $"{game.Name} ({league.ToUpperInvariant()})");
+                var name = league == LeagueCodes.Nba ? game.Name : $"{game.Name} ({league.ToUpperInvariant()})";
+                // One game failing to make a puzzle must not leave the games after it, or the clean-ups below, without a night's work.
+                try
+                {
+                    var made = await scheduler.FillQueueAsync(game, opts.PuzzleDaysAhead, ct, league);
+                    if (made > 0) logger.LogInformation("Queued {Count} {Game} puzzles", made, name);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogError(ex, "Queuing {Game} puzzles failed", name);
+                    // The failed game's half-made puzzles stay tracked; drop them so the next game saves only its own.
+                    scope.ServiceProvider.GetRequiredService<ITriviaDb>().ClearTracked();
+                }
             }
 
             var purged = await scheduler.PurgePracticeAsync(TimeSpan.FromDays(opts.PracticeRetentionDays), ct);
             if (purged > 0) logger.LogInformation("Deleted {Count} old practice rounds", purged);
             var expired = await scope.ServiceProvider.GetRequiredService<LetterJacketGameService>().PurgeExpiredAsync(ct);
             if (expired > 0) logger.LogInformation("Deleted {Count} expired LetterJacket sessions", expired);
-            var numbers = await scope.ServiceProvider.GetRequiredService<NumbersPlayService>().PurgeExpiredAsync(ct);
+            var numbersPlays = scope.ServiceProvider.GetRequiredService<NumbersPlayService>();
+            var numbers = await numbersPlays.PurgeExpiredAsync(ct);
             if (numbers > 0) logger.LogInformation("Deleted {Count} expired Numbers Don't Lie practice rounds", numbers);
+            var dailies = await numbersPlays.PurgeOldDailiesAsync(opts.NumbersDailyRetentionDays, ct);
+            if (dailies > 0) logger.LogInformation("Deleted {Count} old unfinished Numbers Don't Lie daily rounds", dailies);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

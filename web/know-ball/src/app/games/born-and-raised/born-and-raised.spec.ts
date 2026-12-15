@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GuessRecord } from '../../core/game-api';
 import { gameState } from '../../core/testing';
-import { BornAndRaised, BornFeedback, BornPayload, bornFacts, bornRounds, missArrow, pinPoint, placeName, shareMarks } from './born-and-raised';
+import { BornAndRaised, BornFeedback, BornPayload, bornRounds, missArrow, pinPoint, placeName, playerFacts, shareMarks } from './born-and-raised';
 import { mapPoint } from './projection';
 import { US_STATES } from './us-map';
 
@@ -17,6 +17,12 @@ const tap = (state: string, name: string, correct: boolean, feedback: BornFeedba
 const akron = { state: 'OH', stateName: 'Ohio', place: 'Akron' };
 
 describe('Born and Raised', () => {
+  it('labels the college, so a school named for a state does not read as a birthplace', () => {
+    expect(playerFacts({ ...player(1, 'Tom Van Arsdale'), position: 'G-F', fromYear: 1965, toYear: 1976, college: 'Indiana' }))
+      .toBe('G-F · 1965–1976 · College: Indiana');
+    expect(playerFacts(player(2, 'Kevin Garnett'))).toBe('G · 2004–2026');
+  });
+
   describe('rounds', () => {
     it('scores a first-try hit 2, a second-try hit 1 and shows where each finished player was born', () => {
       const guesses = [
@@ -48,10 +54,6 @@ describe('Born and Raised', () => {
       expect(placeName({ state: 'NY', stateName: 'New York', place: 'New York' })).toBe('New York');
       expect(placeName({ state: 'NY', stateName: 'New York', place: null })).toBe('New York');
       expect(placeName({ state: 'DC', stateName: 'District of Columbia', place: 'Washington' })).toBe('Washington, D.C.');
-      // A college named for a state is labelled, so "California" does not read as a birth state.
-      const brown = { playerId: 1, name: 'Jaylen Brown', headshotUrl: null, position: 'F-G', fromYear: 2016, toYear: 2026, college: 'California' };
-      expect(bornFacts(brown)).toBe('F-G · 2016–2026 · College: California');
-      expect(bornFacts({ ...brown, college: null, toYear: 2016 })).toBe('F-G · 2016');
     });
 
     it('puts a birthplace on its town, inside its state, and Alaska and Hawaii in their boxes', () => {

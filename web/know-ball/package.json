@@ -9,7 +9,8 @@
     "postbuild": "node scripts/package-numbers-preview.mjs",
     "social-card": "node scripts/render-social-card.mjs",
     "test": "ng test --watch=false",
-    "e2e": "npm run build && playwright test",
+    "e2e": "npm run build && playwright test --project=chromium",
+    "e2e:webkit": "npm run build && playwright test --project=webkit",
     "watch": "ng build --watch --configuration development",
     "visual": "npm run build && playwright test -c playwright.visual.config.ts"
   },

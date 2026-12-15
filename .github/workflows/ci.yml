@@ -129,13 +129,64 @@ jobs:
             web/know-ball/test-results
           retention-days: 7
 
+  # The same browser tests in WebKit, Safari's engine, since many players are on iPhones.
+  e2e-webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TriviaTfm: net11.0
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    defaults:
+      run:
+        working-directory: web/know-ball
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/know-ball/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps webkit
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps webkit
+      - run: npm run e2e:webkit
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: playwright-report-webkit
+          path: |
+            web/know-ball/playwright-report
+            web/know-ball/test-results
+          retention-days: 7
+
   # Builds the production image and checks it on a fresh Postgres: migrations, importer, daily
   # games and Eastern calendar behavior as the non-root user.
-  # The image is built with the GitHub Actions layer cache, which the publish job then reuses
-  # instead of building it again from scratch.
+  # On main the image is pushed to the registry by digest only (no tag), then pulled back and tested.
+  # The publish job tags that same digest; nothing is built twice, so what deploys is what was tested.
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    env:
+      ON_MAIN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Backup tooling failure-path tests
@@ -144,6 +195,7 @@ jobs:
         run: python3 deploy/test-postgres-upgrade.py
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Build the image
+        if: env.ON_MAIN != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -151,6 +203,31 @@ jobs:
           tags: know-ball
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - if: env.ON_MAIN == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build the image and push it by digest
+        id: push
+        if: env.ON_MAIN == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          outputs: type=image,name=ghcr.io/natezimm/know-ball,push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # An SPDX SBOM and SLSA provenance travel with the image in the registry.
+          sbom: true
+          provenance: mode=max
+      - name: Pull the pushed image to test it
+        if: env.ON_MAIN == 'true'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          docker pull "ghcr.io/natezimm/know-ball@$DIGEST"
+          docker tag "ghcr.io/natezimm/know-ball@$DIGEST" know-ball
       - name: Smoke-test the image
         env:
           SKIP_BUILD: "1"
@@ -158,46 +235,49 @@ jobs:
       - name: Back up and restore offline fixture data
         run: python3 scripts/operations-smoke.py
 
-  # On main, once everything above passes: publish the image to GitHub's registry, then roll it out
-  # on the VM. The VM only pulls the image; it never builds. Setup: deploy/README.md.
+  # On main, once everything above passes: tag the image the docker job tested (by its digest, without
+  # building again), then roll that digest out on the VM. The VM only pulls; it never builds.
+  # Setup: deploy/README.md.
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [backend, web, e2e, docker]
+    needs: [backend, web, e2e, e2e-webkit, docker]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
       packages: write
       # Signing the build provenance with GitHub's OIDC identity and storing the attestation.
       id-token: write
       attestations: write
+    outputs:
+      digest: ${{ needs.docker.outputs.digest }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: push
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          push: true
-          tags: |
-            ghcr.io/natezimm/know-ball:latest
-            ghcr.io/natezimm/know-ball:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          # An SPDX SBOM and SLSA provenance travel with the image in the registry.
-          sbom: true
-          provenance: mode=max
+      # With one source and nothing to change, imagetools copies the manifest as it is, so the tags
+      # name exactly the tested digest. The check below fails the run if they ever did not.
+      - name: Tag the tested image
+        env:
+          DIGEST: ${{ needs.docker.outputs.digest }}
+          REPO: ghcr.io/natezimm/know-ball
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::The docker job did not report a digest."; exit 1; }
+          docker buildx imagetools create -t "$REPO:${{ github.sha }}" -t "$REPO:latest" "$REPO@$DIGEST"
+          for tag in ${{ github.sha }} latest; do
+            got="$(docker buildx imagetools inspect "$REPO:$tag" | awk '/^Digest:/ { print $2; exit }')"
+            [ "$got" = "$DIGEST" ] || { echo "::error::$REPO:$tag is $got, not the tested $DIGEST."; exit 1; }
+          done
+          echo "Published the tested image $DIGEST as ${{ github.sha }} and latest."
       # A signed attestation that this commit's workflow built the image:
       #   gh attestation verify oci://ghcr.io/natezimm/know-ball:<sha> --owner natezimm
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ghcr.io/natezimm/know-ball
-          subject-digest: ${{ steps.push.outputs.digest }}
+          subject-digest: ${{ needs.docker.outputs.digest }}
           push-to-registry: true
 
   deploy:
@@ -243,10 +323,11 @@ jobs:
           # overwrite or sign out of it.
           DOCKER_CONFIG_SETUP='export DOCKER_CONFIG=$HOME/.docker-know-ball; mkdir -p "$DOCKER_CONFIG"; [ -L "$DOCKER_CONFIG/cli-plugins" ] || [ ! -d "$HOME/.docker/cli-plugins" ] || ln -s "$HOME/.docker/cli-plugins" "$DOCKER_CONFIG/cli-plugins"'
           printf '%s' "$REGISTRY_TOKEN" | $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; docker login ghcr.io -u ${{ github.actor }} --password-stdin"
-          $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; bash know-ball/deploy.sh ${{ github.sha }}"
+          # deploy.sh refuses to start the commit's tag unless it resolves to the digest CI tested.
+          $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; bash know-ball/deploy.sh ${{ github.sha }} ${{ needs.publish.outputs.digest }}"
           for i in $(seq 1 30); do
             if $SSH "$GCP_USER@$GCP_HOST" "curl -fs http://127.0.0.1:8090/health" >/dev/null; then
-              echo "Deployed ${{ github.sha }}; the site is healthy."
+              echo "Deployed ${{ github.sha }} (${{ needs.publish.outputs.digest }}); the site is healthy."
               exit 0
             fi
             sleep 5

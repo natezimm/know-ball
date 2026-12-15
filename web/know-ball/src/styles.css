@@ -25,6 +25,7 @@
   --muted: #4f587a;
   --accent: var(--red);
   --accent-ink: var(--cream);
+  --accent-hover: #a3271d;
   --good: var(--teal);
 
   /* Clue colours shared by the games: right, close, wrong, error. Each has the ink that goes on it. */
@@ -120,7 +121,8 @@
  */
 :root[data-theme="dark"] {
   --navy: #f1e6c8;
-  --red: #e2604f;
+  /* Bright enough for red text on navy stock (4.6:1). */
+  --red: #e86a58;
   --cream: #121a30;
   --stock: #1c2746;
   --mustard: #e9b23c;
@@ -134,7 +136,9 @@
   --ok-ink: #0c1324;
   --close-ink: #0c1324;
   --mustard-ink: #0c1324;
-  --accent-ink: #fff8ea;
+  /* Navy ink on the bright red: cream on it was 3.3:1, navy is 5.9:1. */
+  --accent-ink: #0c1324;
+  --accent-hover: #f0806e;
   --ball-baseball: #f4ecd8;
   --bar-bg: #0b1122;
   --bar-ink: #f1e6c8;
@@ -148,7 +152,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
   --navy: #f1e6c8;
-    --red: #e2604f;
+    --red: #e86a58;
     --cream: #121a30;
     --stock: #1c2746;
     --mustard: #e9b23c;
@@ -162,7 +166,8 @@
     --ok-ink: #0c1324;
     --close-ink: #0c1324;
     --mustard-ink: #0c1324;
-    --accent-ink: #fff8ea;
+    --accent-ink: #0c1324;
+    --accent-hover: #f0806e;
     --ball-baseball: #f4ecd8;
     --bar-bg: #0b1122;
     --bar-ink: #f1e6c8;
@@ -220,7 +225,7 @@ a { color: inherit; }
 .kb-btn, .kb-icon, .kb-chip { transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
 .kb-btn:active:not(:disabled), .kb-icon:active:not(:disabled), .kb-chip:active { transform: translateY(1px) scale(.97); }
 .kb-btn.primary { background: var(--accent); color: var(--accent-ink); }
-.kb-btn.primary:hover:not(:disabled) { background: #a3271d; }
+.kb-btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
 /* A primary button that is waiting for input stays an outline, so it never looks broken. */
 .kb-btn.primary:disabled { background: var(--surface); color: var(--navy); opacity: .55; }
 /* Quiet text button for the less common choice beside a primary one. */

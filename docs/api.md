@@ -16,7 +16,7 @@ It identifies a browser, not an account. Errors the API reports itself have the 
 | `POST /api/{game}/{id}/order` | Draft Class only: `{ "order": [12, 7, 3, 40, 9], "requestId": "<uuid>" }`, the board's five player ids, earliest pick first |
 | `POST /api/{game}/practice` | A new practice round |
 | `GET /api/{game}/archive` | Past dailies, newest first, with this player's result on each |
-| `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only |
+| `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only. A past daily played from the archive counts toward played and wins; only dailies started on their own Eastern day count toward streaks |
 | `GET /api/me/history` | This player's latest 30 finished dailies across every game and league, newest first, for the stats page |
 | `GET /api/me/today` | Where this player stands on each of today's puzzles, for the home page |
 | `GET /api/players/search?q=&league=&includeInactive=` | Autocomplete for the guess box (`league` defaults to `nba`) |
@@ -25,8 +25,10 @@ A puzzle's answer is attached to the response only once the game is won or lost.
 that was already recorded returns the original result instead of spending another guess; the same id with a
 different player returns 409.
 
-Scouting Report, Career Path and Back of the Card also have an NFL edition. `daily`, `practice` and `archive` take `?league=nba` or
-`?league=nfl` (`nba` when left out); each league has its own daily, numbered from one, with its own archive,
+The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
+Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL and MLB.
+`daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
+own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
 A guess at a player from another league is refused with 400, and a league a game has no edition in returns 404.
 The NFL editions are live only when `Games:Leagues` lists `nfl` (`nba,nfl,mlb,nhl` in appsettings); the importer reads
@@ -198,7 +200,7 @@ draws only questions marked daily-eligible. See
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Database health check; never rate limited |
-| `GET /api/import-runs/latest` | The last importer run, for monitoring |
+| `GET /api/import-runs/latest` | The last importer run, for monitoring: its source, times, status and counts, and `failed`. The error text stays in the importer's log |
 | `GET /api/stats/summary` | Counts of leagues, teams, players and headshots |
 | `GET /api/games/paused` | The slugs of games paused by their feature flags; usually `[]` |
 
@@ -210,7 +212,8 @@ traced. Console logs are JSON lines except in Development.
 
 Every request to the site, pages and files included, is limited per address by `RateLimits:RequestsPerMinute`
 (300; 0 turns it off; `/health` is exempt). A cold page load makes about a dozen requests. Guesses have stricter
-limits on top: `Games:GuessesPerMinute` (60, also covering practice rounds and Numbers Don't Lie),
+limits on top: `Games:GuessesPerMinute` (60, also covering Numbers Don't Lie), `Games:PracticePerMinute` (10 new practice rounds in
+the daily games, which are made on the spot and cost far more than a guess),
 `LetterJacket:GuessesPerMinute` (20, shared by guesses and hints) and `LetterJacket:GamesPerMinute` (30). IPv6 addresses
 count by their /64. A visitor over a limit gets `429` with `Retry-After` in seconds.
 

@@ -36,6 +36,8 @@ public class TriviaDbContext(DbContextOptions<TriviaDbContext> options) : DbCont
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        // Trigram indexes for player search (Players below). pg_trgm is a trusted extension, so the database owner may add it.
+        if (Database.IsNpgsql()) b.HasPostgresExtension("pg_trgm");
         b.Entity<NumbersPlay>(e =>
         {
             e.Property(x => x.Owner).HasMaxLength(64);
@@ -103,6 +105,10 @@ public class TriviaDbContext(DbContextOptions<TriviaDbContext> options) : DbCont
             e.Property(x => x.BirthPlace).HasMaxLength(128);
             e.HasIndex(x => new { x.LeagueId, x.ExternalId }).IsUnique();
             e.HasIndex(x => x.NormalizedName);
+            // Player search matches a name's start or any word's start (LIKE 'term%' or '% term%'). A B-tree cannot serve
+            // the second, so Postgres read the league's whole player table for every search; a trigram index serves both.
+            if (Database.IsNpgsql())
+                e.HasIndex(x => x.NormalizedName, "IX_Players_NormalizedName_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
             e.HasIndex(x => new { x.LeagueId, x.IsActive, x.Popularity });
             e.HasOne(x => x.League).WithMany().HasForeignKey(x => x.LeagueId);
             e.HasOne(x => x.CurrentTeam).WithMany().HasForeignKey(x => x.CurrentTeamId).OnDelete(DeleteBehavior.SetNull);

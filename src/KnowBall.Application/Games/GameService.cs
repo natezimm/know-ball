@@ -258,12 +258,16 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         return GameOutcome<IReadOnlyList<ArchiveEntry>>.Success(entries);
     }
 
-    /// <summary>Played, win rate, streaks and guess distribution for each live edition of each game, from daily puzzles only.</summary>
+    /// <summary>
+    /// Played, win rate, streaks and guess distribution for each live edition of each game, from daily puzzles only. A
+    /// past daily played from the archive counts toward played, wins and the distribution, but only a daily started on
+    /// its own Eastern day counts toward a streak, so a streak cannot be built after the fact.
+    /// </summary>
     public async Task<IReadOnlyList<GameStats>> GetStatsAsync(string userKey, CancellationToken ct)
     {
         var finished = (await db.UserResults.AsNoTracking()
                 .Where(r => r.UserKey == userKey && r.Puzzle!.Status == PuzzleStatus.Scheduled && r.Puzzle.Date != null)
-                .Select(r => new { r.Puzzle!.GameType, League = r.Puzzle.League!.Code, Date = r.Puzzle.Date!.Value, r.Solved, r.Score, r.CompletedAt })
+                .Select(r => new { r.Puzzle!.GameType, League = r.Puzzle.League!.Code, Date = r.Puzzle.Date!.Value, r.Solved, r.Score, r.StartedAt, r.CompletedAt })
                 .ToListAsync(ct))
             .Where(r => r.CompletedAt is not null)
             .ToList();
@@ -277,9 +281,10 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             var distribution = new int[game.MaxGuesses];
             foreach (var win in mine.Where(r => r.Solved && r.Score >= 1 && r.Score <= game.MaxGuesses)) distribution[win.Score - 1]++;
 
-            var (current, best) = Streaks(mine.Where(r => r.Solved).Select(r => r.Date), today);
+            var onTheDay = mine.Where(r => PuzzleCalendar.DayOf(r.StartedAt) == r.Date).ToList();
+            var (current, best) = Streaks(onTheDay.Where(r => r.Solved).Select(r => r.Date), today);
             // Yesterday's run survives an unplayed today, but not a completed loss today.
-            if (mine.Any(r => r.Date == today && !r.Solved)) current = 0;
+            if (onTheDay.Any(r => r.Date == today && !r.Solved)) current = 0;
             // A points game's average counts every day played, so a 5-point loss lowers it as a 10 raises it.
             int? totalPoints = game is IPlaceGame ? mine.Sum(r => r.Score) : null;
             stats.Add(new GameStats(game.Slug, game.Name, game.MaxGuesses, mine.Count, mine.Count(r => r.Solved), current, best, distribution, league, totalPoints));
@@ -310,24 +315,44 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         return entries;
     }
 
-    /// <summary>Where this player stands on each of today's puzzles, for the home page.</summary>
+    /// <summary>
+    /// Where this player stands on each of today's puzzles, for the home page. Today's puzzles and this player's results
+    /// are read in one query each, rather than three for every edition; only an edition with no puzzle yet asks the
+    /// scheduler to make one.
+    /// </summary>
     public async Task<IReadOnlyList<TodayEntry>> GetTodayAsync(string userKey, CancellationToken ct)
     {
+        var today = calendar.Today;
+        var puzzles = (await db.Puzzles.AsNoTracking()
+                .Where(p => p.Status == PuzzleStatus.Scheduled && p.Date == today)
+                .Select(p => new { p.Id, p.GameType, League = p.League!.Code, p.Number })
+                .ToListAsync(ct))
+            .ToLookup(p => (p.GameType, p.League));
+        var ids = puzzles.SelectMany(g => g).Select(p => p.Id).ToList();
+        var results = await db.UserResults.AsNoTracking()
+            .Where(r => r.UserKey == userKey && ids.Contains(r.PuzzleId))
+            .ToDictionaryAsync(r => r.PuzzleId, ct);
+
         var entries = new List<TodayEntry>();
         foreach (var game in games.All)
         foreach (var league in games.LeaguesOf(game))
         {
-            var puzzle = await scheduler.GetOrCreateDailyAsync(game, calendar.Today, ct, league);
-            if (puzzle is null)
+            int puzzleId;
+            int? number;
+            if (puzzles[(game.Type, league)].FirstOrDefault() is { } found)
+                (puzzleId, number) = (found.Id, found.Number);
+            else if (await scheduler.GetOrCreateDailyAsync(game, today, ct, league) is { } made)
+                (puzzleId, number) = (made.Id, made.Number);
+            else
             {
                 entries.Add(new TodayEntry(game.Slug, game.Name, false, null, GameStatus.New, 0, game.MaxGuesses, league));
                 continue;
             }
 
-            var result = await FindResultAsync(puzzle.Id, userKey, ct);
+            results.TryGetValue(puzzleId, out var result);
             // A game that limits misses reports misses here, so "2 of 4" means the same thing as its dots.
             var used = result is null ? 0 : Used(game, ReadGuesses(result));
-            entries.Add(new TodayEntry(game.Slug, game.Name, true, puzzle.Number, StatusOf(result), used, game.MaxGuesses, league));
+            entries.Add(new TodayEntry(game.Slug, game.Name, true, number, StatusOf(result), used, game.MaxGuesses, league));
         }
         return entries;
     }

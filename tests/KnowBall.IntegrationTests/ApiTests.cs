@@ -76,6 +76,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         .UseSetting("LetterJacket:GamesPerMinute", "10000")
         .UseSetting("LetterJacket:GuessesPerMinute", "10000")
         .UseSetting("Games:GuessesPerMinute", "10000")
+        .UseSetting("Games:PracticePerMinute", "10000")
         .UseSetting("Games:Leagues", "nba,nfl,mlb,nhl");
 
     private readonly SemaphoreSlim _nflLock = new(1, 1);
@@ -259,6 +260,8 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.Equal("Succeeded", run.GetProperty("status").GetString());
         Assert.Equal("seed", run.GetProperty("source").GetString());
         Assert.Equal(30, run.GetProperty("teamsUpserted").GetInt32());
+        Assert.False(run.TryGetProperty("error", out _));
+        Assert.False(run.GetProperty("failed").GetBoolean());
     }
 
     [Fact]

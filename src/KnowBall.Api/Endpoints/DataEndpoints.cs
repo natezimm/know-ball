@@ -30,7 +30,14 @@ public static class DataEndpoints
                 var run = await db.ImportRuns.AsNoTracking()
                     .OrderByDescending(r => r.Id)
                     .FirstOrDefaultAsync(ct);
-                return run is null ? Results.NotFound() : Results.Ok(run);
+                // Everything but the error text: an exception message can name internal hosts or paths, and this
+                // address is public. The importer's own log has the full error.
+                return run is null ? Results.NotFound() : Results.Ok(new
+                {
+                    run.Id, run.Source, run.LeagueCode, run.Season, run.StartedAt, run.FinishedAt, run.Status,
+                    run.TeamsUpserted, run.PlayersInserted, run.PlayersUpdated, run.PlayersDeactivated, run.TeamChanges,
+                    failed = run.Error is not null,
+                });
             })
             .WithName("LatestImportRun")
             .WithSummary("The most recent importer run, for monitoring the nightly job.");

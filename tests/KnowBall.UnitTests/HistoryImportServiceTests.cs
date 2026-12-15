@@ -394,6 +394,18 @@ public class CrosswalkImportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_birthplace_that_is_only_a_country_or_state_drops_the_point_stored_before()
+    {
+        await Run(Entry("jamesle01", "2544", place: "United States", lat: 39.83, lon: -98.58));
+        // Wikidata now gives the place without a point, as it does for a country or a US state.
+        await Run(Entry("jamesle01", "2544", place: "United States"));
+
+        await using var ctx = _db.NewContext();
+        var lebron = await ctx.Players.SingleAsync(p => p.ExternalId == "jamesle01");
+        Assert.Equal(("United States", (double?)null, (double?)null), (lebron.BirthPlace, lebron.BirthLatitude, lebron.BirthLongitude));
+    }
+
+    [Fact]
     public async Task Running_it_again_updates_nobody()
     {
         await Run(Entry("jamesle01", "2544", "1966", "Akron", "United States", 41.07, -81.52));
@@ -440,31 +452,6 @@ public class CrosswalkImportServiceTests : IDisposable
         var trout = await check.Players.SingleAsync(p => p.ExternalId == "545361");
         Assert.Equal(("Vineland, NJ", 39.49, -75.03), (trout.BirthPlace, trout.BirthLatitude, trout.BirthLongitude));
         Assert.Equal("Millville", (await check.Players.SingleAsync(p => p.ExternalId == "1")).BirthPlace); // filled where missing
-    }
-
-    [Fact]
-    public async Task A_birthplace_that_is_only_a_country_or_state_clears_the_point()
-    {
-        await using (var setup = _db.NewContext())
-        {
-            var mlb = new League { Code = "mlb", Name = "MLB", Sport = "Baseball" };
-            setup.Players.Add(new Player { League = mlb, ExternalId = "7", FullName = "Somewhere Born", NormalizedName = "somewhere born",
-                BirthLatitude = 39.83, BirthLongitude = -98.58, ExternalIds = [new PlayerExternalId { Source = "mlbam", Value = "7" }] });
-            await setup.SaveChangesAsync();
-        }
-
-        await using (var ctx = _db.NewContext())
-        {
-            var run = await new CrosswalkImportService(ctx, _clock, NullLogger<CrosswalkImportService>.Instance).RunAsync(new Fake([
-                new CrosswalkEntry("mlbam", "7", new Dictionary<string, string>(), "United States", "USA", BroadPlace: true),
-            ]), "mlb");
-            Assert.Equal((ImportStatus.Succeeded, 1), (run.Status, run.PlayersUpdated));
-        }
-
-        await using var check = _db.NewContext();
-        var player = await check.Players.SingleAsync(p => p.ExternalId == "7");
-        Assert.Null(player.BirthLatitude);
-        Assert.Null(player.BirthLongitude);
     }
 
     [Fact]
