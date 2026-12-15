@@ -48,6 +48,19 @@ describe('stats summary', () => {
     expect([games[1].averageOf, games[1].total.average]).toEqual(['misses', 0.5]);
   });
 
+  it('averages Born and Raised points over every day played, losses too', () => {
+    const born = (overrides: Partial<GameStats>) => row({ game: 'born-and-raised', name: 'Born and Raised', maxGuesses: 10, distribution: Array(10).fill(0), ...overrides });
+    const [game] = playerGames([
+      // A 9-point win and a 3-point loss: 6 a day, where the wins alone would say 9.
+      born({ played: 2, wins: 1, distribution: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], totalPoints: 12 }),
+      born({ league: 'nfl', played: 1, wins: 1, distribution: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1], totalPoints: 10 }),
+      born({ league: 'mlb' }),
+    ]);
+    expect(game.averageOf).toBe('points');
+    expect(game.lines.map((l) => l.average)).toEqual([6, 10, null]);
+    expect(game.total.average).toBeCloseTo(22 / 3);
+  });
+
   it('sums every game and the quiz into the overall line, with gold cards and the most played game', () => {
     const stats = [row({ played: 2, wins: 1, currentStreak: 1, bestStreak: 1, distribution: [1, 0, 0, 0, 0, 0, 0, 0] })];
     const lengths = { 4: emptyLength(), 5: { ...emptyLength(), totalGames: 1, wins: 1, currentStreak: 1, longestStreak: 4, distribution: [1, 0, 0, 0, 0, 0] }, 6: emptyLength() };

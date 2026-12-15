@@ -9,7 +9,7 @@ export interface StatLine {
   wins: number;
   currentStreak: number;
   bestStreak: number;
-  /** Guesses (misses in Team Photo, points in Born and Raised) in an average solve; null with no solves yet. */
+  /** Guesses (misses in Team Photo) in an average solve, or Born and Raised's points in an average day played; null with none yet. */
   average: number | null;
 }
 
@@ -66,17 +66,20 @@ export function winRate(line: Pick<StatLine, 'played' | 'wins'>): number | null 
   return line.played ? Math.round((line.wins / line.played) * 100) : null;
 }
 
-/** Adds lines into a total: counts summed, streaks the longest of any line, the average weighted by solves. */
-export function totalOf(label: string, lines: StatLine[]): StatLine {
+/** Adds lines into a total: counts summed, streaks the longest of any line, the average weighted by solves (by days played for a points game). */
+export function totalOf(label: string, lines: StatLine[], byPlayed = false): StatLine {
   const wins = lines.reduce((s, l) => s + l.wins, 0);
-  const weighted = lines.reduce((s, l) => s + (l.average ?? 0) * l.wins, 0);
+  const played = lines.reduce((s, l) => s + l.played, 0);
+  const weight = (l: StatLine) => (byPlayed ? l.played : l.wins);
+  const weighted = lines.reduce((s, l) => s + (l.average ?? 0) * weight(l), 0);
+  const count = byPlayed ? played : wins;
   return {
     label,
-    played: lines.reduce((s, l) => s + l.played, 0),
+    played,
     wins,
     currentStreak: Math.max(0, ...lines.map((l) => l.currentStreak)),
     bestStreak: Math.max(0, ...lines.map((l) => l.bestStreak)),
-    average: wins ? weighted / wins : null,
+    average: count ? weighted / count : null,
   };
 }
 
@@ -93,9 +96,10 @@ export function playerGames(stats: GameStats[]): GameSummary[] {
       wins: s.wins,
       currentStreak: s.currentStreak,
       bestStreak: s.bestStreak,
-      average: averageSolve(s.distribution, misses),
+      // A points game averages every day played, losses too; the others average their solves.
+      average: points ? (s.played ? (s.totalPoints ?? 0) / s.played : null) : averageSolve(s.distribution, misses),
     }));
-    return [{ slug, name, total: totalOf(name, lines), lines, averageOf: misses ? 'misses' as const : points ? 'points' as const : 'guesses' as const }];
+    return [{ slug, name, total: totalOf(name, lines, points), lines, averageOf: misses ? 'misses' as const : points ? 'points' as const : 'guesses' as const }];
   });
 }
 

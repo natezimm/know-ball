@@ -285,7 +285,9 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             var (current, best) = Streaks(onTheDay.Where(r => r.Solved).Select(r => r.Date), today);
             // Yesterday's run survives an unplayed today, but not a completed loss today.
             if (onTheDay.Any(r => r.Date == today && !r.Solved)) current = 0;
-            stats.Add(new GameStats(game.Slug, game.Name, game.MaxGuesses, mine.Count, mine.Count(r => r.Solved), current, best, distribution, league));
+            // A points game's average counts every day played, so a 5-point loss lowers it as a 10 raises it.
+            int? totalPoints = game is IPlaceGame ? mine.Sum(r => r.Score) : null;
+            stats.Add(new GameStats(game.Slug, game.Name, game.MaxGuesses, mine.Count, mine.Count(r => r.Solved), current, best, distribution, league, totalPoints));
         }
         return stats;
     }

@@ -76,6 +76,8 @@ export interface GameStats {
   bestStreak: number;
   /** Wins by number of guesses; index 0 is a first-guess win. */
   distribution: number[];
+  /** Born and Raised: points over every finished daily, losses too; null for the other games. */
+  totalPoints?: number | null;
 }
 
 /** One finished daily, for the recent results on the stats page. `guesses` counts misses in Team Photo and points in Born and Raised. */
