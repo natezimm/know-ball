@@ -301,7 +301,9 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
     .card { list-style: none; margin: 0; padding: 0; display: grid; }
     .card li { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-1); border-bottom: 1px dashed var(--miss-line); }
     .card li.now { background: var(--surface-2); border-radius: var(--radius-sm); }
-    .card li.later { opacity: .6; }
+    /* Players still to come read quieter without fading below a readable contrast: muted ink and a grey headshot. */
+    .card li.later { color: var(--muted); }
+    .card li.later app-avatar { color: var(--muted); border-color: var(--muted); filter: grayscale(1); }
     .card app-avatar { --size: 32px; }
     .card .who { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
     .card .who b { overflow-wrap: anywhere; }

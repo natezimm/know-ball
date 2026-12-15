@@ -161,14 +161,17 @@ export function markLine(feedback: DraftFeedback): string {
                   [class.dragging]="dragFrom() === i" [class.drop]="dragOver() === i && dragFrom() !== i"
                   [style.transform]="dragFrom() === i ? 'translateY(' + dragDy() + 'px)' : null" [attr.data-mark]="markAt(i)">
                   <span class="rank" aria-hidden="true">{{ ordinal(i) }}</span>
+                  <!-- Named by what it shows, with the slot, team and state read out around it, so the name a voice
+                       control user sees is the name the button answers to. -->
                   <button type="button" class="who" [disabled]="locked().has(id) || store.busy()" [attr.aria-pressed]="selected() === i"
-                    [attr.aria-label]="ordinal(i) + ': ' + p.name + (p.team ? ', ' + p.team.name : '') + (locked().has(id) ? ', locked in place' : selected() === i ? ', selected' : '')"
                     (pointerdown)="dragStart($event, i)" (click)="tap(i)">
+                    <span class="visually-hidden">{{ ordinal(i) }}: </span>
                     <ng-container *ngTemplateOutlet="face; context: { $implicit: p }" />
                     <span class="name">
                       <b>{{ p.name }}</b>
                       <small>{{ details(p) }}</small>
                     </span>
+                    <span class="visually-hidden">{{ (p.team ? ', ' + p.team.name : '') + (locked().has(id) ? ', locked in place' : selected() === i ? ', selected' : '') }}</span>
                     @if (markAt(i); as m) {
                       <i class="mark" [class]="'mark ' + m" [attr.title]="markWord(m)"></i>
                     }
@@ -228,7 +231,8 @@ export function markLine(feedback: DraftFeedback): string {
       <span class="face">
         <app-avatar [src]="p.headshotUrl" [name]="p.name" />
         @if (p.team; as team) {
-          <span class="team" [class.badge]="!showLogo(team)" [attr.title]="team.name">
+          <!-- Hidden from screen readers: the team is named in words beside it. -->
+          <span class="team" [class.badge]="!showLogo(team)" [attr.title]="team.name" aria-hidden="true">
             @if (showLogo(team)) {
               <img [src]="team.logoUrl" alt="" (error)="logoFailed(team)" />
             } @else {
@@ -276,7 +280,8 @@ export function markLine(feedback: DraftFeedback): string {
       border-radius: 50%; background: #fff; border: 2px solid var(--navy); overflow: hidden;
     }
     .team img { width: 22px; height: 22px; object-fit: contain; }
-    .team.badge { width: auto; min-width: 28px; padding: 0 3px; border-radius: var(--radius-pill); color: var(--navy); font: 400 var(--fs-2xs)/1 var(--display); }
+    /* The plate stays white in both themes, so its letters keep the printed navy rather than the theme's ink. */
+    .team.badge { width: auto; min-width: 28px; padding: 0 3px; border-radius: var(--radius-pill); color: var(--print-navy); font: 400 var(--fs-2xs)/1 var(--display); }
     .who app-avatar { --size: 48px; border-color: var(--print-cream); }
     .who .face { margin-right: 4px; }
     .name { display: grid; min-width: 0; line-height: 1.15; }
