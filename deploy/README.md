@@ -125,7 +125,7 @@ The VM retains bundles under `~/know-ball/backups/knowball-<UTC timestamp>-<suff
 
 A bundle contains `database.dump` (Postgres custom format), `photos.tar.gz`, and a manifest with checksums,
 timestamps and the exact deployed commit-tagged image. A failed dump never publishes a completed bundle or
-prunes old backups. Retention removes only complete, tool-named bundles older than 14 days, after a new backup
+prunes old backups. Retention removes only complete, tool-named bundles older than 7 days, after a new backup
 succeeds. Keep an off-VM copy through snapshots as described below.
 
 **Before installing:** remove the old example cron line that starts with
@@ -214,7 +214,7 @@ Deployments install `storage.py` and `install-storage.sh` in `~/know-ball`. The 
 all containers (including stopped containers), every retained backup manifest's image,
 and PostgreSQL migration recovery images. Unknown tags and other repositories are left
 alone. It never removes backups or volumes; the existing backup job controls its own
-14-day retention. Missing or malformed recovery metadata stops cleanup.
+7-day retention. Missing or malformed recovery metadata stops cleanup.
 
 Preview with `python3 ~/know-ball/storage.py plan`, or run `cleanup` to apply it.
 `systemctl list-timers knowball-storage.timer` shows the next run. Deployments, backups
