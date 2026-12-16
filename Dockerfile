@@ -33,10 +33,14 @@ ENV ASPNETCORE_URLS=http://+:8080
 # "Cannot load library libgssapi_krb5.so.2". We never use Kerberos, but the noise hides real errors.
 # The upgrade takes Ubuntu security fixes published since Microsoft last rebuilt the base image, so the
 # image scan does not fail on an OS package advisory that already has a fix.
+# The Ubuntu base ships Pebble, Canonical's service manager, as a loose Go binary outside any package,
+# so the upgrade cannot patch it and its Go advisories fail the image scan. Nothing here runs it
+# (the entrypoint is dotnet), so it is removed.
 RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -f /usr/bin/pebble
 # Run as the image's non-root "app" user. It must own /data before VOLUME, so that a fresh volume
 # copies that ownership. Active games no longer upload photos.
 RUN mkdir -p /data/photos && chown -R "$APP_UID:$APP_UID" /data
