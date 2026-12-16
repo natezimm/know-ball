@@ -75,7 +75,11 @@ awk -v host="$DEPLOY_HOST" '{print host, $1, $2}' /etc/ssh/ssh_host_ed25519_key.
 rm ~/.ssh/knowball_deploy                                           # once the secret is saved
 ```
 
-Then in GitHub, **Settings → Secrets and variables → Actions → New repository secret**, add:
+Then in GitHub, **Settings → Environments → New environment**, name it `production`, and under
+**Deployment branches and tags** choose **Selected branches and tags** and add `main`. In that environment's
+**Environment secrets**, add the four below. The deploy job and the operations workflow both run in
+`production`, so only a workflow on `main` can read them.
+
 
 | Secret | Value |
 | --- | --- |
@@ -83,6 +87,12 @@ Then in GitHub, **Settings → Secrets and variables → Actions → New reposit
 | `GCP_USER` | your user on the VM |
 | `GCP_SSH_KEY` | the private key printed above, all of it |
 | `GCP_KNOWN_HOSTS` | the line the `awk` command printed. It pins the VM's identity, and the deploy refuses to run without it |
+
+A repository that still has these as repository secrets (**Secrets and variables → Actions**) keeps deploying,
+because an environment also sees repository secrets, but then any branch's workflow can read them. To move
+them, make a fresh key with the commands above (the old private key was deleted once saved, and GitHub never
+shows a secret again), add all four to `production`, remove the old key's line from `~/.ssh/authorized_keys`,
+and delete the repository secrets.
 
 If the deploy job says `Permission denied (publickey)`, the VM probably uses OS Login, which ignores
 `~/.ssh/authorized_keys`. Turn it off for this VM (metadata `enable-oslogin=FALSE`) or ask Claude to switch the
@@ -108,7 +118,7 @@ Every `docker compose` command needs to run from `~/know-ball`, where the compos
 ### 7. Production evidence, backups and recovery
 
 After the operations workflow is merged to main, open **Actions → Production operations → Run workflow**.
-It reuses `GCP_HOST`, `GCP_USER`, `GCP_SSH_KEY` and `GCP_KNOWN_HOSTS`; no new credentials are needed.
+It reuses `GCP_HOST`, `GCP_USER`, `GCP_SSH_KEY` and `GCP_KNOWN_HOSTS` from the `production` environment; no new credentials are needed.
 It serializes with CI deployments, and only runs from main.
 
 | Action | What it does |
@@ -182,7 +192,11 @@ docker compose logs --tail 100 site
 docker compose restart site
 ```
 
-To roll back, run `bash ~/know-ball/deploy.sh <earlier-full-sha>` (it holds the operations lock, pulls that tag
+If a new image never answers `/health`, the deploy job rolls back to the commit that was running before it
+and still fails, so the run shows red. After a healthy deploy it also checks the public URL; a failure there
+points at nginx or the certificate and rolls nothing back.
+
+To roll back by hand, run `bash ~/know-ball/deploy.sh <earlier-full-sha>` (it holds the operations lock, pulls that tag
 and sets `KNOWBALL_TAG` in `.env`), or set `KNOWBALL_TAG` yourself and run `docker compose up -d`.
 The API applies migrations when it starts, and rolling back does not undo them, so the older app runs on the newer
 schema. That works when the migrations added since that commit only add tables or nullable columns; check with
