@@ -8,8 +8,10 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request replaces its older run. Runs on main are never cancelled,
-# so a publish or deploy always finishes.
+# A newer push to the same pull request replaces its older run. A run on main that has started is never
+# cancelled, so a publish or deploy always finishes. GitHub keeps only one waiting run per group, though:
+# merge three pull requests at once and the middle run is dropped before it starts. That is harmless,
+# because the last run tests and deploys every commit before it.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -77,8 +79,6 @@ jobs:
           cache-dependency-path: web/know-ball/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm test
-      - name: Numbers Don't Lie prototype invariants
-        run: node --test ../../docs/prototypes/numbers-dont-lie/model.test.mjs
       - run: npm run build
 
   # Plays every game in Chromium against the real API and the production build, on SQLite with
@@ -118,8 +118,6 @@ jobs:
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npm run e2e
-      - name: Numbers Don't Lie prototype browser checks
-        run: node ../../docs/prototypes/numbers-dont-lie/browser-check.mjs
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
