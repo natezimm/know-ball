@@ -2,9 +2,10 @@ name: Visual
 
 # Screenshot comparisons of the pages whose look does not depend on the day's puzzle (playwright.visual.config.ts).
 # Every push to main that touches the web app saves fresh baselines in the Actions cache; a pull request is
-# compared against the latest of them, and any page that moved by more than 1% of its pixels fails the run with
-# the before, after and diff images in its artifact. Apart from CI, so it reports and never holds a deploy:
-# a change meant to move pixels is fine to merge, and main's next run makes the new look the baseline.
+# compared against the latest of them. It reports and never fails: most pull requests that move pixels mean to
+# (a new game changes the home page), so a red check here would only teach everyone to ignore it. Pages that moved
+# by more than 1% of their pixels are listed in the run's summary with a warning, and the before, after and diff
+# images are in its visual-report artifact. Main's next run makes the new look the baseline.
 on:
   push:
     branches: [main]
@@ -55,13 +56,29 @@ jobs:
           restore-keys: visual-baseline-
 
       - name: Compare with main
+        id: compare
         if: github.ref != 'refs/heads/main'
+        env:
+          BASELINE: ${{ steps.baseline.outputs.cache-matched-key }}
         run: |
-          if [ "${{ steps.baseline.outputs.cache-matched-key }}" = "" ]; then
+          if [ -z "$BASELINE" ]; then
             echo "No baselines from main yet; recording them without comparing." >> "$GITHUB_STEP_SUMMARY"
             npx playwright test -c playwright.visual.config.ts --update-snapshots=all
+          elif npx playwright test -c playwright.visual.config.ts 2>&1 | tee "$RUNNER_TEMP/visual.log"; [ "${PIPESTATUS[0]}" -eq 0 ]; then
+            echo "Every page matches main." >> "$GITHUB_STEP_SUMMARY"
+          elif ! grep -qE '^\s+✘' "$RUNNER_TEMP/visual.log"; then
+            echo "::error::The visual run failed before comparing any page; see the log above."
+            exit 1
           else
-            npx playwright test -c playwright.visual.config.ts
+            echo "moved=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Some pages look different from main. Expected if this change is meant to move pixels; the visual-report artifact has before, after and diff images."
+            {
+              echo "### Pages that look different from main"
+              echo
+              echo "Expected if this change is meant to move pixels. The **visual-report** artifact has the before, after and diff images."
+              echo
+              grep -E '^\s+✘' "$RUNNER_TEMP/visual.log" | sed -E 's/^\s+✘\s+[0-9]+ /- /' | sort -u
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Record baselines
@@ -74,7 +91,7 @@ jobs:
           path: web/know-ball/visual/__screenshots__
           key: visual-baseline-${{ github.sha }}
 
-      - if: failure()
+      - if: failure() || steps.compare.outputs.moved == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: visual-report

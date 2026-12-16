@@ -144,7 +144,8 @@ rather than raw values or unstyled controls.
   database loaded offline, and win and lose each game. CI runs them in Chromium (`e2e`) and WebKit (`e2e-webkit`). Requests that leave the site are blocked, so headshots
   and logos show their fallbacks there.
 - `visual.yml` compares screenshots of the puzzle-independent pages (`web/know-ball/visual`) at three widths in both
-  themes against baselines that each push to `main` saves in the Actions cache. It reports and never gates a deploy.
+  themes against baselines that each push to `main` saves in the Actions cache. It reports and never fails: moved pages are a
+  warning and a list in the run summary, with the diffs in its artifact.
 - CI (`.github/workflows/ci.yml`) runs backend, web, e2e and Docker jobs on every pull request; a push to `main`
   then publishes the image and deploys it.
 - `.github/workflows/security.yml` runs CodeQL (C#, TypeScript, Python, the workflows), a Grype scan of the built image for fixable high or critical advisories, GitHub's dependency review

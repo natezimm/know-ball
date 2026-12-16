@@ -1,5 +1,9 @@
 # Numbers Don't Lie: design preview
 
+This is a record of the static prototype. The real game replaced it, `/preview/numbers-dont-lie/` now
+redirects there, and CI no longer runs the checks below. Its `questions.json` is not the production
+catalogue, which is `src/KnowBall.Infrastructure/Data/numbers-questions.json`.
+
 This is delivery PR 1 from the [implementation plan](../../archive/numbers-dont-lie-implementation-plan.md).
 On October 23, the user requested hosting this sample to review it on the actual site and decide whether to
 keep, tweak or revert it. After the hosted-preview PR is merged and deployed, open
