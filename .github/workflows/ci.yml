@@ -343,10 +343,17 @@ jobs:
             return 1
           }
           # deploy.sh refuses to start the commit's tag unless it resolves to the digest CI tested.
-          $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; bash know-ball/deploy.sh ${{ github.sha }} ${{ needs.publish.outputs.digest }}"
-          if ! healthy; then
-            echo "::error::The site did not become healthy after the deploy."
-            $SSH "$GCP_USER@$GCP_HOST" "cd know-ball && docker compose logs --tail 80 site"
+          # A failure inside deploy.sh can come after it rewrote .env or replaced containers, so it goes
+          # through the same rollback as a deploy that never turns healthy.
+          FAILED=""
+          if ! $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; bash know-ball/deploy.sh ${{ github.sha }} ${{ needs.publish.outputs.digest }}"; then
+            FAILED="deploy.sh failed."
+          elif ! healthy; then
+            FAILED="The site did not become healthy after the deploy."
+          fi
+          if [ -n "$FAILED" ]; then
+            echo "::error::$FAILED"
+            $SSH "$GCP_USER@$GCP_HOST" "cd know-ball && docker compose logs --tail 80 site" || true
             if [ -z "$PREVIOUS" ]; then
               echo "::error::There is no earlier commit to roll back to."
               exit 1
@@ -357,12 +364,14 @@ jobs:
               echo "::warning::Migrations were added since $PREVIOUS. If one renamed or dropped something, the rolled-back app may not start either; see deploy/README.md."
             fi
             echo "Rolling back to $PREVIOUS."
-            $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; bash know-ball/deploy.sh $PREVIOUS"
+            if ! $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; bash know-ball/deploy.sh $PREVIOUS"; then
+              echo "::error::deploy.sh failed while rolling back to $PREVIOUS."
+            fi
             if healthy; then
               echo "::error::Rolled back to $PREVIOUS, which is healthy. ${{ github.sha }} is not deployed."
             else
               echo "::error::The rollback to $PREVIOUS is not healthy either. The site is down."
-              $SSH "$GCP_USER@$GCP_HOST" "cd know-ball && docker compose logs --tail 80 site"
+              $SSH "$GCP_USER@$GCP_HOST" "cd know-ball && docker compose logs --tail 80 site" || true
             fi
             exit 1
           fi
