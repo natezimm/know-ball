@@ -23,6 +23,8 @@ import uuid
 UTC = dt.timezone.utc
 IMAGE = re.compile(r"ghcr\.io/natezimm/know-ball:(?:[0-9a-f]{40})$")
 BUNDLE = re.compile(r"knowball-\d{8}T\d{6}Z-[0-9a-f]{8}$")
+# Daily bundles hold a database dump and photos; a week bounds disk use on the shared VM.
+RETENTION_DAYS = 7
 BEGIN = "# BEGIN KNOWBALL BACKUP"
 END = "# END KNOWBALL BACKUP"
 AUDIT_SQL = '''SELECT json_build_object(
@@ -170,7 +172,7 @@ def prune(backups, now):
     for path in backups.iterdir():
         if path.is_symlink() or not path.is_dir() or not BUNDLE.fullmatch(path.name):
             continue
-        if now.timestamp() - path.stat().st_mtime > 14 * 86400:
+        if now.timestamp() - path.stat().st_mtime > RETENTION_DAYS * 86400:
             # Incomplete/unrecognized directories are never retention targets.
             if all((path / name).is_file() for name in ("manifest.json", "database.dump", "photos.tar.gz")):
                 shutil.rmtree(path)
@@ -336,7 +338,7 @@ def main():
                 (root / "backup.log").touch(mode=0o600, exist_ok=True)
                 os.chmod(root / "backup.log", 0o600)
                 run(["crontab", "-"], input=updated.encode())
-            result = {"backupCron": "installed: 07:15 host time daily", "retentionDays": 14,
+            result = {"backupCron": "installed: 07:15 host time daily", "retentionDays": RETENTION_DAYS,
                       "note": "Run backup and the restore drill now; verify host timezone and GCP snapshots separately"}
     print(json.dumps(result, indent=2))
 

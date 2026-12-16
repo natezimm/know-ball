@@ -93,6 +93,21 @@ class OperationsTests(unittest.TestCase):
             ops.prune(root, ops.dt.datetime(2030, 1, 1, tzinfo=ops.UTC))
             self.assertEqual(len(list(root.iterdir())), 2)
 
+    def test_retention_keeps_complete_bundles_for_seven_days(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            now = ops.dt.datetime(2030, 1, 30, tzinfo=ops.UTC)
+            for name, age in (("knowball-20300122T000000Z-00000008", 8), ("knowball-20300124T000000Z-00000006", 6)):
+                bundle = root / name
+                bundle.mkdir()
+                for part in ("manifest.json", "database.dump", "photos.tar.gz"):
+                    (bundle / part).write_text("x")
+                stamp = now.timestamp() - age * 86400
+                ops.os.utime(bundle, (stamp, stamp))
+            ops.prune(root, now)
+            self.assertEqual([path.name for path in root.iterdir()], ["knowball-20300124T000000Z-00000006"])
+            self.assertEqual(ops.RETENTION_DAYS, 7)
+
 
 if __name__ == "__main__":
     unittest.main()
