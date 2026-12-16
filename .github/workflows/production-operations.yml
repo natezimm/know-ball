@@ -22,6 +22,8 @@ concurrency:
 jobs:
   operations:
     if: github.ref == 'refs/heads/main'
+    # The GCP_* secrets live in this environment, which only main may use (deploy/README.md).
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

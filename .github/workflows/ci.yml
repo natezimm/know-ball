@@ -281,16 +281,24 @@ jobs:
   deploy:
     needs: publish
     runs-on: ubuntu-latest
+    # The GCP_* secrets live in this environment, which only main may use (deploy/README.md).
+    environment:
+      name: production
+      url: https://knowball.nathanzimmerman.com
     permissions:
       contents: read
       packages: read
-    timeout-minutes: 15
+    timeout-minutes: 20
     concurrency: deploy
     env:
       GCP_HOST: ${{ secrets.GCP_HOST }}
       GCP_USER: ${{ secrets.GCP_USER }}
+      PUBLIC_URL: https://knowball.nathanzimmerman.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The whole history, so a rollback can say whether migrations were added since the running commit.
+          fetch-depth: 0
       - name: Deploy to the VM
         env:
           GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
@@ -313,6 +321,10 @@ jobs:
           SSH="ssh -i $HOME/.ssh/deploy -o StrictHostKeyChecking=yes"
           scp -i ~/.ssh/deploy deploy/upgrade-postgres.py "$GCP_USER@$GCP_HOST:know-ball/upgrade-postgres.py"
           $SSH "$GCP_USER@$GCP_HOST" 'cd know-ball && if [ -f docker-compose.yml ]; then python3 upgrade-postgres.py --require-current; fi'
+          # The commit running now, to go back to if this one never becomes healthy.
+          PREVIOUS="$($SSH "$GCP_USER@$GCP_HOST" "sed -n 's/^KNOWBALL_TAG=//p' know-ball/.env 2>/dev/null | tail -1" || true)"
+          [[ "$PREVIOUS" =~ ^[0-9a-f]{40}$ && "$PREVIOUS" != "${{ github.sha }}" ]] || PREVIOUS=""
+          echo "Running before this deploy: ${PREVIOUS:-nothing to roll back to}"
           scp -i ~/.ssh/deploy deploy/docker-compose.yml "$GCP_USER@$GCP_HOST:know-ball/docker-compose.yml"
           scp -i ~/.ssh/deploy deploy/storage.py deploy/install-storage.sh deploy/deploy.sh "$GCP_USER@$GCP_HOST:know-ball/"
           $SSH "$GCP_USER@$GCP_HOST" 'bash know-ball/install-storage.sh'
@@ -321,15 +333,58 @@ jobs:
           # overwrite or sign out of it.
           DOCKER_CONFIG_SETUP='export DOCKER_CONFIG=$HOME/.docker-know-ball; mkdir -p "$DOCKER_CONFIG"; [ -L "$DOCKER_CONFIG/cli-plugins" ] || [ ! -d "$HOME/.docker/cli-plugins" ] || ln -s "$HOME/.docker/cli-plugins" "$DOCKER_CONFIG/cli-plugins"'
           printf '%s' "$REGISTRY_TOKEN" | $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; docker login ghcr.io -u ${{ github.actor }} --password-stdin"
+          healthy() {
+            for i in $(seq 1 30); do
+              $SSH "$GCP_USER@$GCP_HOST" "curl -fs http://127.0.0.1:8090/health" >/dev/null && return 0
+              sleep 5
+            done
+            return 1
+          }
           # deploy.sh refuses to start the commit's tag unless it resolves to the digest CI tested.
-          $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; bash know-ball/deploy.sh ${{ github.sha }} ${{ needs.publish.outputs.digest }}"
-          for i in $(seq 1 30); do
-            if $SSH "$GCP_USER@$GCP_HOST" "curl -fs http://127.0.0.1:8090/health" >/dev/null; then
-              echo "Deployed ${{ github.sha }} (${{ needs.publish.outputs.digest }}); the site is healthy."
+          # A failure inside deploy.sh can come after it rewrote .env or replaced containers, so it goes
+          # through the same rollback as a deploy that never turns healthy.
+          FAILED=""
+          if ! $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; bash know-ball/deploy.sh ${{ github.sha }} ${{ needs.publish.outputs.digest }}"; then
+            FAILED="deploy.sh failed."
+          elif ! healthy; then
+            FAILED="The site did not become healthy after the deploy."
+          fi
+          if [ -n "$FAILED" ]; then
+            echo "::error::$FAILED"
+            $SSH "$GCP_USER@$GCP_HOST" "cd know-ball && docker compose logs --tail 80 site" || true
+            if [ -z "$PREVIOUS" ]; then
+              echo "::error::There is no earlier commit to roll back to."
+              exit 1
+            fi
+            # The new app may already have applied its migrations, and going back does not undo them. The
+            # older app runs on the newer schema when those only add things (deploy/README.md, Everyday).
+            if ! git diff --quiet "$PREVIOUS" HEAD -- src/KnowBall.Infrastructure/Persistence/Migrations; then
+              echo "::warning::Migrations were added since $PREVIOUS. If one renamed or dropped something, the rolled-back app may not start either; see deploy/README.md."
+            fi
+            echo "Rolling back to $PREVIOUS."
+            if ! $SSH "$GCP_USER@$GCP_HOST" "$DOCKER_CONFIG_SETUP; bash know-ball/deploy.sh $PREVIOUS"; then
+              echo "::error::deploy.sh failed while rolling back to $PREVIOUS."
+            fi
+            if healthy; then
+              echo "::error::Rolled back to $PREVIOUS, which is healthy. ${{ github.sha }} is not deployed."
+            else
+              echo "::error::The rollback to $PREVIOUS is not healthy either. The site is down."
+              $SSH "$GCP_USER@$GCP_HOST" "cd know-ball && docker compose logs --tail 80 site" || true
+            fi
+            exit 1
+          fi
+          echo "Deployed ${{ github.sha }} (${{ needs.publish.outputs.digest }}); the site is healthy on the VM."
+      # The VM's own check skips nginx and the certificate; this one comes in the way players do. A failure
+      # here is not the app, so nothing is rolled back.
+      - name: Check the public site
+        if: env.GCP_HOST != ''
+        run: |
+          for i in $(seq 1 6); do
+            if curl -fsS --max-time 10 "$PUBLIC_URL/health" >/dev/null && curl -fsS --max-time 10 -o /dev/null "$PUBLIC_URL/"; then
+              echo "$PUBLIC_URL answers."
               exit 0
             fi
             sleep 5
           done
-          echo "::error::The site did not become healthy after the deploy."
-          $SSH "$GCP_USER@$GCP_HOST" "cd know-ball && docker compose logs --tail 80 site"
+          echo "::error::The app is healthy on the VM, but $PUBLIC_URL does not answer. Check nginx and the certificate."
           exit 1
