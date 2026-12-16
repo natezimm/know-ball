@@ -148,7 +148,7 @@ test('three wrong orders lose and reveal the real order', async ({ page }) => {
 test('the NFL edition is its own daily, without kickers', async ({ page, request }) => {
   const nfl = await learnOrder(request, 'nfl');
   await page.goto('/draft-class/nfl');
-  await expect(page.getByRole('link', { name: 'NFL' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'League' }).getByRole('link', { name: 'NFL' })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.slot')).toHaveCount(5);
   // The kicker drafted in that class never makes the board.
   expect(await board(page)).not.toContain('Lefty Boot');
