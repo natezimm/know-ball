@@ -7,6 +7,42 @@ Know Ball is a set of daily sports trivia games: an ASP.NET Core (.NET 11) API t
 Angular 22 app, a worker that imports player data and queues puzzles, and PostgreSQL. All three ship in one
 Docker image.
 
+## Start here
+
+**Write a contract before you change anything.** Put it in your first reply, and in `PROGRESS.md` for work that will span sessions:
+
+- **Goal:** the outcome, in one sentence.
+- **Inputs:** the files, issue or data you start from.
+- **Output:** what will change: files, behavior, a pull request.
+- **Constraints:** the rules below and anything the request rules out.
+- **done_when:** the command whose result proves the work, such as a named test that fails now and will pass.
+
+**Prove it; don't predict it.**
+
+1. Write a test that fails on the current code, run it, and show the failure. For docs-only work, done_when is the check that covers the files (`python3 scripts/check_agent_rules.py`).
+2. Make the change.
+3. Run the full suite: `dotnet test KnowBall.sln`, `npm test` in `web/know-ball`, and `npm run e2e` there when the change reaches the browser (`./scripts/verify.sh` runs everything CI runs).
+4. Report every check you ran and its result. For anything still failing, give the expected result, the actual result and the output, and name any check you did not run.
+
+Stop after three attempts at the same failure, or as soon as an attempt gives the same result as the one before, and report what you tried instead of trying again. Never edit, skip or loosen the test that grades a fix to make it pass; if that test is wrong, stop and say why. "Should pass now" is not done: done_when passing in this session is.
+
+**Where things live**
+
+- Commands: the table under [Commands](#commands).
+- Design: [docs/architecture.md](docs/architecture.md) (diagrams), [docs/adr/](docs/adr/) (why), and [Architecture](#architecture) below for the rules that shape code.
+- Code: `src/KnowBall.Domain`, `Application` (game rules, scheduler, imports), `Infrastructure` (database, data sources, migrations), `Api` and `Importer` (hosts); the web app in `web/know-ball/src/app/`.
+- Tests: [Tests](#tests) below; unit tests in `tests/KnowBall.UnitTests`, HTTP tests in `tests/KnowBall.IntegrationTests`, browser tests in `web/know-ball/e2e`.
+- Settings and endpoints: [docs/api.md](docs/api.md) and [docs/importer.md](docs/importer.md).
+
+**Rules a check enforces.** When a rule keeps being broken, add a check (a test, a lint rule, a hook, a CI step) rather than another line of prose.
+
+- Branch names never start with `claude`, nothing is pushed straight to `main`, and nothing is force-pushed (`--force-with-lease` on your own unmerged branch is fine). `.claude/hooks/branch_guard.py` stops those commands in Claude Code, and `agent-rules.yml` fails a pull request from such a branch.
+- Docs never name a server: no IP addresses (examples use 192.0.2.0/24, 198.51.100.0/24 or 203.0.113.0/24), home folder paths, SSH user names or private instance names. `scripts/check_agent_rules.py`, run by `agent-rules.yml`, checks every tracked Markdown file, and every tracked file for the terms in the `AGENT_RULES_FORBIDDEN` repository variable. Run it before pushing.
+- `.claude/settings.json` keeps Claude Code from reading `.env` files.
+- Layers point inward, and Domain and Application never read the real clock or make an unseeded `Random`: `tests/KnowBall.UnitTests/ArchitectureTests.cs`.
+
+**`PROGRESS.md`** (git-ignored) carries long work between sessions: the contract, what is done, decisions, dead ends and the next step. Read it first if it exists, and delete it once the work merges.
+
 ## Commands
 
 Run from the repository root unless a line says otherwise. `global.json` selects the .NET 11 SDK (C# 15).

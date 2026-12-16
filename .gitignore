@@ -34,3 +34,7 @@ __pycache__/
 .env.postgres-upgrade
 __pycache__/
 StrykerOutput/
+
+# Agent session notes and local Claude Code settings
+PROGRESS.md
+.claude/settings.local.json
