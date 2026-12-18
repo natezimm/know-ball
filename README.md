@@ -10,8 +10,8 @@ since 1947.
 
 ![Solving today's Career Path on the first guess, then opening Scouting Report from the home page and grading a guess](docs/screenshots/demo.gif)
 
-**Play it at [knowball.nathanzimmerman.com](https://knowball.nathanzimmerman.com).** No sign-up; your progress
-stays with your browser.
+**Play it at [knowball.nathanzimmerman.com](https://knowball.nathanzimmerman.com).** There is no sign-up, and your progress
+stays in your browser.
 
 | Scouting Report | Career Path |
 | --- | --- |
@@ -65,8 +65,8 @@ stays with your browser.
   nothing to change), and a feed that suddenly returns under half the league fails the run instead of retiring
   everyone. A nightly canary runs the live sources against a throwaway database
   ([ADR 0005](docs/adr/0005-defensive-nightly-import.md), [`PlayerImportService`](src/KnowBall.Application/Import/PlayerImportService.cs)).
-- **Clean layers, two databases.** Domain, Application, Infrastructure and two thin hosts share one engine; games
-  plug in through `IGame`. Tests run the same code on SQLite and PostgreSQL
+- **Inward-pointing layers, two databases.** Domain, Application, Infrastructure and two thin hosts share one engine,
+  and each game implements `IGame`. Tests run the same code on SQLite and PostgreSQL
   ([ADR 0001](docs/adr/0001-layered-backend.md)).
 - **Abuse limits that hold behind a proxy.** Every request is rate limited per address, with stricter limits on
   guesses, IPv6 counted by /64, and `X-Forwarded-For` trusted only from known proxies

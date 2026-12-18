@@ -32,7 +32,7 @@ builder.AddKnowBallTelemetry("know-ball",
 
 // Behind a reverse proxy, a visitor's address comes from X-Forwarded-For, but only on requests that
 // arrive from a trusted proxy: loopback, plus the networks in ForwardedHeaders:KnownNetworks
-// (CIDR, e.g. the Docker network nginx reaches the site through). Anyone else's header is ignored,
+// (CIDR, such as the Docker network nginx reaches the site through). Anyone else's header is ignored,
 // so the per-address rate limits cannot be dodged by sending a made-up address.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {

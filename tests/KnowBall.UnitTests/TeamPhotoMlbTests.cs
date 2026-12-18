@@ -174,7 +174,7 @@ public class TeamPhotoMlbTests : IDisposable
         Assert.Equal((19, 5, 2.53, 197), (slots[7]!["stats"]!["w"]!.GetValue<int>(), slots[7]!["stats"]!["l"]!.GetValue<int>(),
             slots[7]!["stats"]!["era"]!.GetValue<double>(), slots[7]!["stats"]!["k"]!.GetValue<int>()));
         Assert.DoesNotContain("Bryant", payload.ToJsonString());
-        // Keyed like the World Series list, so tomorrow's daily knows this team-season was used.
+        // Keyed like the World Series list, so tomorrow's daily can see this team-season was used.
         await using (var db = _db.NewContext())
             Assert.Equal("2016-112", JsonNode.Parse((await db.Puzzles.SingleAsync(p => p.Id == state.PuzzleId)).SecretJson)!["key"]!.GetValue<string>());
 

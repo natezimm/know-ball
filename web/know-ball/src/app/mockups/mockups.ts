@@ -5,7 +5,7 @@ import { MockupPicks } from './picks';
 
 /**
  * Design-option gallery: one page per game, each with 2-4 phone-sized sketches to choose between.
- * The `mk-` styles here are global on purpose so every game page shares the same frame and primitives.
+ * The `mk-` styles here are global on purpose so every game page shares the same frame and basic pieces.
  */
 @Component({
   selector: 'app-mockups',

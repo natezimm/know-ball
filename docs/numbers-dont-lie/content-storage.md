@@ -1,43 +1,23 @@
 # Numbers content storage
 
-Approved catalogues can now be persisted with the existing importer:
+The importer saves an approved catalogue to the database:
 
 ```sh
 dotnet run --project src/KnowBall.Importer -- --import-numbers /path/to/approved-questions.json
 ```
 
-This is an explicit one-shot command. It does not run roster jobs or the nightly
-worker. The normal database configuration applies. Validation rejects prototype-only
-entries. No current preview questions have been relabeled approved by this change.
+The command runs once and exits. It does not run roster jobs or the nightly worker, and it uses the normal database settings. Validation rejects entries marked prototype-only. This change did not mark any preview question approved.
 
-Catalogue IDs are SHA-256 hashes of canonical JSON (object keys sorted, array order
-preserved). Whitespace/property-order changes reuse a row; content changes create a
-new row. Imports are atomic. A concurrent identical import returns the committed row.
+A catalogue's id is the SHA-256 hash of its canonical JSON, with object keys sorted and array order kept. A change to whitespace or key order reuses the existing row, and a change to the content makes a new row. An import saves all of it or none of it. An identical import running at the same time returns the row the first one saved.
 
-NumbersContentStore.StageDailyAsync is an internal staging primitive: it selects
-five approved questions and stores their full private JSON once per date. Retrying
-the date returns the saved row even if a newer catalogue exists. A database unique
-index arbitrates competing writes. EF tracked updates to catalogues and snapshots
-are rejected. Direct SQL remains an administrative responsibility.
+`NumbersContentStore.StageDailyAsync` stages a daily round for internal use. It picks five approved questions and saves their full private JSON once for each date. A retry for that date returns the saved row, even when a newer catalogue exists. A unique index on the date decides between two writes that race. EF rejects any tracked update to a saved catalogue or round. Changing them with direct SQL is up to the administrator.
 
-These rows are not published gameplay. No endpoint or home card exposes them.
-Before publication, add queue policy (rotating league bonus, difficulty, 30-day
-fact exclusions), stable numbering, withdrawal workflow and the supply simulation.
-Practice ownership/retention and attempt receipts belong to the saved gameplay
-schema that follows. This first storage schema intentionally holds only catalogues
-and staged daily snapshots; it does not claim the complete planned game model.
+These rows are not live gameplay, and no endpoint or home card shows them. Before publication the game needs the queue rules (a rotating league bonus, difficulty, a 30-day gap between uses of a fact), stable puzzle numbers, a way to withdraw a question and the supply simulation. Practice ownership, practice retention and attempt receipts belong to the gameplay schema that came next. This first schema holds only catalogues and staged daily rounds.
 
 ## Deployment and rollback
 
-Postgres migration PersistNumbersContent adds two tables, a foreign key and a unique
-daily-date index. Existing game data is untouched. Normal backups include both.
-The prior app can run with the additional unused tables, so an application rollback
-does not require dropping content. A migration downgrade deletes these new tables.
+The Postgres migration `PersistNumbersContent` adds two tables, a foreign key and a unique index on the daily date. It does not touch existing game data, and normal backups include both tables. The previous app runs with the extra tables unused, so rolling back the app does not mean dropping content. Running the migration down deletes the two tables.
 
-SQLite schema is now 4. Following the existing local-development policy, older local
-SQLite files require a rebuild: stop the local app, preserve anything needed, remove
-the throwaway database and rerun the importer. Never apply that procedure to Postgres.
+The SQLite schema version went up with this change. As for any local SQLite change, rebuild an older local SQLite file: stop the local app, copy out anything you need, delete the throwaway database and run the importer again. Never do this to Postgres.
 
-Tests cover import replay, changed revisions, fresh-context recovery, immutable
-content, insufficient supply and duplicate dates. The integration test exercises
-the real API database initialization on SQLite and the existing Postgres CI job.
+Tests cover a repeated import, a changed revision, recovery in a fresh context, saved content that cannot change, too few questions and a duplicate date. The integration test runs the real API's database setup on SQLite and in the Postgres CI job.

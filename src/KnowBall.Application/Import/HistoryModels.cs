@@ -11,7 +11,7 @@ public interface IHistorySource
     Task<HistorySnapshot> FetchAsync(CancellationToken cancellationToken);
 }
 
-/// <param name="IdSource">Namespace of the player ids, e.g. "bref".</param>
+/// <param name="IdSource">Namespace of the player ids, such as "bref".</param>
 /// <param name="LatestSeason">Start year of the newest season in the data.</param>
 /// <param name="KeepSeasonLines">
 /// <param name="TeamSeasons">Each team's record by season, when the source has it.</param>
@@ -138,12 +138,12 @@ public static class AwardTypes
 public interface ICrosswalkSource
 {
     string Name { get; }
-    /// <summary>The leagues it can link: whose history ids it knows.</summary>
+    /// <summary>The leagues it can link: whose history ids it has.</summary>
     IReadOnlyCollection<string> Leagues { get; }
     Task<IReadOnlyList<CrosswalkEntry>> FetchAsync(string leagueCode, CancellationToken cancellationToken);
 }
 
-/// <param name="KeySource">Namespace of <paramref name="KeyValue"/>, e.g. "bref".</param>
+/// <param name="KeySource">Namespace of <paramref name="KeyValue"/>, such as "bref".</param>
 /// <param name="Ids">The same player's ids elsewhere: "nba" → 2544, "espn" → 1966.</param>
 public sealed record CrosswalkEntry(
     string KeySource,

@@ -19,7 +19,7 @@ public sealed class EspnOptions
 /// <summary>
 /// Today's NBA rosters from ESPN's public site feed: one request for the team list and one per
 /// team. It needs no key but is unofficial, so every field is optional and both of ESPN's hosts
-/// are tried. It knows who is on which team and what number they wear; the player history comes
+/// are tried. It gives who is on which team and what number they wear; the player history comes
 /// from elsewhere, so the snapshot is marked as a supplement.
 /// </summary>
 public sealed class EspnRosterSource(

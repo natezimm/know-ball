@@ -31,7 +31,7 @@ public sealed class NumbersContentStore(TriviaDbContext db, TimeProvider clock)
         }
     }
 
-    // Explicit staging primitive. Publication and queue scheduling are separate future operations.
+    // Stages one daily round. Publishing and queue scheduling are separate steps, not built here.
     public async Task<NumbersQuiz> StageDailyAsync(string catalogueId, DateOnly date, CancellationToken ct = default)
     {
         var existing = await db.NumbersQuizzes.AsNoTracking().SingleOrDefaultAsync(q => q.Date == date, ct);

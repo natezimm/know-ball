@@ -74,12 +74,12 @@ try {
   await page.getByRole('button', {name:'Start practice'}).click();
   assert.match(await page.locator('#error').textContent(), /Select at least one topic/);
   await page.getByRole('button', { name:'Daily preview', exact:true }).click();
-  await page.getByRole('button', { name:'View today’s result', exact:true }).click();
+  await page.getByRole('button', { name:"View today's result", exact:true }).click();
   assert.equal(await page.locator('.score').textContent(), '4 / 5');
   await page.getByRole('button', { name:'Share result' }).click();
   await page.locator('#share-status').filter({hasText:/Copied|Numbers/}).waitFor();
   await page.reload();
-  await page.getByRole('button', { name:'View today’s result' }).click();
+  await page.getByRole('button', { name:"View today's result" }).click();
   assert.equal(await page.locator('.score').textContent(), '4 / 5');
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height:900 });

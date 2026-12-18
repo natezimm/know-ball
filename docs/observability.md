@@ -1,7 +1,7 @@
 # Observability
 
-Know Ball sends traces, metrics and logs with [OpenTelemetry](https://opentelemetry.io/) when it is told
-where to send them, and nothing at all when it is not. Production sends them to Grafana Cloud's free tier;
+Know Ball sends traces, metrics and logs with [OpenTelemetry](https://opentelemetry.io/) when an endpoint
+is set, and sends nothing when it is not. Production sends them to Grafana Cloud's free tier;
 a laptop can use the .NET Aspire dashboard. The reasons are in [ADR 0007](adr/0007-opentelemetry-without-a-collector.md).
 
 ## What is collected
@@ -25,7 +25,7 @@ Production runs each import as its own short process (`run-nightly.sh`), and eac
 (its `service.instance.id`), whose import counters start and end at 1. `increase()` sees no change in such a
 series, so the dashboard counts imports with `max_over_time` summed across series instead.
 
-Nothing identifies a player: the anonymous id, guesses' player names and addresses are never tags or span
+Nothing identifies a player. The anonymous id, guesses' player names and addresses are never tags or span
 attributes. `/health` is left out of traces, since the uptime checks would otherwise be most of them.
 
 ## Sampling
@@ -38,7 +38,7 @@ says, so a visitor cannot make every request traced. Metrics and logs are never 
 ## Production: Grafana Cloud
 
 The free tier holds 10,000 active metric series, 50 GB of logs and 50 GB of traces a month for 14 days, far
-more than Know Ball uses. No collector runs on the VM; the SDK sends straight to Grafana's OTLP gateway.
+more than Know Ball uses. No collector runs on the VM. The SDK sends straight to Grafana's OTLP gateway.
 
 1. In Grafana Cloud, open **Connections → Add new connection → OpenTelemetry (OTLP)** and create a token.
    It shows the endpoint and an `Authorization=Basic …` header.
@@ -67,7 +67,7 @@ publishing its port 18890 if you need it outside Docker) and set `OTEL_EXPORTER_
 
 ## Cost on the VM
 
-The OpenTelemetry SDK runs inside each process. Measured locally (two copies of the site under a 160 MB limit,
-the same 600 requests each, one exporting every trace to a local collector) the site used 81 MB without it and
+The OpenTelemetry SDK runs inside each process. In a local measurement, two copies of the site ran under a 160 MB limit and served the same 600 requests
+each, one of them exporting every trace to a local collector. The site used 81 MB without the SDK and
 107 MB with it, so production's limit went from 160 to 192 MB. The importer runs only at 4 AM and traces every
 run, since it makes one trace a night. With no endpoint set, none of it is loaded.

@@ -96,7 +96,7 @@ then its top-scoring defenceman, the goalie who started the most games and the n
 uses other playoff teams since 1979-80 whose skaters each played 50 games and whose goalie started half as often again
 as his backup.
 
-Pass It On has no hidden player: its payload shows both ends, `start` and `end`, each `{ "playerId", "name",
+Pass It On has no hidden player. Its payload shows both ends, `start` and `end`, each `{ "playerId", "name",
 "headshotUrl", "from", "to", "teams" }` (`from` and `to` the first and last season on record, `teams` the player's
 stints as `{ "abbreviation", "team", "from", "to", "logoUrl" }`), and `maxLinks` (6). Two players are teammates when they share a
 team-season, from per-team season lines or from stints, which also cover players with no line (NFL linemen). A guess
@@ -131,9 +131,9 @@ with feedback `{ "round": 0, "link": "All three went to Duke." }`, plus `logo` (
 feedback `{ "round": 0, "hint": "Three of them went to the same school." }`, which names the kind of link but not
 the link. A player is in only one room a day, so the tap names its room. `maxGuesses` (3) is a limit on misses, and
 the game is won once all five odd ones are found. The answer is `{ "rounds": [{ "odd": { "id", "name", "headshotUrl" },
-"link", "logo" }] }` in room order. It has NBA and NFL editions. The generator builds a room only when it can prove it: the
+"link", "logo" }] }` in room order. It has NBA and NFL editions. The generator builds a room only when it can prove the link. All of these must hold: the
 odd player's school or draft year is on record and differs, for a team link he never played for that franchise, and
-no other three of the four share any link it knows of (including softer ones: a franchise, an All-Star, All-League or
+no other three of the four share any link it has on record (including softer ones: a franchise, an All-Star, All-League or
 Pro Bowl pick, a title, the Hall of Fame). A link rests for 30 puzzles before it comes back.
 
 Draft Class is played by order, not by name: `guess` answers 400 for it, and `order` answers 400 for every other game.
@@ -233,11 +233,11 @@ Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopbac
 
 Each game has a feature flag in the `FeatureManagement` section: `LetterJacket`, `ScoutingReport`, `CareerPath`,
 `BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom`, `WrongLocker`, `DraftClass`, `BornAndRaised` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
-take that game off the site when its puzzles have gone wrong: its endpoints answer `503` with an `error` the game
+take that game off the site when its puzzles have gone wrong. Its endpoints then answer `503` with an `error` the game
 page shows, the home page shows its card as taking a break, and the other games, stats and today's progress carry
 on. `GET /api/games/paused` lists the paused slugs.
 
-On the server, `deploy/docker-compose.yml` passes each flag from `.env`: add `KNOWBALL_CAREER_PATH=false` (or
+On the server, `deploy/docker-compose.yml` passes each flag from `.env`. Add `KNOWBALL_CAREER_PATH=false` (or
 `KNOWBALL_LETTER_JACKET`, `KNOWBALL_SCOUTING_REPORT`, `KNOWBALL_BACK_OF_THE_CARD`, `KNOWBALL_TEAM_PHOTO`,
 `KNOWBALL_BORN_AND_RAISED`, `KNOWBALL_NUMBERS_DONT_LIE`), then run `docker compose up -d site` in `~/know-ball` so the container takes the new
 value. Remove the line, or set it to `true`, and run the same command to bring the game back.

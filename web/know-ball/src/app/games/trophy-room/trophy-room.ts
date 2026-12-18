@@ -330,7 +330,7 @@ export class TrophyRoom {
   protected readonly shelfNote = computed(() => {
     switch (this.store.league()) {
       case 'nfl': return 'The shelf holds the AP awards: MVP, Offensive and Defensive Player of the Year, the two Rookies of the Year and Comeback Player.';
-      case 'mlb': return 'The shelf holds each league’s MVP, Cy Young and Rookie of the Year, marked AL and NL.';
+      case 'mlb': return "The shelf holds each league's MVP, Cy Young and Rookie of the Year, marked AL and NL.";
       case 'nhl': return 'The shelf holds the Hart, Art Ross, Vezina, Norris, Calder and Conn Smythe trophies.';
       default: return 'The shelf holds MVP, Defensive Player, Rookie, Sixth Man, Most Improved and, since 2022–23, Clutch Player of the Year.';
     }
