@@ -257,14 +257,14 @@ internal sealed class MlbTeams
     private static Identity Current(List<Identity> names) => names.MaxBy(n => n.To)!;
 
     /// <summary>
-    /// A former name takes the current team's league and division, and its logo only when the club's name has not
-    /// changed: the California Angels wore the halo, the Montreal Expos did not wear the Nationals' curly W.
+    /// A former name takes the current team's league, division and logo. MLB hosts only each club's current logo, so the
+    /// Montreal Expos show the Nationals' and the Seattle Pilots the Brewers': still the club, never a lettered badge.
     /// </summary>
     private static SourceTeam ToSourceTeam(string key, Identity n, Identity current) => new(
         key, n.City, n.ClubName, n.Abbreviation,
         current.League, current.Division,
         Arena: n.Venue,
-        LogoUrl: n.ClubName == current.ClubName ? MlbStatsFiles.LogoUrl(current.TeamId) : null);
+        LogoUrl: MlbStatsFiles.LogoUrl(current.TeamId));
 }
 
 /// <summary>

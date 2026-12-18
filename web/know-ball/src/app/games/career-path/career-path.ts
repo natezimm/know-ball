@@ -9,7 +9,7 @@ import { GameShell } from '../../shared/game-shell/game-shell';
 export interface CareerStop {
   team: string;
   abbreviation: string;
-  /** Null for teams that no longer exist; they get a lettered badge. */
+  /** Null only for a team that folded with no successor (and no logo of its own); it gets a lettered badge. */
   logoUrl: string | null;
   /** Calendar year the spell began. */
   from: number;
@@ -61,7 +61,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
           Each wrong guess opens the next hint (position, draft, college, initials) and tells you which of these stops
           your guess also made.
         </p>
-        <p>A team that moved or changed its name appears as it was at the time, with a lettered badge in place of a logo.</p>
+        <p>A team that moved or changed its name appears under the name it had at the time.</p>
       </div>
 
       @if (answerLine()) {

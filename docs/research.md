@@ -97,7 +97,7 @@ All Reported, from searches on 10-10.
 | --- | --- |
 | Championship rings per player | Hand list of champions by season, joined to that season's roster |
 | Jersey number for each past team | None found; Career Path uses other hints |
-| Logos for defunct teams (Sonics, New Jersey Nets) | Text badge |
+| Logos for former team names (Sonics, New Jersey Nets) | The logo of the team each became; a text badge only for teams that folded with no successor (`TeamLogoTests`) |
 | Current-season stats during the season | The mirror updates a few times a year; fine for history, not for "this week" questions |
 
 ## NFL
@@ -234,6 +234,11 @@ the NHL's trophies and rosters together, so none other was needed.
 - **Headshots**: NBA CDN by NBA id (current and retired), ESPN by ESPN id (current), NFL.com URLs in nflverse (99% of players).
 - **Logos**: NBA CDN for the 30 current teams; ESPN logo URLs for NFL teams are listed in nflverse; the NHL's
   `assets.nhle.com/logos/nhl/svg/{team}_light.svg` for its 32 teams. NHL headshots are the URLs on each player's landing.
+- **Logos for former names** (checked 2026-12-18): the NHL keeps every former team's logo by era (each season's
+  `api-web.nhle.com/v1/standings/{date}` names them, such as `PHX_20032004-20132014_light.svg`), so each entry in
+  `nhl-teams.json` carries its own. No NBA, NFL or MLB source does: ESPN's season team records link "historic" logos
+  that are today's logos (the 2008 SuperSonics show the Thunder's), and Wikipedia's files refuse automated checks and
+  are mostly non-free. A former NBA, NFL or MLB name therefore shows the logo of the team it became.
 - **Iconic photos**: no feed exists; they are collected and cut out by hand. Licensed photo libraries (AP, Getty, Imagn) are the
   commercial route, per Sportradar's own terms.
 - For curated Who's That photos, track each file's license and attribution in the catalog above; the selected

@@ -198,6 +198,10 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
             await using var scope = scopes.CreateAsyncScope();
             var scheduler = scope.ServiceProvider.GetRequiredService<PuzzleScheduler>();
 
+            // Puzzles queued before a team got its logo (an old name now showing its franchise's) get it too.
+            var filled = await scope.ServiceProvider.GetRequiredService<PuzzleLogoFiller>().FillAsync(ct);
+            if (filled > 0) logger.LogInformation("Added missing team logos to {Count} puzzles", filled);
+
             var registry = scope.ServiceProvider.GetRequiredService<GameRegistry>();
             foreach (var game in registry.All)
             foreach (var league in registry.LeaguesOf(game))

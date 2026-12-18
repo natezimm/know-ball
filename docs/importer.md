@@ -29,7 +29,9 @@ For each league in `Import:Leagues` (NBA first, then NFL, then MLB, then NHL; on
 
 Then:
 
-3. Top up every generated game's queue of daily puzzles, then delete old practice rounds, expired Letter Jacket
+3. Give every daily puzzle's teams any logo they lack now (`PuzzleLogoFiller`: a puzzle freezes its teams' logos
+   when queued, so an old name that gains its franchise's logo would otherwise wait out the queue).
+4. Top up every generated game's queue of daily puzzles, then delete old practice rounds, expired Letter Jacket
    rounds and Numbers Don't Lie practice past its 30-day expiry. This happens even after a failed roster import, because yesterday's rosters still make fair puzzles.
 
 Every run writes an `ImportRun` row; `GET /api/import-runs/latest` is the monitoring hook. Running twice with the
@@ -96,7 +98,8 @@ for again, one at a time; the load fails only if more than `MaxFailedShare` (2%)
 a trade gets a line per team in the order he played for them and a combined line with no team, like a basketball one.
 Goalies' goals-against average and save percentage are worked out from their totals, and a traded season's average
 ice time is left out rather than added up. `nhl-teams.json` maps the site's team names, old ones with their year
-("Winnipeg Jets (1979)"), to our team keys and each former team to the franchise it became. Measured 2026-11-26 on a full load:
+("Winnipeg Jets (1979)"), to our team keys and each former team to the franchise it became and the logo it wore
+(the NHL's own, as its standings for a season in that era name it). Measured 2026-11-26 on a full load:
 4,439 players, 1,279 team records and 41 teams in about 22 minutes, almost all of it the paced player requests,
 with about 500 MB resident at the peak (no heap cap; the site still answered 429 about 50 times, and every request
 was read on a retry).

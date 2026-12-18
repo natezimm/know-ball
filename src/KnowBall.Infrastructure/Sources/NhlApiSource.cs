@@ -101,7 +101,8 @@ public static class NhlCalendar
 internal sealed class NhlTeams
 {
     internal sealed record CurrentTeam(string Key, string Abbreviation, string City, string Name, string Conference, string Division, string LogoUrl, string FullName);
-    internal sealed record FormerTeam(string Code, string FullName, string City, string Name, string? Franchise);
+    /// <param name="LogoUrl">The logo the team wore, from the NHL's own archive (its standings for a season name it).</param>
+    internal sealed record FormerTeam(string Code, string FullName, string City, string Name, string? Franchise, string? LogoUrl = null);
     private sealed record TeamFile(List<CurrentTeam> Current, List<FormerTeam> Former, Dictionary<string, string> Aliases);
 
     public static readonly Lazy<NhlTeams> Instance = new(Load);
@@ -168,9 +169,8 @@ internal sealed class NhlTeams
             int? to = seen.TryGetValue(key, out span) ? span.To : null;
             teams.Add(new HistoryTeam(
                 key,
-                // A team that kept its name when it moved wore the logo it wears now; the Nordiques did not.
-                new SourceTeam(key, f.City, f.Name, f.Code, franchise?.Conference, franchise?.Division,
-                    LogoUrl: franchise is not null && f.Name == franchise.Name && f.Franchise == franchise.Key ? franchise.LogoUrl : null),
+                // The NHL keeps every former team's logo, so the Nordiques show their igloo and the Coyotes their own howl.
+                new SourceTeam(key, f.City, f.Name, f.Code, franchise?.Conference, franchise?.Division, LogoUrl: f.LogoUrl),
                 from,
                 to,
                 f.Franchise));

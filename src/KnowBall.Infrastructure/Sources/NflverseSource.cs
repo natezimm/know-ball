@@ -120,9 +120,10 @@ internal sealed class NflTeams
             var franchise = Current[f.Franchise];
             teams.Add(new HistoryTeam(
                 key,
-                // The Chargers in San Diego or the Raiders in Oakland wore the logo the team wears now; the Oilers did not.
+                // No source we link to keeps an old name's own logo (ESPN's "historic" ones are today's), so a former
+                // name shows the logo of the team it became: the Oilers show the Titans', the Raiders in Oakland theirs.
                 new SourceTeam(key, f.City, f.Name, f.Abbreviation ?? key, franchise.Conference, franchise.Division,
-                    LogoUrl: f.Name == franchise.Name ? franchise.LogoUrl : null),
+                    LogoUrl: franchise.LogoUrl),
                 span.From,
                 span.To >= latestSeason ? null : span.To,
                 f.Franchise));

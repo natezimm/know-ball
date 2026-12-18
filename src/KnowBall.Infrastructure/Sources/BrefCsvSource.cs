@@ -144,7 +144,7 @@ public sealed partial class BrefCsvSource(HttpClient http, IOptions<BrefOptions>
         }
     }
 
-    private static List<HistoryTeam> BuildTeams(List<CsvRow> teamCodes, TeamHistoryMap map, int latestSeason)
+    internal static List<HistoryTeam> BuildTeams(List<CsvRow> teamCodes, TeamHistoryMap map, int latestSeason)
     {
         var spans = new Dictionary<string, (int From, int To, string FullName)>();
         foreach (var r in teamCodes)
@@ -168,7 +168,10 @@ public sealed partial class BrefCsvSource(HttpClient http, IOptions<BrefOptions>
             }
             else if (map.Former.TryGetValue(key, out var former))
             {
-                teams.Add(new HistoryTeam(key, new SourceTeam($"bref-{key}", former.City, former.Name, key), span.From, activeTo, former.Franchise));
+                // A former name shows the logo of the team it became (the SuperSonics the Thunder's): the NBA hosts no
+                // old logos. A team that folded with nothing after it keeps the lettered badge.
+                teams.Add(new HistoryTeam(key, new SourceTeam($"bref-{key}", former.City, former.Name, key,
+                    LogoUrl: former.LogoUrl ?? map.CurrentFranchise(key)?.LogoUrl), span.From, activeTo, former.Franchise));
             }
             else
             {
@@ -275,9 +278,10 @@ public sealed partial class BrefCsvSource(HttpClient http, IOptions<BrefOptions>
     [GeneratedRegex(@"^(\dTM|TOT)$")]
     private static partial Regex CombinedCode();
 
-    private static readonly Lazy<TeamHistoryMap> TeamHistory = new(TeamHistoryMap.Load);
+    internal static readonly Lazy<TeamHistoryMap> TeamHistory = new(TeamHistoryMap.Load);
 
-    internal sealed record FormerTeam(string Code, string City, string Name, string? Franchise);
+    /// <param name="LogoUrl">Its own logo, where one is hosted; otherwise it shows the logo of the team it became.</param>
+    internal sealed record FormerTeam(string Code, string City, string Name, string? Franchise, string? LogoUrl = null);
 
     internal sealed record TeamHistoryMap(
         Dictionary<string, string> Current,
@@ -286,6 +290,20 @@ public sealed partial class BrefCsvSource(HttpClient http, IOptions<BrefOptions>
     {
         /// <summary>The code a team is filed under: "INA" (the ABA Pacers) is "IND".</summary>
         public string Identity(string code) => Aliases.GetValueOrDefault(code, code);
+
+        /// <summary>The team in today's NBA a code is or became, following moves ("SEA" → OKC); null for one that folded.</summary>
+        public TeamReference? CurrentFranchise(string code)
+        {
+            for (var i = 0; i < 6; i++)
+            {
+                var id = Identity(code);
+                if (!Former.TryGetValue(id, out var former))
+                    return TeamReference.Nba.TryGetValue(Current.GetValueOrDefault(id, id), out var current) ? current : null;
+                if (former.Franchise is null) return null;
+                code = former.Franchise;
+            }
+            return null;
+        }
 
         public static TeamHistoryMap Load()
         {
