@@ -58,6 +58,7 @@ public sealed class PassItOnGame(ITriviaDb db, TeammateGraphCache? graphs = null
     public bool ReadsRecentSecrets => true;
     public bool IsGenerated => true;
     public bool IncludesRetired => true;
+    public bool OffersGiveUp => true;
     public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl, LeagueCodes.Mlb, LeagueCodes.Nhl];
 
     public async Task<GeneratedPuzzle?> GenerateAsync(GenerationContext context, CancellationToken cancellationToken)

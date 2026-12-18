@@ -32,6 +32,12 @@ export function isMiss(guess: GuessRecord): boolean {
   return guess.miss ?? !guess.correct;
 }
 
+/** A guess spent on a hint rather than a name: it names no one, and its feedback holds what the hint opened. */
+export function isHint(guess: GuessRecord): boolean {
+  const feedback = guess.feedback as { hint?: unknown } | null;
+  return guess.playerId === 0 && !!feedback && feedback.hint !== undefined;
+}
+
 /** A puzzle with this player's progress. `answer` stays null until the game is over. */
 export interface GameState<TPayload = unknown, TClues = unknown, TFeedback = unknown, TAnswer = PuzzleAnswer> {
   game: GameSlug;
@@ -49,6 +55,8 @@ export interface GameState<TPayload = unknown, TClues = unknown, TFeedback = unk
   answer: TAnswer | null;
   /** When tomorrow's puzzle goes live; only sent with today's puzzle. */
   nextPuzzleAt: string | null;
+  /** True when the round ended because the player chose to see the answer. */
+  gaveUp?: boolean;
 }
 
 export interface PuzzleAnswer {
@@ -143,6 +151,16 @@ export class GameApi {
   /** A try at the whole order, in a game played by ordering its players (Draft Class). */
   order(game: GameSlug, puzzleId: number, order: number[], requestId?: string): Observable<GameState> {
     return this.http.post<GameState>(`/api/${game}/${puzzleId}/order`, { order, requestId });
+  }
+
+  /** Spends one guess (one miss in a game that limits misses) on a hint. */
+  hint(game: GameSlug, puzzleId: number, requestId?: string): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/hint`, { requestId });
+  }
+
+  /** Ends the round as a loss and brings back the answer. */
+  giveUp(game: GameSlug, puzzleId: number): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/give-up`, null);
   }
 
   practice(game: GameSlug, league: League = 'nba'): Observable<GameState> {

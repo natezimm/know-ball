@@ -63,4 +63,4 @@ and backup/restore checks pass.
 foreign keys and a view, a deliberately failed cutover, and writer restart on
 disposable Docker resources. CI runs it in the Docker job. Keep both scripts
 aligned with their copies in Wheelhouse. Run integration tests on an isolated
-database: they import fixtures and make gameplay writes.
+database, because they import fixtures and make gameplay writes.

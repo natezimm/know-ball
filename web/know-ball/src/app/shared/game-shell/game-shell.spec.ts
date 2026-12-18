@@ -1,6 +1,6 @@
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GameStore } from '../../core/game-store';
@@ -251,5 +251,107 @@ describe('GameShell', () => {
       expect(helpOpen()).toBe(false);
       expect(localStorage.getItem('knowball.helpSeen')).toBeNull();
     });
+  });
+});
+
+@Component({
+  imports: [GameShell],
+  providers: [GameStore],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `<app-game-shell name="Career Path" giveUp [hint]="hint()" [limitsMisses]="limitsMisses()"><p class="board">The board</p></app-game-shell>`,
+})
+class HelpHost {
+  readonly hint = signal('Skip for a clue');
+  readonly limitsMisses = signal(false);
+}
+
+describe('GameShell hints and give up', () => {
+  let fixture: ComponentFixture<HelpHost>;
+  let http: HttpTestingController;
+  let store: GameStore;
+  let el: HTMLElement;
+  const giveUpDialog = () => el.querySelector<HTMLDialogElement>('dialog[aria-labelledby="shell-give-up-title"]')!;
+
+  beforeEach(async () => {
+    localStorage.setItem('knowball.helpSeen', JSON.stringify(['career-path']));
+    TestBed.configureTestingModule({ providers: [provideHttpClient(withXhr()), provideHttpClientTesting(), provideRouter([])] });
+    fixture = TestBed.createComponent(HelpHost);
+    http = TestBed.inject(HttpTestingController);
+    store = fixture.debugElement.children[0].injector.get(GameStore);
+    el = fixture.nativeElement;
+    store.load('career-path');
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('knowball.helpSeen');
+  });
+
+  async function flush(state = gameState({ game: 'career-path', maxGuesses: 6 })) {
+    http.expectOne('/api/career-path/daily').flush(state);
+    await fixture.whenStable();
+  }
+
+  it('offers a hint that says what it costs and spends a guess on it, shown as a striped dot', async () => {
+    await flush();
+    const button = el.querySelector<HTMLButtonElement>('.assist .hint-btn')!;
+    expect(button.textContent).toBe('Skip for a clue');
+    expect(el.querySelector('.assist .cost')?.textContent).toBe('Uses a guess');
+
+    button.click();
+    const request = http.expectOne('/api/career-path/7/hint');
+    expect(request.request.body.requestId).toMatch(/^[0-9a-f-]{36}$/);
+    request.flush(gameState({ game: 'career-path', maxGuesses: 6, guesses: [guess('', false, { hint: 'Position' }, 0)] }));
+    await fixture.whenStable();
+
+    expect([...el.querySelectorAll('.dots i')].map((d) => d.className)).toEqual(['hint', '', '', '', '', '']);
+  });
+
+  it('keeps the hint off the last guess and off a game with nothing left to open', async () => {
+    await flush(gameState({ game: 'career-path', maxGuesses: 6, guesses: Array.from({ length: 5 }, (_, i) => guess(`W${i}`, false, null, i + 1)) }));
+    expect(el.querySelector('.assist .hint-btn')).toBeNull();
+    expect(el.querySelector('.assist .give-up')).not.toBeNull();
+
+    store.load('career-path');
+    await flush();
+    fixture.componentInstance.hint.set('');
+    await fixture.whenStable();
+    expect(el.querySelector('.assist .hint-btn')).toBeNull();
+  });
+
+  it('says a hint costs a miss in a game that limits misses', async () => {
+    fixture.componentInstance.limitsMisses.set(true);
+    await flush(gameState({ game: 'career-path', maxGuesses: 4 }));
+    expect(el.querySelector('.assist .cost')?.textContent).toBe('Costs a miss');
+  });
+
+  it('asks before giving up, then ends the round and names the answer as given up', async () => {
+    await flush();
+    el.querySelector<HTMLButtonElement>('.assist .give-up')!.click();
+    await fixture.whenStable();
+    expect(giveUpDialog().hasAttribute('open')).toBe(true);
+    expect(giveUpDialog().textContent).toContain('ends your streak');
+
+    // Keep playing closes it and sends nothing.
+    giveUpDialog().querySelectorAll<HTMLButtonElement>('.confirm .kb-btn')[1].click();
+    expect(giveUpDialog().hasAttribute('open')).toBe(false);
+    http.expectNone('/api/career-path/7/give-up');
+
+    el.querySelector<HTMLButtonElement>('.assist .give-up')!.click();
+    giveUpDialog().querySelector<HTMLButtonElement>('.confirm .primary')!.click();
+    http.expectOne({ method: 'POST', url: '/api/career-path/7/give-up' }).flush(
+      gameState({ game: 'career-path', maxGuesses: 6, status: 'lost', gaveUp: true, answer: { playerId: 1, name: 'Jayson Tatum' } }),
+    );
+    await fixture.whenStable();
+
+    expect(el.querySelector('.who .kb-label')?.textContent).toBe('Gave up · the answer was');
+    expect(el.querySelector('.who strong')?.textContent).toBe('Jayson Tatum');
+    expect(el.querySelector('.assist')).toBeNull();
+  });
+
+  it('tells a practice round that it never counts', async () => {
+    await flush(gameState({ game: 'career-path', maxGuesses: 6, practice: true, number: null, date: null }));
+    expect(giveUpDialog().textContent).toContain('Practice rounds never count');
   });
 });

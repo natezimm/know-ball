@@ -111,6 +111,28 @@ public sealed partial class TeamPhotoGame(ITriviaDb db) : IGame
             : new GuessEvaluation(false));
     }
 
+    public bool OffersGiveUp => true;
+
+    /// <summary>
+    /// A hint spends a miss to show the initials of the first starter still blank in the photo and not hinted yet:
+    /// <c>{ "slot": 2, "initials": "S. C." }</c>. Null once every blank spot has its initials.
+    /// </summary>
+    public JsonNode? Hint(Puzzle puzzle, IReadOnlyList<GuessRecord> earlier)
+    {
+        var secret = GameJson.Read<PhotoSecret>(puzzle.SecretJson);
+        var taken = earlier
+            .Where(g => g.Correct || g.IsHint)
+            .Select(g => (g.Correct ? g.Feedback?["slot"] : g.Feedback?["hint"]?["slot"])?.GetValue<int>())
+            .OfType<int>()
+            .ToHashSet();
+        for (var i = 0; i < secret.Slots.Count; i++)
+        {
+            if (!taken.Contains(i))
+                return new JsonObject { ["slot"] = i, ["initials"] = CareerPath.CareerPathGame.Initials(secret.Slots[i].Name) };
+        }
+        return null;
+    }
+
     /// <summary>Everything the photo shows is in the payload from the start.</summary>
     public JsonNode? Clues(Puzzle puzzle, int misses, bool complete) => null;
 

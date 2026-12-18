@@ -249,6 +249,29 @@ export class LetterJacketGame {
     this.persist();
   }
 
+  /** Ends the round as a loss and shows the word. Counts in the stats like any other loss. */
+  giveUp(): void {
+    if (this.status() !== 'playing' || !this.gameId()) return;
+    this.status.set('validating');
+    this.queued = [];
+    this.request = this.api.giveUp(this.gameId()).subscribe({
+      next: (state) => {
+        this.applyState(state, { currentGuess: '', categoryHint: this.categoryHint() });
+      },
+      error: (error) => {
+        if (error instanceof HttpErrorResponse && error.status === 404) { this.expire(); return; }
+        const failure = serverMessage(error) ?? 'Could not show the word. Please try again.';
+        // A rate limit saved nothing; anything else may have ended the round, so read it back from the server.
+        if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 429)) {
+          this.status.set('playing');
+          this.message.set(failure);
+          return;
+        }
+        this.reconcile(failure);
+      },
+    });
+  }
+
   /** Asks the server for a hint. Each kind is fetched once per game and then kept. */
   revealHint(type: HintType): void {
     if (this.status() !== 'playing' || this.hintLoading()) return;

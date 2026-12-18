@@ -210,3 +210,11 @@ function scoreOf(answer: string, guess: string): Status[] {
   });
   return score;
 }
+
+test('showing the word ends the game as a loss', async ({ page }) => {
+  await page.getByRole('button', { name: 'Show word', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Show the word?' });
+  await dialog.getByRole('button', { name: 'Show the word' }).click();
+  await expect(page.locator('.outcome')).toContainText('The word was');
+  await expect(page.locator('.outcome strong')).toHaveText(/^[a-z]{5}$/i);
+});

@@ -14,7 +14,7 @@ dotnet run --project src/KnowBall.Importer -- --nightly                         
 dotnet run --project src/KnowBall.Importer                                       # the nightly worker
 ```
 
-In production (`deploy/docker-compose.yml`) the importer container runs `run-nightly.sh` instead of the worker: it
+In production (`deploy/docker-compose.yml`) the importer container runs `run-nightly.sh` instead of the worker. The script
 runs `--nightly` once on start and then at `Import:DailyAt` in `Import:TimeZone`, each time as a short-lived
 process, so no .NET process sits idle on the shared VM between imports. It logs `Next import at ...` like the
 worker does.
@@ -92,7 +92,7 @@ Watt") and a different first name on the same team ("Darius" and "Shaquille Leon
 not place, and names them at debug level (4 of about 4,800 on the 2026-11 load).
 
 The NHL history is one request per player, so the importer keeps to `Sources:Nhl:RequestsPerSecond` (5) across
-both NHL sources: the site answers 429 to a client that asks faster for long. A request still turned away after the
+both NHL sources, because the site answers 429 to a client that asks faster for long. A request still turned away after the
 quick retries is tried once more after `RetryPauseSeconds`, and the player records still missing after that are asked
 for again, one at a time; the load fails only if more than `MaxFailedShare` (2%) are still missing. A season split by
 a trade gets a line per team in the order he played for them and a combined line with no team, like a basketball one.

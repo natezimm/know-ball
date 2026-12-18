@@ -176,7 +176,7 @@ public class HistoryImportServiceTests : IDisposable
     [Fact]
     public async Task The_record_fills_in_a_player_the_roster_feed_created_first()
     {
-        // Opening night: the feed knows a rookie the record has not caught up with.
+        // Opening night: the feed lists a rookie the record does not have yet.
         var feed = new SourceSnapshot("nba", 2026,
             [Warriors.Team, Nets.Team],
             [new SourcePlayer("espn-1", "Kevin", "Durant", "bkn-id", Position: "F", JerseyNumber: "7", BirthDate: new DateOnly(1988, 9, 29))],

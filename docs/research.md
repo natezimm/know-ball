@@ -193,7 +193,7 @@ on 2026-11-26 (Tested through a web fetch; the cloud sandbox cannot reach it, th
 Headshots come from `img.mlbstatic.com` and logos from `mlbstatic.com/team-logos/{id}.svg`, both by id, and are
 linked, not stored.
 
-The Lahman database (CC BY-SA, on SABR's site) was set aside: it is a year behind and its download links change with
+The Lahman database (CC BY-SA, on SABR's site) was set aside, because it is a year behind and its download links change with
 every release.
 
 ## NHL
@@ -302,8 +302,8 @@ Ruled out because the name is in use for sports trivia:
 
 Checked 2026-11-06 (Trophy Room and Wrong Locker on 2026-12-04) by web search for existing games and apps, and for US trademark records on public trademark
 mirrors (Justia, Markinton), which index USPTO filings. This is a practical check, not legal advice; a short review
-with a lawyer is worth it before any paid or ad-supported launch. Domains were not checked this time: each game
-lives on a path of the Know Ball domain.
+with a lawyer is worth it before any paid or ad-supported launch. Domains were not checked this time, because each game
+is a path on the Know Ball domain.
 
 | Name | For | Existing game or app | Trademark records | Result |
 | --- | --- | --- | --- | --- |

@@ -6,12 +6,12 @@ Updated October 21, 2026. The active release contains **Letter Jacket, Scouting 
 four-sport shared daily quiz, customizable practice with remembered league selection, content proof and
 release gates. It is not implemented or a three-game launch requirement.
 
-## Who's That Sportsman? — deferred
+## Who's That Sportsman? is deferred
 
 The concept is to recognize a player from an iconic photograph: start with a silhouette, then unlock
 the year, team and blurred photograph after misses, revealing the original and its credit at the end.
 
-The five-photo pilot (LeBron chalk toss, Dirk fadeaway, Dr. J dunk, Kobe rim hang and Wilt holding “100”)
+The five-photo pilot (LeBron chalk toss, Dirk fadeaway, Dr. J dunk, Kobe rim hang and Wilt holding "100")
 was rejected on visual quality. The cutouts did not meet the standard needed for an enjoyable game.
 The implementation, admin upload workflow, renderer, content manifests and dedicated tests were removed
 from the active project. Do not treat prior automated image checks as editorial approval.

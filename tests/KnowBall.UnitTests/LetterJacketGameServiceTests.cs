@@ -239,6 +239,21 @@ public class LetterJacketGameServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Giving_up_ends_the_round_as_a_loss_and_shows_the_word()
+    {
+        var service = NewService();
+        var game = await service.CreateGameAsync(5);
+        await service.SubmitGuessAsync(game.GameId, "about");
+
+        var state = (await service.GiveUpAsync(game.GameId)).Result!;
+
+        Assert.Equal((true, false, "blitz", 1), (state.Complete, state.Won, state.Answer, state.Guesses.Count));
+        Assert.Equal(LetterJacketFailure.Conflict, (await service.SubmitGuessAsync(game.GameId, "blitz")).Failure);
+        Assert.Equal(state.Answer, (await service.GiveUpAsync(game.GameId)).Result!.Answer);
+        Assert.Equal(LetterJacketFailure.NotFound, (await service.GiveUpAsync("nope")).Failure);
+    }
+
+    [Fact]
     public async Task Hints_are_refused_once_the_game_is_over()
     {
         var service = NewService();

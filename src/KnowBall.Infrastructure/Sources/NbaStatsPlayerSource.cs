@@ -11,7 +11,7 @@ public sealed class NbaStatsOptions
 {
     public string BaseUrl { get; set; } = "https://stats.nba.com/stats/";
     public string HeadshotUrlTemplate { get; set; } = "https://cdn.nba.com/headshots/nba/latest/1040x760/{0}.png";
-    /// <summary>Override the season, e.g. "2025-26". Empty = work it out from today's date.</summary>
+    /// <summary>Overrides the season, such as "2025-26". When empty, the source works it out from today's date.</summary>
     public string? Season { get; set; }
     public int TimeoutSeconds { get; set; } = 60;
 }

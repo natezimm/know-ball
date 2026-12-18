@@ -100,6 +100,29 @@ describe('Career Path', () => {
     expect(el.querySelector('.kb-toast')?.textContent).toBe('Not Jeff Green. Position: F-G.');
   });
 
+  it('opens a clue on a skip, says only what it opened, and keeps the skip off the list of wrong names', async () => {
+    await open();
+    const store = fixture.debugElement.injector.get(GameStore);
+    expect(el.querySelector('.assist .hint-btn')?.textContent).toBe('Skip for a clue');
+
+    store.hint();
+    http.expectOne('/api/career-path/7/hint').flush(
+      gameState({ game: 'career-path', maxGuesses: 6, payload: { stops }, clues: hints(1), guesses: [guess('', false, { hint: 'Position' }, 0)] }),
+    );
+    await fixture.whenStable();
+
+    expect(el.querySelector('.kb-toast')?.textContent).toBe('Position: F-G.');
+    expect(el.querySelector('.misses')).toBeNull();
+  });
+
+  it('stops offering a skip once every clue is open, and shares a skip as a white square', async () => {
+    const skip = guess('', false, { hint: 'Initials' }, 0);
+    await open({ clues: hints(4), guesses: [guess('Jeff Green', false, { shared: [0] }), skip] });
+    expect(el.querySelector('.assist .hint-btn')).toBeNull();
+    expect(el.querySelector('.assist .give-up')).not.toBeNull();
+    expect((fixture.componentInstance as unknown as { rows: () => string[] }).rows()).toEqual(['🟥⬜']);
+  });
+
   it('says nothing extra when the puzzle is only being opened with misses already on it', async () => {
     await open({ clues: hints(1), guesses: [guess('Jeff Green', false, { shared: [0] })] });
 

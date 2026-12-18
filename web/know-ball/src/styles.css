@@ -116,8 +116,8 @@
 /*
  * The night theme: the same set printed in reverse, navy stock with cream ink and brighter trim. It follows the
  * system setting unless the footer switch picks one (data-theme on <html>, set before first paint in index.html).
- * Swapping the primitives turns every navy line cream and every cream ground navy, so components need no changes;
- * "inverse" pieces (a selected pill, a card back) come out light, as selected things should.
+ * Swapping the base colour variables turns every navy line cream and every cream ground navy, so components need
+ * no changes. "Inverse" pieces, such as a selected pill or a card back, come out light, as selected things should.
  */
 :root[data-theme="dark"] {
   --navy: #f1e6c8;
@@ -271,6 +271,8 @@ a { color: inherit; }
 .kb-dots i { width: 11px; height: 11px; border: 2px solid var(--navy); border-radius: 50%; background: var(--surface); }
 .kb-dots .miss { background: var(--navy); }
 .kb-dots .hit { background: var(--ok); }
+/* A guess spent on a hint: striped, spent but not a wrong name. */
+.kb-dots .hint { background: repeating-linear-gradient(45deg, var(--navy) 0 2px, var(--surface) 2px 4px); }
 /* Half credit: a Born and Raised round found on the second try. */
 .kb-dots .half { background: linear-gradient(90deg, var(--ok) 50%, var(--surface) 50%); }
 

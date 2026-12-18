@@ -392,6 +392,49 @@ describe('LetterJacketGame', () => {
     expect(getStats(5)).toMatchObject({ totalGames: 1, wins: 0 });
   });
 
+  it('gives up: shows the word and records a loss, once', () => {
+    startGame();
+    guess('punts', miss);
+
+    game.giveUp();
+    http.expectOne({ method: 'POST', url: '/api/letter-jacket/games/g1/give-up' }).flush({ ...saved, letterHint: null, complete: true, answer: 'blitz' });
+
+    expect(game.status()).toBe('complete');
+    expect(game.result()).toEqual({ won: false, answer: 'blitz', guesses: 1, timeMs: null });
+    expect(getStats(5).totalGames).toBe(1);
+    expect(getStats(5).wins).toBe(0);
+    game.giveUp();
+    http.expectNone('/api/letter-jacket/games/g1/give-up');
+  });
+
+  it('keeps playing when a give-up is turned away', () => {
+    startGame();
+    game.giveUp();
+    http.expectOne('/api/letter-jacket/games/g1/give-up').flush({ error: 'Slow down' }, { status: 429, statusText: 'Too Many Requests' });
+    expect(game.status()).toBe('playing');
+    expect(game.message()).toBe('Slow down');
+  });
+
+  it('reads the round back when a give-up response is lost, and records the loss it committed', () => {
+    startGame();
+    game.giveUp();
+    http.expectOne('/api/letter-jacket/games/g1/give-up').error(new ProgressEvent('error'));
+    http.expectOne('/api/letter-jacket/games/g1').flush({ ...saved, guesses: [], letterHint: null, complete: true, answer: 'blitz' });
+
+    expect(game.status()).toBe('complete');
+    expect(game.result()).toEqual({ won: false, answer: 'blitz', guesses: 0, timeMs: null });
+    expect(getStats(5)).toMatchObject({ totalGames: 1, wins: 0 });
+  });
+
+  it('keeps playing when a give-up failed and the server still has the round open', () => {
+    startGame();
+    game.giveUp();
+    http.expectOne('/api/letter-jacket/games/g1/give-up').flush({ error: 'Busy' }, { status: 500, statusText: 'Server Error' });
+    http.expectOne('/api/letter-jacket/games/g1').flush({ ...saved, guesses: [], letterHint: null });
+    expect(game.status()).toBe('playing');
+    expect(game.message()).toBe('Busy');
+  });
+
   it('surfaces the server message when a guess is rejected', () => {
     startGame();
     type('punts');

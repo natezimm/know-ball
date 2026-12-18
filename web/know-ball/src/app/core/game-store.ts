@@ -110,6 +110,23 @@ export class GameStore {
     this.submit(state, this.api.order(state.game, state.puzzleId, playerIds, this.pending.requestId), 'Retry your order');
   }
 
+  /** Spends a guess on a hint. A retry of the same hint, before any other guess, reuses its request id. */
+  hint(): void {
+    const state = this.state();
+    if (!state || this.over() || this.busy()) return;
+    const key = `hint:${state.guesses.length}`;
+    if (this.pending?.puzzleId !== state.puzzleId || this.pending?.key !== key)
+      this.pending = { puzzleId: state.puzzleId, key, requestId: crypto.randomUUID() };
+    this.submit(state, this.api.hint(state.game, state.puzzleId, this.pending.requestId), 'Retry the hint');
+  }
+
+  /** Ends the round as a loss and shows the answer. Asking twice is harmless: the server returns the same finished round. */
+  giveUp(): void {
+    const state = this.state();
+    if (!state || this.over() || this.busy()) return;
+    this.submit(state, this.api.giveUp(state.game, state.puzzleId), 'Try again');
+  }
+
   /**
    * Sends a guess or an order. A retry of the same one reuses its request id, so the server saves it once. After a
    * network failure or a conflict the saved progress is fetched again, since the try may have landed.

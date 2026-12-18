@@ -52,6 +52,11 @@ export class LetterJacketApi {
     return this.http.post<GuessResult>(`/api/letter-jacket/games/${encodeURIComponent(gameId)}/guesses`, { word, requestId });
   }
 
+  /** Ends the round as a loss; the saved round comes back with its word. */
+  giveUp(gameId: string): Observable<SavedGame> {
+    return this.http.post<SavedGame>(`/api/letter-jacket/games/${encodeURIComponent(gameId)}/give-up`, null);
+  }
+
   requestHint(gameId: string, type: HintType): Observable<HintResult> {
     return this.http.post<HintResult>(`/api/letter-jacket/games/${encodeURIComponent(gameId)}/hint`, { type });
   }

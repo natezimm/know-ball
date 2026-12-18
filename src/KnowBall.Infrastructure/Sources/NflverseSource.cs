@@ -31,7 +31,7 @@ public sealed class NflverseOptions
     /// <summary>
     /// Season stat lines are kept from this season on, the first year nflverse has them, for the positions a stat
     /// line describes (no linemen on offense, no kickers, punters or snappers). A career that began earlier keeps
-    /// the lines from here on, so Team Photo knows who started in 1999 even when he broke in before it.
+    /// the lines from here on, so Team Photo has the 1999 starters even when he broke in before it.
     /// </summary>
     public int StatLinesFromSeason { get; set; } = 1999;
     /// <summary>
