@@ -14,6 +14,8 @@ It identifies a browser, not an account. Errors the API reports itself have the 
 | `GET /api/{game}/puzzles/{id}` | A past daily or a practice round |
 | `POST /api/{game}/{id}/guess` | `{ "playerId": 123, "requestId": "<uuid>" }`; `requestId` is optional |
 | `POST /api/{game}/{id}/order` | Draft Class only: `{ "order": [12, 7, 3, 40, 9], "requestId": "<uuid>" }`, the board's five player ids, earliest pick first |
+| `POST /api/{game}/{id}/hint` | Career Path, Back of the Card, Trophy Room and Team Photo: `{ "requestId": "<uuid>" }` spends one guess (a miss in Trophy Room and Team Photo) on a hint. Refused with 400 on the last guess or when nothing is left to open |
+| `POST /api/{game}/{id}/give-up` | Ends the round as a loss and attaches the answer, with `"gaveUp": true`. Not in Wrong Locker, Draft Class or Born and Raised (400). Asking again returns the same state; a puzzle already won or lost returns 409 |
 | `POST /api/{game}/practice` | A new practice round |
 | `GET /api/{game}/archive` | Past dailies, newest first, with this player's result on each |
 | `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only. A past daily played from the archive counts toward played and wins; only dailies started on their own Eastern day count toward streaks |
@@ -24,6 +26,12 @@ It identifies a browser, not an account. Errors the API reports itself have the 
 A puzzle's answer is attached to the response only once the game is won or lost. A guess with a `requestId`
 that was already recorded returns the original result instead of spending another guess; the same id with a
 different player returns 409.
+
+A hint is saved as a guess that names no one: `playerId` 0, an empty `name`, `correct` false, and feedback
+`{ "hint": ... }`. In Career Path, Back of the Card and Trophy Room the hint is the label of the clue it opened
+(`"Position"`) and the clue itself arrives in `clues`, as after a miss; in Team Photo it is
+`{ "slot": 2, "initials": "S. C." }` for the first blank spot without initials. Giving up is a loss everywhere a loss
+counts: it ends a streak, counts as played but not won in `me/stats`, and shows as `lost` in the archive and history.
 
 The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
 Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL and MLB.

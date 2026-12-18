@@ -56,6 +56,19 @@ public interface IGame
     /// </summary>
     bool RetriesMisses => false;
 
+    /// <summary>
+    /// True when the player may end the round early and see the answer. Giving up is a loss: it breaks a streak and counts
+    /// as played but not won. Left off for a game whose every move already tells the player something and ends quickly.
+    /// </summary>
+    bool OffersGiveUp => false;
+
+    /// <summary>
+    /// What one hint opens now, saved as the feedback of a guess that names no one (<see cref="GuessRecord.IsHint"/>).
+    /// A hint costs one guess, or one miss in a game that limits misses, and so opens whatever a miss would. Null when
+    /// the game has no hints or nothing is left for one to open.
+    /// </summary>
+    JsonNode? Hint(Puzzle puzzle, IReadOnlyList<GuessRecord> earlier) => null;
+
     /// <summary>What the player has unlocked after this many wrong guesses. Null if the game has no step-by-step clues.</summary>
     JsonNode? Clues(Puzzle puzzle, int misses, bool complete);
 
@@ -101,6 +114,14 @@ public sealed record GuessEvaluation(bool Correct, JsonNode? Feedback = null, bo
 public sealed record GuessRecord(int PlayerId, string Name, string? HeadshotUrl, bool Correct, JsonNode? Feedback, Guid? RequestId = null, bool? Miss = null, string? Place = null)
 {
     public bool IsMiss => Miss ?? !Correct;
+
+    /// <summary>A hint the player spent a guess on (<see cref="IGame.Hint"/>): it names no one, and its feedback holds <c>"hint"</c>.</summary>
+    [JsonIgnore]
+    public bool IsHint => PlayerId == 0 && Feedback is JsonObject feedback && feedback.ContainsKey("hint");
+
+    /// <summary>A hint, saved like a guess so it counts against the limit and keeps the request-id guard.</summary>
+    public static GuessRecord ForHint(JsonNode detail, Guid? requestId) =>
+        new(0, "", null, false, new JsonObject { ["hint"] = detail.Parent is null ? detail : detail.DeepClone() }, requestId);
 }
 
 public static class GameStatus
@@ -125,7 +146,9 @@ public sealed record GameState(
     JsonNode? Clues,
     IReadOnlyList<GuessRecord> Guesses,
     JsonNode? Answer,
-    DateTimeOffset? NextPuzzleAt);
+    DateTimeOffset? NextPuzzleAt,
+    /// <summary>True when the round ended because the player chose to see the answer.</summary>
+    bool GaveUp = false);
 
 /// <summary>One past puzzle and how this player did on it.</summary>
 public sealed record ArchiveEntry(int PuzzleId, int? Number, DateOnly Date, string Status, int Guesses);

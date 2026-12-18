@@ -57,6 +57,18 @@ public static partial class GameEndpoints
             .WithName("SubmitOrder")
             .WithSummary("Submit an order of the puzzle's players, in a game played that way (Draft Class). Returns the puzzle with the try judged.");
 
+        games.MapPost($"/{Game}/{{puzzleId:int}}/hint", (string game, int puzzleId, HintRequest? request, HttpContext http, GameService service, CancellationToken ct) =>
+                WithPlayer(http, async user => Respond(await service.HintAsync(game, puzzleId, user, ct, request?.RequestId))))
+            .RequireRateLimiting(RateLimits.GamePlay)
+            .WithName("TakeHint")
+            .WithSummary("Spend one guess (one miss in Team Photo and Trophy Room) on a hint, in Career Path, Back of the Card, Trophy Room and Team Photo. Never on the last guess.");
+
+        games.MapPost($"/{Game}/{{puzzleId:int}}/give-up", (string game, int puzzleId, HttpContext http, GameService service, CancellationToken ct) =>
+                WithPlayer(http, async user => Respond(await service.GiveUpAsync(game, puzzleId, user, ct))))
+            .RequireRateLimiting(RateLimits.GamePlay)
+            .WithName("GiveUp")
+            .WithSummary("End the round as a loss and see the answer. Counts as a loss for streaks and stats. Not in Wrong Locker, Draft Class or Born and Raised.");
+
         games.MapPost($"/{Game}/practice", (string game, string? league, HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async _ => Respond(await service.StartPracticeAsync(game, ct, league))))
             .RequireRateLimiting(RateLimits.GamePractice)
@@ -111,4 +123,6 @@ public static partial class GameEndpoints
     private sealed record GuessRequest(int? PlayerId, Guid? RequestId = null, string? State = null);
 
     private sealed record OrderRequest(int[]? Order, Guid? RequestId = null);
+
+    private sealed record HintRequest(Guid? RequestId = null);
 }

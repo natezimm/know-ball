@@ -149,6 +149,15 @@ public sealed class BackOfTheCardGame(ITriviaDb db) : IGame
         return Task.FromResult(new GuessEvaluation(guess.Id == secret.PlayerId));
     }
 
+    public bool OffersGiveUp => true;
+
+    /// <summary>A hint spends a guess to open the next step of the card, by its label, without naming anyone.</summary>
+    public JsonNode? Hint(Puzzle puzzle, IReadOnlyList<GuessRecord> earlier)
+    {
+        var misses = earlier.Count(g => g.IsMiss);
+        return misses < Steps.Count ? JsonValue.Create(Steps[misses]) : null;
+    }
+
     /// <summary>
     /// One step of the card opens per wrong guess, and a finished game shows it all. Locked parts are
     /// absent, so nothing about them reaches the browser early.

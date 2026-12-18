@@ -175,6 +175,18 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
     /// The hints open after this many misses, one list per trophy in shelf order: <c>team</c> after the first miss,
     /// <c>position</c> after the second, <c>line</c> after the third. All of them once the round is over.
     /// </summary>
+    public bool OffersGiveUp => true;
+
+    /// <summary>What each hint opens on every trophy, in order.</summary>
+    public static readonly IReadOnlyList<string> HintLabels = ["Team", "Position", "Stat line"];
+
+    /// <summary>A hint spends a miss to open the next hint on every trophy without naming anyone.</summary>
+    public JsonNode? Hint(Puzzle puzzle, IReadOnlyList<GuessRecord> earlier)
+    {
+        var misses = earlier.Count(g => g.IsMiss);
+        return misses < Hints ? JsonValue.Create(HintLabels[misses]) : null;
+    }
+
     public JsonNode? Clues(Puzzle puzzle, int misses, bool complete)
     {
         var open = complete ? Hints : Math.Min(misses, Hints);
