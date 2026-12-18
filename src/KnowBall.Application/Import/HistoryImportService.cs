@@ -7,7 +7,7 @@ namespace KnowBall.Application.Import;
 
 /// <summary>
 /// Loads a league's full record from an <see cref="IHistorySource"/>: every player, their
-/// season lines, awards, the stops of their career and a popularity score. The record owns the
+/// season lines, awards, the stops of their career and a popularity score. The record sets the
 /// facts that do not change (names, birth dates, positions, past teams); who is on which team
 /// today is left to the nightly roster import. Safe to run repeatedly.
 /// </summary>
@@ -224,7 +224,7 @@ public sealed class HistoryImportService(ITriviaDb db, TimeProvider clock, ILogg
         Set(p.DraftYear, hp.DraftYear ?? p.DraftYear, v => p.DraftYear = v);
         Set(p.DraftNumber, hp.DraftNumber ?? p.DraftNumber, v => p.DraftNumber = v);
         Set(p.IsHallOfFame, hp.HallOfFame, v => p.IsHallOfFame = v);
-        // The nightly roster owns the number a current player wears; the record only fills a gap.
+        // The nightly roster sets the number a current player wears; the record only fills a gap.
         Set(p.JerseyNumber, p.JerseyNumber ?? hp.JerseyNumber, v => p.JerseyNumber = v);
         Set(p.HeadshotUrl, hp.HeadshotUrl ?? p.HeadshotUrl, v => p.HeadshotUrl = v);
         return changed;

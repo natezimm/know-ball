@@ -27,7 +27,7 @@ flowchart LR
   class Bref,Wikidata,Espn,NbaCdn external
 ```
 
-Only the importer talks to the data sources. Players' browsers load headshots and team logos straight from the
+Only the importer calls the data sources. Players' browsers load headshots and team logos straight from the
 NBA's CDN; the site never proxies or stores them.
 
 ## 2. Containers and runtime
@@ -68,10 +68,10 @@ Dotted lines are OpenTelemetry, sent only when an endpoint is configured ([obser
 - **Browser.** A standalone, zoneless Angular app. It makes up an anonymous player id on the first visit and
   sends it as `X-Anon-Id` on every API call (`core/anon-id.ts`). The service worker caches the app shell only;
   gameplay always goes to the API.
-- **API.** Applies EF Core migrations on start, rate limits every request per address, and serves the Angular
-  build from `wwwroot` with a fallback to `index.html` for client routes (a 404 status for an address that is no
-  page, from the list in `Api/Endpoints/SiteShell.cs`), and adds browser safety headers (nosniff, no framing,
-  referrer and permissions policies, HSTS over HTTPS) to every response. Endpoints are listed in [api.md](api.md).
+- **API.** Applies EF Core migrations on start and rate limits every request per address. It serves the Angular
+  build from `wwwroot` and falls back to `index.html` for client routes. An address that is not on the page list in
+  `Api/Endpoints/SiteShell.cs` gets a 404 status. Every response carries browser safety headers: nosniff, no framing,
+  referrer and permissions policies, and HSTS over HTTPS. Endpoints are listed in [api.md](api.md).
 - **Importer.** The same image with a different entry point. It reloads the history every 30 days, loads rosters
   nightly and keeps 30 days of daily puzzles queued ahead. See [importer.md](importer.md).
 - **Database.** PostgreSQL in production. Tests and quick local runs use SQLite through the same EF Core model.
@@ -97,21 +97,21 @@ flowchart LR
   `LetterJacketSession`, `NumbersPlay` and others) with no dependencies.
 - `KnowBall.Application` holds the rules: `GameService` and `PuzzleScheduler` (the shared daily-game engine),
   one folder per game, the import services and player matching. It reaches the database only through
-  `ITriviaDb`, a narrow slice of the EF Core context, and the data sources through interfaces such as
+  `ITriviaDb`, the part of the EF Core context it uses, and the data sources through interfaces such as
   `IHistorySource` and `ICrosswalkSource`.
 - `KnowBall.Infrastructure` implements those: `TriviaDbContext` for Postgres or SQLite, the CSV, Wikidata and ESPN
-  clients, and the bundled seed data. Numbers Don't Lie's play service lives here too, because it works directly
+  clients, and the bundled seed data. Numbers Don't Lie's play service is here too, because it works directly
   on its JSON snapshots through the context.
 - `KnowBall.Api` and `KnowBall.Importer` are thin hosts that wire the layers together.
 
-A daily game plugs into the engine by implementing `IGame` (`Games/GameModels.cs`): generate a puzzle, evaluate
+A daily game joins the engine by implementing `IGame` (`Games/GameModels.cs`): generate a puzzle, evaluate
 a guess, unlock clues after misses and reveal the answer. Scouting Report, Career Path and Back of the
 Card are the implementations; Letter Jacket and Numbers Don't Lie have their own services because their rounds are not
 "guess the player".
 
 ## 3. Signature sequence: a daily puzzle and a guess
 
-The flow that carries most of the design: the puzzle is made once per Eastern day, the answer stays on the
+This flow shows most of the design. The puzzle is made once per Eastern day, the answer stays on the
 server until the game is over, and a retried guess never costs a second try.
 
 ```mermaid
@@ -175,6 +175,6 @@ flowchart LR
   class Sources external
 ```
 
-The VM never builds anything: it pulls the image tagged with the commit and restarts. A manual
+The VM never builds anything. It pulls the image tagged with the commit and restarts. A manual
 `production-operations.yml` workflow audits the server, takes a backup and restores it into a disposable
 database. Setup and recovery steps are in [deploy/README.md](../deploy/README.md).

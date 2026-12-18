@@ -17,7 +17,7 @@ public interface IPlayerSource
 /// seasons, so the old spell ended with the previous season, not this one.
 /// </param>
 /// <param name="Supplement">
-/// True for a feed that only knows today's rosters and sits on top of the full player history.
+/// True for a feed that only has today's rosters and is applied on top of the full player history.
 /// It sets team, jersey number and active status, and fills in facts that are missing; it never
 /// overwrites a name, position, height or popularity that the history import supplied.
 /// </param>

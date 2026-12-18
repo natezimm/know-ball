@@ -16,7 +16,7 @@ source gate remain open. This is not a claim of 24 human-approved questions or l
 
 | League | Exact evidence used | Retrieval and coverage | Production gate |
 | --- | --- | --- | --- |
-| NBA | [Kings 2024–25 media guide](https://cdn.nba.com/teams/uploads/sites/1610612758/2024/10/2024-25SacramentoKingsMediaGuide.pdf), printed page 89, “2023-24 NBA Individual Leaders” | PDF downloaded; all 24 selected values checked against total columns. Six different metrics in one completed season. No multiplication of rounded per-game rates. | [NBA terms](https://www.nba.com/termsofuse): restricted uses and attribution requirements; not an open-data licence. Public-game reuse remains unresolved. |
+| NBA | [Kings 2024–25 media guide](https://cdn.nba.com/teams/uploads/sites/1610612758/2024/10/2024-25SacramentoKingsMediaGuide.pdf), printed page 89, "2023-24 NBA Individual Leaders" | PDF downloaded; all 24 selected values checked against total columns. Six different metrics in one completed season. No multiplication of rounded per-game rates. | [NBA terms](https://www.nba.com/termsofuse): restricted uses and attribution requirements; not an open-data licence. Public-game reuse remains unresolved. |
 | NFL | [2022 CSV](https://github.com/nflverse/nflverse-data/releases/download/player_stats/player_stats_2022.csv), [2023 CSV](https://github.com/nflverse/nflverse-data/releases/download/player_stats/player_stats_2023.csv), [release](https://github.com/nflverse/nflverse-data/releases/tag/player_stats) | Both downloaded. Filter season_type=REG, group by player_id, sum weekly passing/rushing/receiving yards. Independent script checks all 24 selected values and duplicate weeks. | [nflverse licence](https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md): CC BY 4.0. Credit contributors, link dataset/licence, describe aggregation and retain notices. No warranty or endorsement. This proof uses player_stats, not FTN. |
 | MLB | [2022 season hitting API](https://statsapi.mlb.com/api/v1/stats?stats=season&group=hitting&season=2022&sportIds=1&limit=300), [2023](https://statsapi.mlb.com/api/v1/stats?stats=season&group=hitting&season=2023&sportIds=1&limit=300) | Both downloaded. All 24 selected integer values checked against player season rows; matching rows unique. The 300-row response is not a completeness proof. | [MLB terms](https://www.mlb.com/official-information/terms-of-use): no open-data licence established. Resolve production retention and reuse before ingestion. |
 | NHL | [2022–23 final statistics](https://media.d3.nhle.com/image/private/t_document/prd/vl7oourkyjfv0ms2f5w4.pdf), PDF pages 14–15; [2023–24 recap](https://media.nhl.com/site/vasset/public/attachments/2024/04/17943/RegularSeasonRecap.pdf), PDF pages 1, 4–6 | Retrieved/read through web research; all 24 chosen values checked. Direct downloads and both stats API hosts returned 403 in this runner. No reproducible binary snapshot obtained. | [NHL terms](https://www.nhl.com/info/terms-of-service): no open-data licence established. Repeatable ingestion and production reuse remain open. |
@@ -64,7 +64,7 @@ not guessed from search snippets. That manual verification does not establish an
 
 ## Question review ledger
 
-Every question explicitly says **“Among these four”** and specifies league, completed season and regular-season
+Every question explicitly says **"Among these four"** and specifies league, completed season and regular-season
 scope. Each has four distinct names and one valid answer. Ties between distractors are allowed;
 ties involving the correct maximum or target value are rejected. Source links, dates, values, revision,
 fact-family ID, template and provisional difficulty are in [questions.json](../prototypes/numbers-dont-lie/questions.json).
@@ -74,7 +74,7 @@ No question has production-approved status.
 | `nba-rebounds-2024` | match-value | Domantas Sabonis | Nikola Jokić: 976; Domantas Sabonis: 1,120; Rudy Gobert: 982; Anthony Davis: 961 |
 | `nba-assists-2024` | compare-four | Tyrese Haliburton | Nikola Jokić: 708; Domantas Sabonis: 673; Tyrese Haliburton: 752; Luka Dončić: 686 |
 | `nba-blocks-2024` | compare-four | Victor Wembanyama | Walker Kessler: 154; Brook Lopez: 189; Chet Holmgren: 190; Victor Wembanyama: 254 |
-| `nba-steals-2024` | match-value | De’Aaron Fox | De’Aaron Fox: 150; Alex Caruso: 120; Matisse Thybulle: 113; Kawhi Leonard: 111 |
+| `nba-steals-2024` | match-value | De'Aaron Fox | De'Aaron Fox: 150; Alex Caruso: 120; Matisse Thybulle: 113; Kawhi Leonard: 111 |
 | `nba-threes-2024` | compare-four | CJ McCollum | Mike Conley: 179; CJ McCollum: 239; Grayson Allen: 205; Luke Kennard: 107 |
 | `nfl-passing-2023` | compare-four | Tua Tagovailoa | Dak Prescott: 4,516; Josh Allen: 4,306; Tua Tagovailoa: 4,624; Jared Goff: 4,575 |
 | `nfl-rushing-2023` | match-value | Christian McCaffrey | Derrick Henry: 1,167; Kyren Williams: 1,144; James Cook: 1,122; Christian McCaffrey: 1,459 |

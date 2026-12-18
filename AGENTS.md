@@ -123,11 +123,13 @@ load fixtures and make gameplay writes.
 The web app (`web/know-ball/src/app/`) is standalone and zoneless: `core/` holds the API client, the anonymous id
 and shared stores, `shared/` the game shell and player search, `games/` one folder per game, and `mockups/` the
 design lab for games not built yet. Every route gets the same `index.html`, so `core/page-meta.ts` sets each
-page's canonical link, description and `noindex` from route `data`; keep `public/sitemap.xml` and
-`public/robots.txt` in step with the indexed routes, and a new top-level route in `Api/Endpoints/SiteShell.cs`
-(page list, and a game's link preview, card and JSON-LD entry in `index.html`). Components keep templates and styles inline. Colours, fonts and the type, space, radius and motion scales (`--fs-*`, `--space-*`, `--radius-*`, `--dur-*`) are CSS
-variables in `src/styles.css` (pick the nearest step rather than a new pixel value), with shared `kb-` classes there (`kb-btn`, `kb-dialog`); components use those
-rather than raw values or unstyled controls.
+page's canonical link, description and `noindex` from route `data`. Keep `public/sitemap.xml` and
+`public/robots.txt` in step with the indexed routes. Add a new top-level route to the page list in
+`Api/Endpoints/SiteShell.cs`, and give a new game a link preview, a card and a JSON-LD entry in `index.html`.
+Components keep templates and styles inline. Colours, fonts and the type, space, radius and motion scales
+(`--fs-*`, `--space-*`, `--radius-*`, `--dur-*`) are CSS variables in `src/styles.css`. Pick the nearest step
+rather than a new pixel value. Shared `kb-` classes such as `kb-btn` and `kb-dialog` are there too. Components use
+those rather than raw values or unstyled controls.
 
 ## Tests
 
@@ -135,7 +137,7 @@ rather than raw values or unstyled controls.
   `tests/fixtures`) and, for anything visible over HTTP, an integration test that runs on both SQLite and
   Postgres.
 - `ArchitectureTests` holds the layer rules above that project references cannot: Domain and Application take no
-  database provider, ASP.NET Core or HttpClient, Infrastructure knows nothing of the hosts, every `IGame` is
+  database provider, ASP.NET Core or HttpClient, Infrastructure does not reference the hosts, every `IGame` is
   registered, and Domain and Application never read `DateTime.Now`/`UtcNow` or make an unseeded `Random`.
 - CI fails when unit-test line coverage of `KnowBall.Application` or `KnowBall.Domain` falls under its floor
   (`scripts/coverage-floor.py`, with the table in the job summary). `mutation.yml` runs Stryker.NET over
@@ -144,7 +146,7 @@ rather than raw values or unstyled controls.
   database loaded offline, and win and lose each game. CI runs them in Chromium (`e2e`) and WebKit (`e2e-webkit`). Requests that leave the site are blocked, so headshots
   and logos show their fallbacks there.
 - `visual.yml` compares screenshots of the puzzle-independent pages (`web/know-ball/visual`) at three widths in both
-  themes against baselines that each push to `main` saves in the Actions cache. It reports and never fails: moved pages are a
+  themes against baselines that each push to `main` saves in the Actions cache. It reports and never fails. Moved pages are a
   warning and a list in the run summary, with the diffs in its artifact.
 - CI (`.github/workflows/ci.yml`) runs backend, web, e2e and Docker jobs on every pull request; a push to `main`
   then publishes the image and deploys it.

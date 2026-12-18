@@ -6,7 +6,7 @@ using KnowBall.Domain;
 namespace KnowBall.Application.Games;
 
 /// <summary>
-/// One guess-the-player game. The engine (<see cref="GameService"/>) owns everything the games
+/// One guess-the-player game. The engine (<see cref="GameService"/>) handles everything the games
 /// share: the daily calendar, saved progress, guess limits and keeping the answer back until
 /// the game is over. A game supplies its puzzles, its clues and how it judges a guess.
 /// </summary>

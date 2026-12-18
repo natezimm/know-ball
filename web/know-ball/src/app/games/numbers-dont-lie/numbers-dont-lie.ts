@@ -92,7 +92,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
             [attr.data-stamp]="s.correctCount === 5 ? 'Perfect' : null" role="status">
             <i class="kb-shine" aria-hidden="true"></i>
             <div class="kb-result-who">
-              <h2 class="kb-label" tabindex="-1">That’s the final score.</h2>
+              <h2 class="kb-label" tabindex="-1">That's the final score.</h2>
               <p class="score">{{s.correctCount}} / 5</p>
               <p class="pips" [attr.aria-label]="s.correctCount + ' of 5 right'">
                 @for (a of s.review; track a.question.id) { <span [class.right]="a.correct" aria-hidden="true">{{a.correct ? '✓' : '✗'}}</span> }

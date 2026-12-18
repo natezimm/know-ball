@@ -1,4 +1,4 @@
-# Numbers Don't Lie — implementation plan
+# Numbers Don't Lie: implementation plan
 
 Written October 21, 2026 against main at `a7ab2676300e9a815d923a7fc0b542a89949121f`.
 Status: proposed implementation, with a chosen name and cross-sport scope. Updated October 21, 2026:

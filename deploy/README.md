@@ -4,7 +4,7 @@ Existing PostgreSQL 17 instances must complete the [PostgreSQL 18 migration](pos
 before the next deployment. New installations start directly on PostgreSQL 18.
 
 Know Ball runs on a GCP VM (us-east1) at **https://knowball.nathanzimmerman.com**, next to the
-other apps on that machine. The host's nginx owns ports 80 and 443 and forwards this domain to the site on
+other apps on that machine. The host's nginx listens on ports 80 and 443 and forwards this domain to the site on
 `127.0.0.1:8090`. Postgres and the importer run beside it in Docker and are not reachable from outside.
 
 Every push to `main` that passes CI publishes the image to `ghcr.io/natezimm/know-ball` and then the `deploy`
@@ -31,8 +31,8 @@ docker compose version
 
 ### 3. Settings
 
-One database secret in `~/know-ball/.env`. The photo-game admin was removed; an existing
-`KNOWBALL_ADMIN_KEY` entry is ignored and does not need to be changed for deployment.
+The only required setting is one database secret in `~/know-ball/.env`. The photo-game admin was removed, so the
+site ignores an existing `KNOWBALL_ADMIN_KEY` entry and it can stay as it is.
 
 ```sh
 mkdir -p ~/know-ball/backups
@@ -40,7 +40,7 @@ printf 'KNOWBALL_DB_PASSWORD=%s\n' "$(openssl rand -hex 24)" > ~/know-ball/.env
 chmod 600 ~/know-ball/.env
 ```
 
-Never change `KNOWBALL_DB_PASSWORD` after the first start: Postgres keeps the one it was created with.
+Never change `KNOWBALL_DB_PASSWORD` after the first start. Postgres keeps the one it was created with.
 
 Optional: `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` send traces, metrics and logs to
 Grafana Cloud ([observability](../docs/observability.md#production-grafana-cloud)).
@@ -166,7 +166,7 @@ python3 deploy/operations.py restore --backup /absolute/path/to/backup-bundle
 The drill checks checksums before starting Docker, creates a private temporary network and new database/API
 containers, mounts only extracted backup photos, binds the API to a random loopback port and removes only its
 own resources. It never restores into production or starts an importer. The cloned database contains anonymous
-game history and puzzle answers: handle the bundle as private data.
+game history and puzzle answers, so handle the bundle as private data.
 
 **Record gate evidence:** attach the workflow run URL and timestamps to
 [the launch checklist](../docs/archive/implementation-plan.md#8-whats-left). `ImportRuns` has no trigger field, so

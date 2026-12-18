@@ -5,7 +5,7 @@ using KnowBall.Domain;
 namespace KnowBall.Application.Import;
 
 /// <summary>
-/// Joins players to their ids in other sources and adds what only the linking source knows:
+/// Joins players to their ids in other sources and adds what only the linking source has:
 /// where they were born. An NBA id also gives the player a headshot. In the NBA the linking source names the
 /// birthplace; elsewhere the league's own record does, and only the point (and a missing name) is filled in.
 /// </summary>

@@ -116,8 +116,8 @@
 /*
  * The night theme: the same set printed in reverse, navy stock with cream ink and brighter trim. It follows the
  * system setting unless the footer switch picks one (data-theme on <html>, set before first paint in index.html).
- * Swapping the primitives turns every navy line cream and every cream ground navy, so components need no changes;
- * "inverse" pieces (a selected pill, a card back) come out light, as selected things should.
+ * Swapping the base colour variables turns every navy line cream and every cream ground navy, so components need
+ * no changes. "Inverse" pieces, such as a selected pill or a card back, come out light, as selected things should.
  */
 :root[data-theme="dark"] {
   --navy: #f1e6c8;

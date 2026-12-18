@@ -19,7 +19,7 @@ public sealed class ImportOptions
     public string Leagues { get; set; } = "nba,nfl,mlb,nhl";
     /// <summary>NBA roster source: "espn" (live), "seed" (bundled sample) or "nba-stats" (the league's own feed, down since October 2026).</summary>
     public string Source { get; set; } = "espn";
-    /// <summary>Source to try if the primary one fails, e.g. "seed" on a fresh dev machine. Empty = none.</summary>
+    /// <summary>Source to try if the primary one fails, such as "seed" on a fresh dev machine. Empty means none.</summary>
     public string? FallbackSource { get; set; }
     /// <summary>Local time of day for the nightly run.</summary>
     public TimeOnly DailyAt { get; set; } = new(4, 0);
@@ -237,5 +237,5 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
         $"Import #{run.Id} [{run.Source}] {run.Status}: " +
         $"{run.TeamsUpserted} teams, {run.PlayersInserted} new, {run.PlayersUpdated} updated, " +
         $"{run.PlayersDeactivated} deactivated, {run.TeamChanges} team changes" +
-        (run.Error is null ? "" : $" — {run.Error}");
+        (run.Error is null ? "" : $". Error: {run.Error}");
 }

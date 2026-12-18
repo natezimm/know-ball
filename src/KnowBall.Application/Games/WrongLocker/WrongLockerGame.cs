@@ -50,7 +50,7 @@ public static class LockerKinds
 /// <para>
 /// The generator refuses a room unless it can prove the answer: the three share the link, the odd player is known
 /// not to (his school or draft year is on record, and for a team link he never played for that franchise), and no
-/// other three of the four share anything at all that the generator knows of, including softer links such as a
+/// other three of the four share anything at all that the generator has on record, including softer links such as a
 /// franchise, an All-Star selection or the Hall of Fame. A player is in at most one room a day, so a tap names its room.
 /// </para>
 /// <para>

@@ -24,7 +24,7 @@ public static class NameNormalizer
 
             var c = ch switch
             {
-                'ı' => 'i', // Turkish dotless i (Şengün etc.)
+                'ı' => 'i', // Turkish dotless i, as in Şengün
                 'ø' or 'Ø' => 'o',
                 'đ' or 'Đ' => 'd',
                 'ł' or 'Ł' => 'l',

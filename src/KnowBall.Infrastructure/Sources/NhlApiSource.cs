@@ -204,7 +204,7 @@ internal static class NhlApiFiles
     public static string Player(string id) => $"players/{id}.json";
     public static string Roster(string team) => $"rosters/{team}.json";
 
-    /// <summary>The answer, or null when there is none (a player id the site no longer knows).</summary>
+    /// <summary>The answer, or null when there is none (a player id the site no longer lists).</summary>
     public static async Task<JsonDocument?> OpenAsync(HttpClient http, NhlApiOptions opts, string file, string url, CancellationToken ct)
     {
         var pause = TimeSpan.FromSeconds(Math.Max(0, opts.RetryPauseSeconds));
@@ -219,7 +219,7 @@ internal static class NhlApiFiles
         var response = await http.GetAsync(new Uri(url), HttpCompletionOption.ResponseHeadersRead, ct);
         if (response.StatusCode == HttpStatusCode.TooManyRequests && pause > TimeSpan.Zero)
         {
-            // Still turned away once the quick retries are spent: the site wants a longer rest before one more try.
+            // Still turned away once the quick retries are spent: the site needs a longer pause before one more try.
             response.Dispose();
             await Task.Delay(pause, ct);
             response = await http.GetAsync(new Uri(url), HttpCompletionOption.ResponseHeadersRead, ct);

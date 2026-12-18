@@ -231,9 +231,9 @@ production operations remain open in section 8.
 
 ### Later: Phase 2 (not scheduled)
 
-- **Fourth game — Numbers Don't Lie, proposed**: begin with the four-league content proof and prototype in
+- **Fourth game, Numbers Don't Lie, proposed**: begin with the four-league content proof and prototype in
   its [implementation plan](numbers-dont-lie-implementation-plan.md). The active release remains three games.
-- **Who's That Sportsman? — deferred**: revisit only with a stronger photo/cutout approach; no current implementation or launch requirement.
+- **Who's That Sportsman? is deferred**: revisit only with a stronger photo/cutout approach; no current implementation or launch requirement.
 - **Numbers Don't Lie (formerly Stat Quiz)**: proposed five-question daily quiz across NBA, NFL, MLB and NHL,
   four choices, untimed scoring and explanations after submission. Source proof, reviewed content and
   server-persisted progress precede launch. The dedicated plan supersedes the old ten-question/timer proposal.
@@ -319,7 +319,7 @@ The CI Docker job exercises a fixture backup/restore, with the three-game launch
 production workflow. Until a production run and GCP snapshot review are recorded, the gates below remain open.
 Import runs do not currently store their trigger; scheduled-run evidence requires log/timestamp correlation.
 
-### Photo-game decision — October 20, 2026
+### Photo-game decision: October 20, 2026
 
 The five prepared photos did not produce cutouts of acceptable quality. Who's That and its upload workflow
 are removed from active scope. Earlier preparation is recoverable from Git history and the saved media packs;
@@ -329,11 +329,11 @@ no production data or saved packs are deleted. See [future games](future-games.m
 
 | Done | Gate | Acceptance evidence to record |
 | --- | --- | --- |
-| [ ] | **Production nightly imports — Milestone 0** | Production `ImportRuns` rows and worker logs show two successive scheduled 04:00 America/New_York runs succeeding, with full history present and current-player headshots. Check October 17 and 18 first; if either fails, use the next successful consecutive pair. Distinguish scheduled runs from startup/manual imports and confirm puzzle queues were replenished. Use the query in [deploy/README.md, step 6](../../deploy/README.md#6-first-deploy). |
+| [ ] | **Production nightly imports, Milestone 0** | Production `ImportRuns` rows and worker logs show two successive scheduled 04:00 America/New_York runs succeeding, with full history present and current-player headshots. Check October 17 and 18 first; if either fails, use the next successful consecutive pair. Distinguish scheduled runs from startup/manual imports and confirm puzzle queues were replenished. Use the query in [deploy/README.md, step 6](../../deploy/README.md#6-first-deploy). |
 | [ ] | **Backups configured** | Dated confirmation of the VM backup cron, a successful nonempty database dump, retention, and a GCP disk snapshot schedule covering database and photos. Setup is in [deploy/README.md, step 7](../../deploy/README.md#7-nightly-backups). |
 | [ ] | **Recovery verified** | Restore a database backup and matching photos into an isolated environment; record backup/snapshot timestamps, restored puzzle counts, verification of any archived legacy media and a game playthrough. Keep production untouched during the drill. |
-| [ ] | **Real-phone gameplay — Milestones 1 and 4** | Record device/browser and date for iOS Safari and Android Chrome: play each available game, use player search/on-screen keyboard, reload/resume, finish and share; check scrolling and dialogs. |
-| [ ] | **Installed PWA — Milestone 4** | On iOS and Android, install from the browser, launch from the home screen and verify an updated deployment reaches the installed copy. Record versions/commit and results. Shell caching does not provide offline gameplay; APIs remain network-only. |
+| [ ] | **Real-phone gameplay, Milestones 1 and 4** | Record device/browser and date for iOS Safari and Android Chrome: play each available game, use player search/on-screen keyboard, reload/resume, finish and share; check scrolling and dialogs. |
+| [ ] | **Installed PWA, Milestone 4** | On iOS and Android, install from the browser, launch from the home screen and verify an updated deployment reaches the installed copy. Record versions/commit and results. Shell caching does not provide offline gameplay; APIs remain network-only. |
 
 **Release rule:** complete production operations and real-device/PWA checks for Letter Jacket, Scouting Report and
 Career Path. A fourth game and photo content are not release requirements. Desktop Chromium tests do not

@@ -12,7 +12,7 @@ public sealed class SeedFileOptions
 
 /// <summary>
 /// Offline source for local development, CI and demos: a small hand-written list of
-/// well-known players plus the full team reference list. Not a source of truth.
+/// well-known players plus the full team reference list. Do not treat its facts as authoritative.
 /// </summary>
 public sealed class SeedFilePlayerSource(IOptions<SeedFileOptions> options) : IPlayerSource
 {

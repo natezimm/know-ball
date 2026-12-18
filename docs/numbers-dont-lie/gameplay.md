@@ -1,64 +1,64 @@
 # Numbers Don't Lie gameplay
 
-The fourth home card opens `/numbers-dont-lie`. The old hosted preview redirects here. The Angular app no longer ships the prototype question bank or its answer keys.
+The home card opens `/numbers-dont-lie`. The old hosted preview redirects there. The Angular app does not ship the prototype question bank or its answer keys.
 
-The API supplies a shared five-question daily round (Eastern date) and custom practice across NBA, NFL, MLB and NHL. Practice supports multiple leagues, topics and optional season-year bounds. Answers, score, current position and unacknowledged explanations persist in `NumbersPlays`; reloads and API restarts retain progress. The server scores answers and only reveals solutions for answered questions. Answer request IDs and revision checks protect retries and concurrent tabs. Continue acknowledgements cannot skip questions.
+The API serves a shared five-question daily round, picked by Eastern date, and custom practice across the NBA, NFL, MLB and NHL. A practice round can mix leagues and topics and can set first and last season years. The server saves answers, the score, the current question and any explanation the player has not yet closed in `NumbersPlays`, so a reload or an API restart keeps a player's progress. The server scores each answer and sends a solution only for a question the player has answered. Answer request ids and a revision check stop a retry or a second tab from answering twice. A player cannot skip a question by sending Continue.
 
-`X-Anon-Id` identifies the browser using the existing anonymous-player interceptor. Round reads and writes require that same ID; this is browser identity, not account authentication. Clearing browser storage loses access. Existing prototype progress is not imported. Practice links expire after 30 days; expired rows are not yet automatically deleted.
+`X-Anon-Id`, sent by the app's anonymous-player interceptor, identifies the browser. Reading or writing a round needs that same id. It identifies a browser and does not authenticate an account. Clearing browser storage loses access to saved rounds. The game did not import progress from the prototype. A practice link expires after 30 days. Nothing deletes expired rows yet.
 
-The database initializer applies the Postgres migration that creates `NumbersPlays`. SQLite's development schema version is now 5. No new hosting service or environment variable is required.
+The Postgres migration that creates `NumbersPlays` runs when the API starts, and the SQLite schema version went up with it. The game needs no new hosting service or environment variable.
 
 ## Content scope
 
-The game launched with 88 questions, 22 per league, comprising six stats, five awards, six championship teams and five season clues. The embedded `Data/numbers-questions.json` extends the original 56-question prototype bank with 32 source-checked historical questions. Each league/topic combination now has enough distinct facts for a five-question practice round without year bounds. Narrow year ranges can still exhaust the bank.
+The game launched with 88 questions, 22 per league: six stats, five awards, six championship teams and five season clues. The embedded `Data/numbers-questions.json` took the 56 questions of the prototype bank and added 32 source-checked historical questions. Each league and topic pair has enough distinct facts for a five-question practice round with no year limits. A narrow year range can still run out of questions.
 
-The original prototype catalogue remains a design fixture. The server bank retains source attribution and prototype review status, using the established selection algorithm with `requireApproved: false`. Daily snapshots freeze selected questions, opaque question IDs and shuffled opaque option IDs on first access. Existing saved rounds do not change when the bank expands. The new historical facts were checked on October 25, 2026 against the linked NBA/NHL histories, team championship histories, MLB postseason histories, Baseball Almanac MVP records and EDSFootball AP MVP records. NFL championship clues use the season year and explain the following calendar year's Super Bowl date.
+The prototype catalogue is kept as a design fixture. The server bank keeps each question's source and its prototype review status, and selection runs with `requireApproved: false`. On first read, a daily round saves its questions, with opaque question ids and shuffled opaque option ids. A saved round does not change when the bank grows. The 32 historical facts were checked on October 25, 2026 against the linked NBA and NHL histories, team championship histories, MLB postseason histories, Baseball Almanac MVP records and EDSFootball AP MVP records. An NFL championship clue uses the season year, and its explanation gives the Super Bowl date in the next calendar year.
 
-The approved-content queue from the previous PR remains separate and disabled by default. Connecting approved queued content, enlarging the bank, repeat avoidance across practice rounds, cumulative stats and archive browsing remain follow-up work. Individual round scores, explanations and spoiler-free result sharing are available now.
+The approved-content queue is separate and off by default. Still to build: feeding the game from the approved queue, a larger bank, repeat avoidance across practice rounds, more stats and an archive. Round scores, explanations and spoiler-free share text work today.
 
 ### Pack 1: records, nicknames and history
 
-The November 2026 pack adds 120 questions, 30 per league, in two new topics. `history` covers records, famous numbers ("How many career points did Wayne Gretzky score?"), firsts, trophies, famous moments and last season's champion. `nicknames` asks whose nickname a famous one was. Every question is four-choice trivia with a linked source, checked on November 2, 2026. The pack brought the bank to 216 questions.
+The November 2026 pack added 120 questions, 30 per league, in two new topics. `history` covers records, famous numbers ("How many career points did Wayne Gretzky score?"), firsts, trophies, famous moments and last season's champion. `nicknames` asks whose nickname a famous one was. Every question is four-choice trivia with a linked source, checked on November 2, 2026. The pack brought the bank to 216 questions.
 
-- **Daily rounds use pack questions only.** The original 96 questions carry `"dailyEligible": false`, so they stay in Practice but no longer appear in the daily round. A question without the field is daily-eligible.
-- **No season for timeless topics.** `history` and `nicknames` questions may leave out `season`, and the page never shows one for them. A practice round with year bounds leaves them out.
-- **Last season rotates out.** A question about last season's champion has a `recheckBy` date. Selection skips it after that date, until someone updates it.
+- **Daily rounds use pack questions only.** The original 96 questions carry `"dailyEligible": false`, so they stay in Practice and never appear in the daily round. A question without the field is daily-eligible.
+- **No season for timeless topics.** `history` and `nicknames` questions may leave out `season`, and the page never shows one for them. A practice round with year limits leaves them out.
+- **Last season rotates out.** A question about last season's champion has a `recheckBy` date. Selection skips it after that date until someone updates it.
 - **One feat per round.** A record question and the famous-number question about the same feat share a `factFamily`, so a round never holds both.
 
 ### Playoff Moments
 
-The first Playoff Moments pack introduced six questions per league. They replace the Stats topic and use the starting year of the season for year filters. Former Seasons prompts about awards and records were rewritten and moved into Awards and History. The duplicate Wilt Chamberlain 100-point prompt and the NHL expansion-year question were removed. That change brought the bank to 214 questions, with 120 eligible for Daily before recheck dates. Previously saved rounds still use their original questions.
+The first Playoff Moments pack added six questions per league. Playoff Moments replaced the Stats topic, and its year filter uses the year the season started. Season prompts about awards and records were rewritten and moved into Awards and History. The duplicate Wilt Chamberlain 100-point prompt and the NHL expansion-year question were removed. That change left the bank at 214 questions, 120 of them eligible for Daily before their recheck dates. Rounds saved before the change keep their original questions.
 
 ### Awards, Teams and Playoff Moments expansion
 
-The November 5 expansion adds 48 Practice questions, four per league in each of Awards, Teams and Playoff Moments. The bank now has 262 questions, including ten Playoff Moments per league. Awards include rookie, defensive, reserve, comeback, managerial and postseason honors. Teams questions use championship opponents or recognizable title runs as clues. Each addition has four alternatives, a short explanation and an official league or team source checked on November 5, 2026. The new questions retain the bank’s prototype review status and are Practice-only.
+The November 5 expansion added 48 Practice questions, four per league in each of Awards, Teams and Playoff Moments. The bank has 262 questions, with ten Playoff Moments per league. Awards cover rookie, defensive, reserve, comeback, manager and postseason honors. Teams questions use a championship opponent or a known title run as the clue. Each new question has four choices, a short explanation and an official league or team source checked on November 5, 2026. The new questions keep the bank's prototype review status and are Practice-only.
 
-Related championship and playoff facts share a fact family. The six-question NBA playoff window used by replay tests is now 1991–2015, preserving coverage of exhaustion, explicit repeats, saved filters and start retries as the bank grows.
+Related championship and playoff facts share a fact family. The replay tests use a six-question NBA playoff window of 1991–2015, so they still cover running out, explicit repeats, saved filters and start retries as the bank grows.
 
 ## Streaks
 
-Daily rounds return `dailyStreak`: the Eastern days in a row, ending today or yesterday, on which this browser finished the daily round. An unfinished round today does not break a streak that ran through yesterday. It is counted from the saved `NumbersPlays` rows, so no migration is needed. The page shows it on the results screen and in the share text, and shows a hot streak after three correct answers in a row.
+Daily rounds return `dailyStreak`: the Eastern days in a row, ending today or yesterday, on which this browser finished the daily round. An unfinished round today does not break a streak that ran through yesterday. The server counts it from the saved `NumbersPlays` rows, so it needed no migration. The page shows the streak on the results screen and in the share text, and shows a hot streak after three correct answers in a row.
 
 ## Question quality and variety
 
-The October 26 content pass revised 48 of the 88 slots without increasing the bank size:
+The October 26 content pass rewrote 48 of the 88 questions and kept the bank at 88:
 
-- All 24 stat questions get clearer wording and explanations comparing actual totals. Eight now ask which player finished closest to a round-number target (two per league). The validator calculates absolute distances and rejects tied winners or incorrect answer keys.
-- Twelve championship questions now include the Finals, World Series or Super Bowl opponent. Their explanations add the series result or clarify the NFL season/calendar-year distinction. The named opponent is removed from the choices so it cannot serve as an obviously impossible distractor.
-- Two repeated Tom Brady MVP questions become Troy Polamalu and Aaron Donald Defensive Player of the Year questions, with team sources and defenders as distractors. Ten other award explanations lose generic filler.
+- All 24 stat questions got clearer wording, and their explanations compare the real totals. Eight ask which player finished closest to a round-number target, two per league. The validator works out each distance and rejects a tie or a wrong answer key.
+- Twelve championship questions name the opponent in the Finals, World Series or Super Bowl. Their explanations add the series result or explain the gap between an NFL season and its Super Bowl's calendar year. The named opponent is left out of the choices, so it cannot be a choice the clue already rules out.
+- Two repeated Tom Brady MVP questions became Defensive Player of the Year questions on Troy Polamalu and Aaron Donald, with team sources and defenders as the wrong choices. Ten other award explanations lost filler.
 
-For rounds drawn from the embedded catalogue, selection first favors topics used least often, then numerical/trivia templates used least often, with the seeded ordering breaking ties. This operates within each league's eligible pool, preserving league balance, selected topics, year bounds and fact-family exclusions. It does not guarantee every style when filters restrict the pool, or prevent repeats between separate practice rounds. The approved queue retains its existing selection behavior.
+For a round drawn from the embedded catalogue, selection picks the least-used topics first, then the least-used question types (numbers or trivia), and the seeded order breaks ties. It works inside each league's eligible pool, so league balance, chosen topics, year limits and fact-family rules still hold. When filters shrink the pool, a round may lack some question types, and two practice rounds can still repeat a question. The approved queue keeps its own selection rules.
 
-Existing saved daily/practice snapshots keep their original wording and answers. After deployment, start a new practice round to test this pass; the next newly generated daily round uses it too. No migration is needed.
+Saved daily and practice rounds keep their original wording and answers. To see this pass after a deploy, start a new practice round. The next daily round made after the deploy uses it too. It needed no migration.
 
-Editorial standard for future additions:
+Rules for new questions:
 
-- Give players something to recognize, compare or reason about. Mix statistical judgments, award winners, championship matchups and historical seasons; avoid a run of near-identical MVP recall prompts.
-- State the season, award and statistical scope precisely. Say "among these four" for comparisons that do not establish a league-wide leader. Keep NFL season years distinct from Super Bowl calendar years.
-- Use plausible alternatives from the same sport and era. Avoid joke options, answers repeated in the clue, and distractors ruled out by the clue itself.
-- Explain the answer with a useful comparison or historical detail. Source every added factual claim; retain source credit and verification status. Editing wording alone does not constitute new source verification.
-- Prefer fewer good questions to padding the bank. Difficulty remains uncalibrated until playtesting; this pass does not certify the entire bank for approved publication.
+- Give players something to recognize, compare or reason about. Mix stat judgments, award winners, championship matchups and historical seasons, and avoid a run of near-identical MVP recall prompts.
+- State the season, the award and the stat's scope exactly. Say "among these four" for a comparison that is not a league-wide leader. Keep an NFL season's year apart from its Super Bowl's calendar year.
+- Make every wrong choice a real player or team from the same sport and era. Leave out joke choices, choices repeated in the clue, and choices the clue rules out.
+- Explain the answer with a comparison or a historical detail. Give a source for every new fact, and keep each question's source credit and check status. Rewording a question does not count as checking its source again.
+- Prefer fewer good questions to a padded bank. Difficulty has not been rated yet and needs playtesting. This pass does not approve the whole bank for publication.
 
 ## Verification
 
-Content tests validate the embedded bank and all 465 nonempty league/topic filter combinations, and check that daily rounds draw only daily-eligible questions. Integration tests exercise shared daily content, ownership, hidden unanswered solutions (including opaque question IDs), saved feedback, scoring, answer retry after completion, practice start retries and conflicting start filters. Browser tests play all five questions, wait for each new question before selecting its answer, reload between feedback and continuation, resume completed results, start NBA-only practice, check mobile overflow and verify the legacy preview redirect and removed answer-bank URL.
+Content tests check the embedded bank and all 465 non-empty league and topic filter combinations, and check that daily rounds use only daily-eligible questions. Integration tests cover the shared daily round, ownership, hidden solutions to unanswered questions (opaque question ids included), saved feedback, scoring, an answer retry after the round ends, practice start retries and conflicting start filters. Browser tests play all five questions, wait for each new question before answering it, reload between feedback and Continue, resume finished results, start an NBA-only practice round, check for overflow on a phone, and check the old preview redirect and the removed answer-bank URL.

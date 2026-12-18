@@ -132,7 +132,7 @@ static string? GetArg(string[] args, string name)
     return null;
 }
 
-// --once, --nightly, --source, --leagues, --history and --no-history are ours; everything else (e.g. --Import:DailyAt=03:00) goes to configuration.
+// --once, --nightly, --source, --leagues, --history and --no-history are ours; everything else, such as --Import:DailyAt=03:00, goes to configuration.
 static string[] StripOwnArgs(string[] args)
 {
     var rest = new List<string>();
