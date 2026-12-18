@@ -56,6 +56,22 @@ public sealed class LetterJacketApiTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Giving_up_returns_the_finished_round_with_its_word()
+    {
+        var gameId = await StartGameAsync();
+        (await GuessAsync(gameId, "about")).EnsureSuccessStatusCode();
+
+        var response = await _client.PostAsync($"/api/letter-jacket/games/{gameId}/give-up", null);
+
+        response.EnsureSuccessStatusCode();
+        var state = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal((true, false, 1), (state.GetProperty("complete").GetBoolean(), state.GetProperty("won").GetBoolean(), state.GetProperty("guesses").GetArrayLength()));
+        Assert.Equal(5, state.GetProperty("answer").GetString()!.Length);
+        Assert.Equal(HttpStatusCode.Conflict, (await GuessAsync(gameId, "other")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync("/api/letter-jacket/games/nope/give-up", null)).StatusCode);
+    }
+
+    [Fact]
     public async Task Starting_a_game_returns_only_an_id_length_and_attempt_limit()
     {
         var response = await _client.PostAsJsonAsync("/api/letter-jacket/games", new { wordLength = 4 });

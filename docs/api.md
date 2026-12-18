@@ -179,6 +179,7 @@ states from each Census region, so the five spread over at least three regions.
 | `GET /api/letter-jacket/games/{id}` | A saved round, for resuming after a reload |
 | `POST /api/letter-jacket/games/{id}/guesses` | `{ "word": "pitch", "requestId": "<uuid>" }` |
 | `POST /api/letter-jacket/games/{id}/hint` | A category or letter hint |
+| `POST /api/letter-jacket/games/{id}/give-up` | Ends the round as a loss and returns the saved round, word included, in the shape of `GET` |
 
 Rounds are stored in the database, so attempts and hints survive API restarts. A guess that is not a real word
 is reported as invalid and costs nothing. Retrying the same word with the same `requestId` returns its original

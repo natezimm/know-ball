@@ -19,20 +19,14 @@ public static class LetterJacketEndpoints
             .WithSummary("Start a game with a random 4, 5 or 6 letter sports word. The answer is not returned.");
 
         games.MapGet("/{gameId}", async (string gameId, LetterJacketGameService service, CancellationToken ct) =>
-            {
-                var outcome = await service.GetGameAsync(gameId, ct);
-                if (!outcome.Ok) return Failure(outcome.Failure, outcome.Error);
-                var state = outcome.Result!;
-                return Results.Ok(new
-                {
-                    state.GameId, state.WordLength, state.MaxAttempts,
-                    Guesses = state.Guesses.Select(g => new { g.RequestId, g.Word,
-                        Score = g.Score.Select(s => s.ToString().ToLowerInvariant()).ToArray() }),
-                    state.Complete, state.Won, state.Answer,
-                    LetterHint = state.LetterHint is null ? null : HintResponse.From(state.LetterHint),
-                });
-            })
+                Saved(await service.GetGameAsync(gameId, ct)))
             .WithName("ResumeLetterJacketGame");
+
+        games.MapPost("/{gameId}/give-up", async (string gameId, LetterJacketGameService service, CancellationToken ct) =>
+                Saved(await service.GiveUpAsync(gameId, ct)))
+            .RequireRateLimiting(RateLimits.LetterJacketPlay)
+            .WithName("GiveUpLetterJacketGame")
+            .WithSummary("End the round as a loss and return it with the word, in the same shape as resuming it.");
 
         games.MapPost("/{gameId}/guesses", async (string gameId, GuessRequest? request, LetterJacketGameService service, CancellationToken ct) =>
             {
@@ -56,6 +50,21 @@ public static class LetterJacketEndpoints
             .WithSummary("Reveal the answer's category, or one letter the player has not placed yet.");
 
         return api;
+    }
+
+    /// <summary>A saved round as the browser rebuilds its board from it; the word only once the round is over.</summary>
+    private static IResult Saved(LetterJacketOutcome<LetterJacketState> outcome)
+    {
+        if (!outcome.Ok) return Failure(outcome.Failure, outcome.Error);
+        var state = outcome.Result!;
+        return Results.Ok(new
+        {
+            state.GameId, state.WordLength, state.MaxAttempts,
+            Guesses = state.Guesses.Select(g => new { g.RequestId, g.Word,
+                Score = g.Score.Select(s => s.ToString().ToLowerInvariant()).ToArray() }),
+            state.Complete, state.Won, state.Answer,
+            LetterHint = state.LetterHint is null ? null : HintResponse.From(state.LetterHint),
+        });
     }
 
     private static bool TryParseHintType(string? value, out LetterJacketHintType type)
