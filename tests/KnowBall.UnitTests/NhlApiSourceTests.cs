@@ -92,11 +92,11 @@ public class NhlApiSourceTests
         Assert.Equal("D", charlie.Position);
         Assert.Equal("4", charlie.JerseyNumber);
 
-        // Former teams point at the team they became, with its conference; a new nickname gets no logo.
+        // Former teams point at the team they became, with its conference, and wear their own logo from the NHL's archive.
         var quebec = snapshot.Teams.Single(t => t.Key == "QUE");
         Assert.Equal(("COL", 1990, 1990), (quebec.FranchiseKey, quebec.ActiveFrom, quebec.ActiveTo));
         Assert.Equal(("Quebec", "Nordiques", "Western"), (quebec.Team.City, quebec.Team.Name, quebec.Team.Conference));
-        Assert.Null(quebec.Team.LogoUrl);
+        Assert.Equal("https://assets.nhle.com/logos/nhl/svg/QUE_19791980-19941995_light.svg", quebec.Team.LogoUrl);
         Assert.Equal("CAR", snapshot.Teams.Single(t => t.Key == "HFD").FranchiseKey);
         Assert.Equal(32, snapshot.Teams.Count(t => t.FranchiseKey is null && t.Team.LogoUrl is not null));
     }

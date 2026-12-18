@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<HistoryImportService>();
         services.AddScoped<CrosswalkImportService>();
         services.AddScoped<PlayerSearchService>();
+        services.AddScoped<PuzzleLogoFiller>();
         services.AddSingleton(_ => LetterJacketWordBank.LoadEmbedded());
         services.AddScoped<LetterJacketGameService>();
 
