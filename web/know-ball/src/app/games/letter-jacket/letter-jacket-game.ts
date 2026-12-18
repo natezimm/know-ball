@@ -260,8 +260,14 @@ export class LetterJacketGame {
       },
       error: (error) => {
         if (error instanceof HttpErrorResponse && error.status === 404) { this.expire(); return; }
-        this.status.set('playing');
-        this.message.set(serverMessage(error) ?? 'Could not show the word. Please try again.');
+        const failure = serverMessage(error) ?? 'Could not show the word. Please try again.';
+        // A rate limit saved nothing; anything else may have ended the round, so read it back from the server.
+        if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 429)) {
+          this.status.set('playing');
+          this.message.set(failure);
+          return;
+        }
+        this.reconcile(failure);
       },
     });
   }
