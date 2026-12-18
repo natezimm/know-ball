@@ -125,7 +125,7 @@ function atRest(): boolean {
                     <span id="shell-hint-cost" class="cost">{{ limitsMisses() ? 'Costs a miss' : 'Uses a guess' }}</span>
                   }
                   @if (giveUp()) {
-                    <button type="button" class="kb-link give-up" [disabled]="store.busy()" (click)="open(giveUpDialog)">Show the answer</button>
+                    <button type="button" class="kb-link give-up" [disabled]="store.busy()" (click)="open(giveUpDialog)">Show answer</button>
                   }
                 </div>
               }

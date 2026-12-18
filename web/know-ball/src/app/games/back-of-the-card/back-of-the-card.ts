@@ -122,7 +122,7 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
           Each wrong guess uncovers the next part of the card: first his team each season, then his position and height,
           then the awards stamped on his best seasons, then his draft and {{ hockey() ? 'country' : 'college' }}. Your last guess sees the whole card.
         </p>
-        <p>Stuck? Skip for a clue uncovers the next part for one guess, and Show the answer ends the round as a loss.</p>
+        <p>Stuck? Skip for a clue uncovers the next part for one guess, and Show answer ends the round as a loss.</p>
         @if (hockey()) {
           <p>
             Stats are season totals: games played, then goals, assists, points and plus-minus for a skater, or wins,

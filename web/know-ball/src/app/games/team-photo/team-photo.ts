@@ -214,7 +214,7 @@ export function photoRows(
           </p>
           <p>Practice rounds use other playoff teams since 1981–82.</p>
         }
-        <p>Stuck? Show initials puts one blank starter's initials in the photo for one miss, and Show the answer ends the round as a loss.</p>
+        <p>Stuck? Show initials puts one blank starter's initials in the photo for one miss, and Show answer ends the round as a loss.</p>
       </div>
 
       @if (state()?.answer) {

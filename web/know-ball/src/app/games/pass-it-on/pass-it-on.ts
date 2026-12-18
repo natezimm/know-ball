@@ -154,7 +154,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
           misses ends the game.
         </p>
         <p>Par is the fewest links that join the two. It is revealed at the end, with one chain that makes it.</p>
-        <p>Stuck? Show the answer ends the round as a loss and shows a chain that works.</p>
+        <p>Stuck? Show answer ends the round as a loss and shows a chain that works.</p>
       </div>
 
       @if (state(); as s) {

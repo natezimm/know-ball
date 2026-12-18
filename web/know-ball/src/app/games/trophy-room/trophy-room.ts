@@ -114,7 +114,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
           Each miss opens a hint on every empty trophy: first the winner's team, then his position, then his line that
           season.
         </p>
-        <p>Stuck? Skip for a clue opens the next hint for one miss, and Show the answer ends the round as a loss.</p>
+        <p>Stuck? Skip for a clue opens the next hint for one miss, and Show answer ends the round as a loss.</p>
         <p>Practice rounds pick any season from the shelf's past.</p>
       </div>
 

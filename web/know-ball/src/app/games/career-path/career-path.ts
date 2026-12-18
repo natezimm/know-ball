@@ -61,7 +61,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
           Each wrong guess opens the next hint (position, draft, college, initials) and tells you which of these stops
           your guess also made.
         </p>
-        <p>Stuck? Skip for a clue opens the next hint for one guess, and Show the answer ends the round as a loss.</p>
+        <p>Stuck? Skip for a clue opens the next hint for one guess, and Show answer ends the round as a loss.</p>
         <p>A team that moved or changed its name appears as it was at the time, with a lettered badge in place of a logo.</p>
       </div>
 

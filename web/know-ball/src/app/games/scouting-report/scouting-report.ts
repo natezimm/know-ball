@@ -93,7 +93,7 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
           <li><i class="miss"></i><span><b>Tan</b> is wrong.</span></li>
         </ul>
         <p>An arrow on height, age or number points toward the answer: ▲ means the answer is higher.</p>
-        <p>Stuck? Show the answer ends the round as a loss.</p>
+        <p>Stuck? Show answer ends the round as a loss.</p>
         <p class="fine">Clues use the rosters from the day the puzzle was made, so a trade since then won't change them.</p>
       </div>
 

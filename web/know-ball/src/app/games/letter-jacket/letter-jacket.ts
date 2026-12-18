@@ -149,7 +149,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
             }
           </button>
           <button type="button" class="kb-link give-up" [disabled]="game.status() !== 'playing'" (mousedown)="$event.preventDefault()" (click)="open(giveUpDialog)">
-            Show the word
+            Show word
           </button>
         </div>
       }
@@ -187,7 +187,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
           <li><i class="close"></i><span><b>Striped mustard</b>: the letter is in the word, somewhere else.</span></li>
           <li><i class="miss"></i><span><b>Tan</b>: the letter is not in the word.</span></li>
         </ul>
-        <p>Stuck? The Category and Letter hints are free and never use up a guess. Show the word ends the game as a loss.</p>
+        <p>Stuck? The Category and Letter hints are free and never use up a guess. Show word ends the game as a loss.</p>
         <p class="fine">A new word every game, as often as you like. Stats are kept in this browser for each word length.</p>
       </div>
     </dialog>
@@ -302,7 +302,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     }
 
     .hints { display: flex; align-items: center; gap: 8px; min-height: 34px; }
-    .hints .give-up { margin-left: auto; color: var(--muted); }
+    .hints .give-up { margin-left: auto; color: var(--muted); white-space: nowrap; }
     .hints .give-up:hover:not(:disabled) { color: var(--bad); }
     .toolbar { flex-wrap: wrap; }
     .lengths { display: flex; align-items: center; gap: 12px; }
