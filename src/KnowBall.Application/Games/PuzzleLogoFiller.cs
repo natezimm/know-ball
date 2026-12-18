@@ -6,8 +6,9 @@ namespace KnowBall.Application.Games;
 /// <summary>
 /// A puzzle's payload is frozen when it is queued, team logos and all, so a team that gains a logo later (an old name
 /// given its franchise's) would still show a lettered badge for the month of dailies already queued. This fills in
-/// the missing logo of each team in a daily puzzle's payload from the team as it is now. It only adds a logo where
-/// there was none, matching the team by abbreviation and full name, and never touches the answer.
+/// the missing logo of each team in a daily puzzle from the team as it is now: in the payload, and in the secret, where
+/// hints shown later keep their teams (Trophy Room's winners). It only adds a logo where there was none, matching the
+/// team by abbreviation and full name, so nothing else in the puzzle, the answer included, changes.
 /// </summary>
 public sealed class PuzzleLogoFiller(ITriviaDb db)
 {
@@ -25,21 +26,29 @@ public sealed class PuzzleLogoFiller(ITriviaDb db)
         if (logos.Count == 0) return 0;
 
         var puzzles = await db.Puzzles
-            .Where(p => p.Date != null && p.PayloadJson.Contains("\"abbreviation\""))
+            .Where(p => p.Date != null && (p.PayloadJson.Contains("\"abbreviation\"") || p.SecretJson.Contains("\"abbreviation\"")))
             .ToListAsync(ct);
 
         var changed = 0;
         foreach (var puzzle in puzzles)
         {
-            if (JsonNode.Parse(puzzle.PayloadJson) is not { } payload) continue;
-            if (!Fill(payload, puzzle.LeagueId, logos)) continue;
-            puzzle.PayloadJson = payload.ToJsonString(GameJson.Options);
+            var payload = Filled(puzzle.PayloadJson, puzzle.LeagueId, logos);
+            var secret = Filled(puzzle.SecretJson, puzzle.LeagueId, logos);
+            if (payload is null && secret is null) continue;
+            puzzle.PayloadJson = payload ?? puzzle.PayloadJson;
+            puzzle.SecretJson = secret ?? puzzle.SecretJson;
             changed++;
         }
 
         if (changed > 0) await db.SaveChangesAsync(ct);
         return changed;
     }
+
+    /// <summary>The JSON with its teams' missing logos filled in, or null when it has none to fill.</summary>
+    private static string? Filled(string json, int leagueId, IReadOnlyDictionary<(int, string, string), string> logos) =>
+        json.Contains("\"abbreviation\"", StringComparison.Ordinal) && JsonNode.Parse(json) is { } node && Fill(node, leagueId, logos)
+            ? node.ToJsonString(GameJson.Options)
+            : null;
 
     /// <summary>Gives every team object under <paramref name="node"/> that has no logo the one its team has now.</summary>
     internal static bool Fill(JsonNode? node, int leagueId, IReadOnlyDictionary<(int, string, string), string> logos)

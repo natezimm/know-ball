@@ -36,6 +36,8 @@ public class PuzzleLogoFillerTests : IDisposable
             var careerPuzzle = Daily(nhl, GameType.CareerPath, GameJson.Write(stops), "{\"answer\":\"PHX\"}");
             // Team Photo names its team by city and nickname.
             var photoPuzzle = Daily(nfl, GameType.TeamPhoto, """{"team":{"city":"Oakland","name":"Raiders","abbreviation":"OAK"},"slots":[]}""", "{}");
+            // Hints shown later keep their team in the secret (Trophy Room's winners).
+            photoPuzzle.SecretJson = """{"answers":[7],"hints":[{"team":{"city":"Oakland","name":"Raiders","abbreviation":"OAK"}}]}""";
             var practicePuzzle = Daily(nhl, GameType.CareerPath, GameJson.Write(stops), "{}");
             practicePuzzle.Date = null;
             practicePuzzle.Status = PuzzleStatus.Practice;
@@ -58,6 +60,9 @@ public class PuzzleLogoFillerTests : IDisposable
         Assert.Equal("{\"answer\":\"PHX\"}", puzzles[career].SecretJson);
 
         Assert.Equal("https://logos/LV.png", JsonNode.Parse(puzzles[photo].PayloadJson)!["team"]!["logoUrl"]!.GetValue<string>());
+        Assert.Equal(
+            """{"answers":[7],"hints":[{"team":{"city":"Oakland","name":"Raiders","abbreviation":"OAK","logoUrl":"https://logos/LV.png"}}]}""",
+            puzzles[photo].SecretJson);
         // Practice rounds are made fresh, so they are left alone.
         Assert.Null(JsonNode.Parse(puzzles[practice].PayloadJson)!["stops"]![1]!["logoUrl"]);
 
