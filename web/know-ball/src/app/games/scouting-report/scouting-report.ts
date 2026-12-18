@@ -77,7 +77,7 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
   imports: [Avatar, GameShell],
   providers: [GameStore],
   template: `
-    <app-game-shell name="Scouting Report" trim="var(--teal)" practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']" [shareRows]="rows()">
+    <app-game-shell name="Scouting Report" trim="var(--teal)" practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']" [shareRows]="rows()" giveUp>
       <div help>
         <p>Guess the current {{ leagueName() }} player in eight tries. Start with anyone.</p>
         <p>Every guess adds a row of seven clues, colored by how that player compares with the answer:</p>
@@ -93,6 +93,7 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
           <li><i class="miss"></i><span><b>Tan</b> is wrong.</span></li>
         </ul>
         <p>An arrow on height, age or number points toward the answer: ▲ means the answer is higher.</p>
+        <p>Stuck? Show the answer ends the round as a loss.</p>
         <p class="fine">Clues use the rosters from the day the puzzle was made, so a trade since then won't change them.</p>
       </div>
 

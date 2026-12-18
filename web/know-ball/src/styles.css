@@ -271,6 +271,8 @@ a { color: inherit; }
 .kb-dots i { width: 11px; height: 11px; border: 2px solid var(--navy); border-radius: 50%; background: var(--surface); }
 .kb-dots .miss { background: var(--navy); }
 .kb-dots .hit { background: var(--ok); }
+/* A guess spent on a hint: striped, spent but not a wrong name. */
+.kb-dots .hint { background: repeating-linear-gradient(45deg, var(--navy) 0 2px, var(--surface) 2px 4px); }
 /* Half credit: a Born and Raised round found on the second try. */
 .kb-dots .half { background: linear-gradient(90deg, var(--ok) 50%, var(--surface) 50%); }
 

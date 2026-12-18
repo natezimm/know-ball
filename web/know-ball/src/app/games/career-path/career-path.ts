@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
-import { GameState, LEAGUE_NAMES, League } from '../../core/game-api';
+import { GameState, LEAGUE_NAMES, League, isHint } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { noticeOnMiss } from '../../core/miss-notice';
 import { loadFromRoute } from '../../core/puzzle-route';
@@ -53,7 +53,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
   imports: [Avatar, GameShell],
   providers: [GameStore],
   template: `
-    <app-game-shell name="Career Path" trim="var(--mustard)" includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']" [shareRows]="rows()">
+    <app-game-shell name="Career Path" trim="var(--mustard)" includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']" [shareRows]="rows()" giveUp [hint]="hintLabel()">
       <div help>
         <p>These are all the teams one {{ leagueName() }} player has been on, in order. Name him in six guesses.</p>
         <p>The answer can be a current player or a retired one, and any player whose career ran through the same teams counts.</p>
@@ -61,6 +61,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
           Each wrong guess opens the next hint (position, draft, college, initials) and tells you which of these stops
           your guess also made.
         </p>
+        <p>Stuck? Skip for a clue opens the next hint for one guess, and Show the answer ends the round as a loss.</p>
         <p>A team that moved or changed its name appears as it was at the time, with a lettered badge in place of a logo.</p>
       </div>
 
@@ -182,7 +183,9 @@ export class CareerPath {
   protected readonly state = computed(
     () => this.store.state() as GameState<{ stops: CareerStop[] }, { hints: CareerHint[] }, CareerFeedback, CareerAnswer> | null,
   );
-  protected readonly misses = computed(() => (this.state()?.guesses ?? []).filter((g) => !g.correct).reverse());
+  protected readonly misses = computed(() => (this.state()?.guesses ?? []).filter((g) => !g.correct && !isHint(g)).reverse());
+  /** "Skip for a clue" while a hint is still closed. */
+  protected readonly hintLabel = computed(() => ((this.state()?.clues?.hints ?? []).some((h) => !h.value) ? 'Skip for a clue' : ''));
   /** Position, draft, college and initials, which every finished game has opened. */
   protected readonly answerLine = computed(() => {
     const s = this.state();
@@ -192,8 +195,8 @@ export class CareerPath {
   /** Hints already open when the puzzle loaded stay still; only those opened since turn over. */
   private readonly loaded = signal<{ puzzleId: number; open: number } | null>(null);
   protected readonly openedOnLoad = computed(() => this.loaded()?.open ?? Infinity);
-  /** One square per guess: red for a miss, green for the one that got it. */
-  protected readonly rows = computed(() => [(this.state()?.guesses ?? []).map((g) => (g.correct ? '🟩' : '🟥')).join('')]);
+  /** One square per guess: red for a miss, white for a skip, green for the one that got it. */
+  protected readonly rows = computed(() => [(this.state()?.guesses ?? []).map((g) => (g.correct ? '🟩' : isHint(g) ? '⬜' : '🟥')).join('')]);
 
   constructor() {
     loadFromRoute(this.store, 'career-path', this.puzzleId, this.league);

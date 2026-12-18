@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, afterRenderEffect, booleanAttribute, computed, effect, inject, input, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ArchiveEntry, GameApi, GameState, GameStats, LEAGUE_NAMES, League, dailyLink, isMiss } from '../../core/game-api';
+import { ArchiveEntry, GameApi, GameState, GameStats, LEAGUE_NAMES, League, dailyLink, isHint, isMiss } from '../../core/game-api';
 import { firstVisit } from '../../core/first-visit';
 import { GameStore } from '../../core/game-store';
 import { missHeadline, pointsHeadline, shareHeadline, shareText } from '../../core/share';
@@ -117,6 +117,18 @@ function atRest(): boolean {
                   (selected)="store.guess($event.id)"
                 />
               }
+              <!-- Help for a player who is stuck: a hint that spends a guess, and a way to see the answer. -->
+              @if (canHint(s) || giveUp()) {
+                <div class="assist">
+                  @if (canHint(s)) {
+                    <button type="button" class="kb-btn hint-btn" [disabled]="store.busy()" aria-describedby="shell-hint-cost" (click)="store.hint()">{{ hint() }}</button>
+                    <span id="shell-hint-cost" class="cost">{{ limitsMisses() ? 'Costs a miss' : 'Uses a guess' }}</span>
+                  }
+                  @if (giveUp()) {
+                    <button type="button" class="kb-link give-up" [disabled]="store.busy()" (click)="open(giveUpDialog)">Show the answer</button>
+                  }
+                </div>
+              }
               <!-- Right under the box the player just used, over the top of the board rather than the title. -->
               @if (store.notice(); as notice) {
                 <p class="kb-toast below" role="status">{{ notice }}</p>
@@ -169,6 +181,24 @@ function atRest(): boolean {
       <!-- On a wide screen, today's other puzzles sit beside the board. -->
       <app-today-rail [current]="railKey()" [refresh]="store.over()" />
     </div>
+
+    <dialog #giveUpDialog class="kb-dialog" aria-labelledby="shell-give-up-title" (click)="closeOnBackdrop($event)">
+      <div class="kb-dialog-head">
+        <h2 id="shell-give-up-title">Show the answer?</h2>
+        <button type="button" class="kb-close" aria-label="Close" (click)="shut(giveUpDialog)">×</button>
+      </div>
+      <p>
+        @if (store.state()?.practice) {
+          This ends the round as a loss. Practice rounds never count toward your stats.
+        } @else {
+          This ends the round as a loss: it counts as played, not won, and ends your streak.
+        }
+      </p>
+      <div class="confirm">
+        <button type="button" class="kb-btn primary" (click)="shut(giveUpDialog); store.giveUp()">Show the answer</button>
+        <button type="button" class="kb-btn" (click)="shut(giveUpDialog)">Keep playing</button>
+      </div>
+    </dialog>
 
     <dialog #helpDialog class="kb-dialog" aria-labelledby="shell-help-title" (click)="closeOnBackdrop($event)">
       <div class="kb-dialog-head">
@@ -265,6 +295,12 @@ function atRest(): boolean {
     }
 
     .guess { position: relative; }
+    /* Under the guess box: the hint on the left with what it costs, the way out on the right. */
+    .assist { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
+    .assist .cost { color: var(--muted); font-size: var(--fs-xs); }
+    .assist .give-up { margin-left: auto; color: var(--muted); }
+    .assist .give-up:hover:not(:disabled) { color: var(--bad); }
+    .confirm { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .modes { display: flex; }
     /* NBA or NFL: two tabs under the title, the edition on screen filled in. */
     .leagues { display: flex; gap: 6px; }
@@ -385,6 +421,13 @@ export class GameShell {
   readonly prompt = input('');
   /** The line over the result's name, in place of the shell's own: "4 links, par 3". */
   readonly verdictText = input('');
+  /** Whether the player may end the round early and see the answer, as a loss. */
+  readonly giveUp = input(false, { transform: booleanAttribute });
+  /**
+   * The hint button's label ("Skip for a clue"), shown while the game has a hint left to open; empty for none. The shell
+   * keeps it off the last guess, which a hint would only throw away.
+   */
+  readonly hint = input('');
 
   protected readonly stats = signal<GameStats | null>(null);
   protected readonly archive = signal<ArchiveEntry[] | null>(null);
@@ -402,12 +445,12 @@ export class GameShell {
     const marks = this.marks();
     if (marks) return marks;
     if (this.limitsMisses()) {
-      const misses = state.guesses.filter(isMiss).length;
-      return Array.from({ length: state.maxGuesses }, (_, i) => (i < misses ? 'miss' : ''));
+      const misses = state.guesses.filter(isMiss);
+      return Array.from({ length: state.maxGuesses }, (_, i) => (i < misses.length ? (isHint(misses[i]) ? 'hint' : 'miss') : ''));
     }
     return Array.from({ length: state.maxGuesses }, (_, i) => {
       const guess = state.guesses[i];
-      return guess ? (guess.correct ? 'hit' : 'miss') : '';
+      return guess ? (guess.correct ? 'hit' : isHint(guess) ? 'hint' : 'miss') : '';
     });
   });
 
@@ -467,7 +510,15 @@ export class GameShell {
       : `${state.guesses.length} of ${state.maxGuesses} ${this.ordering() ? 'tries' : 'guesses'} used`;
   }
 
+  /** A hint is offered while the game has one to give and it would not spend the last guess or miss. */
+  protected canHint(state: GameState): boolean {
+    if (!this.hint()) return false;
+    const spent = this.limitsMisses() ? state.guesses.filter(isMiss).length : state.guesses.length;
+    return spent + 1 < state.maxGuesses;
+  }
+
   protected verdict(state: GameState): string {
+    if (state.gaveUp) return this.resultName() ? 'Gave up' : 'Gave up · the answer was';
     const points = this.points();
     if (points !== null) return `${points} of ${state.maxGuesses} points`;
     if (this.verdictText()) return this.verdictText();
@@ -577,6 +628,12 @@ export class GameShell {
     // Older browsers and test DOMs may lack showModal.
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
+  }
+
+  protected shut(dialog: HTMLDialogElement): void {
+    // Older browsers and test DOMs may lack close, as they may lack showModal.
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
   }
 
   /** A click on the dialog element itself, rather than its content, landed on the backdrop. */
