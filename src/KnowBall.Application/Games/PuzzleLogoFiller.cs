@@ -25,9 +25,8 @@ public sealed class PuzzleLogoFiller(ITriviaDb db)
             .ToDictionary(g => g.Key, g => g.First().LogoUrl!);
         if (logos.Count == 0) return 0;
 
-        var puzzles = await db.Puzzles
-            .Where(p => p.Date != null && (p.PayloadJson.Contains("\"abbreviation\"") || p.SecretJson.Contains("\"abbreviation\"")))
-            .ToListAsync(ct);
+        // Postgres keeps the JSON as jsonb, which a text search in SQL cannot read, so the dailies are sorted here.
+        var puzzles = await db.Puzzles.Where(p => p.Date != null).ToListAsync(ct);
 
         var changed = 0;
         foreach (var puzzle in puzzles)

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KnowBall.IntegrationTests;
 
@@ -102,6 +103,24 @@ public sealed class NhlGameApiTests(ApiFactory factory) : IAsyncLifetime
         var won = await Json(await client.PostAsJsonAsync($"/api/back-of-the-card/{puzzleId}/guess", new { playerId = await PlayerId(client, "Golf Journeyman", true) }));
         Assert.Equal("won", won.GetProperty("status").GetString());
         Assert.Equal(["WPG", "WPG", "VGK", "SEA", "UTA"], won.GetProperty("clues").GetProperty("teams").EnumerateArray().Select(t => t.GetString()));
+    }
+
+    [Fact]
+    public async Task Queued_puzzles_get_missing_team_logos_on_this_database()
+    {
+        // Makes sure today's dailies exist, then runs the nightly logo pass the way the importer does. On Postgres the
+        // puzzle JSON is jsonb, so this also proves the pass's query runs there.
+        await Json(await NewPlayer().GetAsync("/api/career-path/daily?league=nhl"));
+        using (var scope = factory.Services.CreateScope())
+        {
+            var filler = scope.ServiceProvider.GetRequiredService<KnowBall.Application.Games.PuzzleLogoFiller>();
+            await filler.FillAsync(CancellationToken.None);
+            Assert.Equal(0, await filler.FillAsync(CancellationToken.None));
+        }
+
+        var daily = await Json(await NewPlayer().GetAsync("/api/career-path/daily?league=nhl"));
+        Assert.All(daily.GetProperty("payload").GetProperty("stops").EnumerateArray(),
+            s => Assert.StartsWith("https://", s.GetProperty("logoUrl").GetString()));
     }
 
     [Fact]
