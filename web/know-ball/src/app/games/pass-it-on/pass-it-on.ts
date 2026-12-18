@@ -138,7 +138,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
   providers: [GameStore],
   template: `
     <app-game-shell
-      name="Pass It On" trim="var(--teal)" limitsMisses includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
+      name="Pass It On" trim="var(--teal)" limitsMisses includeInactive practice giveUp [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
       [shareRows]="rows()" [resultName]="pairName()" [resultImage]="state()?.payload?.end?.headshotUrl ?? null" [resultImageName]="state()?.payload?.end?.name ?? ''"
       [prompt]="prompt()" [verdictText]="verdict()"
     >
@@ -154,6 +154,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
           misses ends the game.
         </p>
         <p>Par is the fewest links that join the two. It is revealed at the end, with one chain that makes it.</p>
+        <p>Stuck? Show answer ends the round as a loss and shows a chain that works.</p>
       </div>
 
       @if (state(); as s) {

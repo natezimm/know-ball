@@ -54,3 +54,29 @@ test('six misses lose and show the answer, then a practice round starts', async 
   await expect(page.locator('.meta')).toContainText('Practice round');
   await expect(page.getByRole('combobox', { name: 'Guess a player' })).toBeEnabled();
 });
+
+test('a skip opens a clue for a guess, and giving up loses and shows the answer', async ({ page }) => {
+  const hints = page.getByRole('list', { name: 'Hints' }).getByRole('listitem');
+  await page.getByRole('button', { name: 'Skip for a clue' }).click();
+  await expect(hints.first()).toHaveClass(/open/);
+  await expect(page.getByRole('img', { name: '1 of 6 guesses used' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Wrong guesses, newest first' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Show answer', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Show the answer?' });
+  await expect(dialog).toContainText('ends your streak');
+  await dialog.getByRole('button', { name: 'Show the answer' }).click();
+
+  const result = page.locator('.result');
+  await expect(result).toContainText('Gave up · the answer was');
+  await expect(result.getByText(answer.fullName, { exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Guess a player' })).toHaveCount(0);
+
+  // A reload finds the round over, and the stats count it as played, not won.
+  await page.reload();
+  await expect(page.locator('.result')).toContainText('Gave up');
+  await page.getByRole('button', { name: 'Statistics' }).click();
+  const stats = page.getByRole('dialog', { name: 'Statistics' });
+  await expect(stats.locator('.stats div').nth(0).locator('dd')).toHaveText('1');
+  await expect(stats.locator('.stats div').nth(1).locator('dd')).toHaveText('0%');
+});

@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
-import { GameState, GuessRecord, League, isMiss } from '../../core/game-api';
+import { GameState, GuessRecord, League, isHint, isMiss } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { loadFromRoute } from '../../core/puzzle-route';
 import { Avatar } from '../../shared/avatar/avatar';
@@ -57,7 +57,7 @@ export interface PhotoAnswer {
 }
 
 /** A starter's feedback names his slot; a bench player's says so and costs nothing. */
-type PhotoFeedback = { slot: number } | { bench: true };
+type PhotoFeedback = { slot: number } | { bench: true } | { hint: { slot: number; initials: string } };
 
 /** What one spot in the photo shows: a blank, a starter you named, or one the answer filled in after a loss. */
 export interface PhotoSpot {
@@ -65,6 +65,8 @@ export interface PhotoSpot {
   slot: PhotoSlot;
   person: PhotoPerson | null;
   missed: boolean;
+  /** "D. G.", once a hint has shown this blank spot's initials. */
+  initials: string | null;
 }
 
 /** 2015 → "2015–16", 1999 → "1999–00". */
@@ -122,14 +124,17 @@ export function photoRows(
   answer: PhotoAnswer | null,
 ): { back: PhotoSpot[]; middle: PhotoSpot[]; front: PhotoSpot[] } {
   const named = new Map<number, PhotoPerson>();
+  const initials = new Map<number, string>();
   for (const g of guesses) {
     const slot = (g.feedback as { slot?: number } | null)?.slot;
     if (g.correct && typeof slot === 'number') named.set(slot, { playerId: g.playerId, name: g.name, headshotUrl: g.headshotUrl });
+    const hint = (g.feedback as { hint?: { slot: number; initials: string } } | null)?.hint;
+    if (isHint(g) && hint) initials.set(hint.slot, hint.initials);
   }
   const spots = payload.slots.map((slot, index): PhotoSpot => {
     const found = named.get(index);
     const revealed = answer?.slots[index] ?? null;
-    return { index, slot, person: found ?? revealed, missed: !found && !!revealed };
+    return { index, slot, person: found ?? revealed, missed: !found && !!revealed, initials: initials.get(index) ?? null };
   });
   return {
     back: spots.filter((s) => s.slot.row === 'back'),
@@ -150,6 +155,7 @@ export function photoRows(
   template: `
     <app-game-shell
       name="Team Photo" trim="var(--red)" limitsMisses includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
+      giveUp [hint]="hintLabel()"
       [shareRows]="rows()" [resultName]="teamName()" [resultImage]="state()?.payload?.team?.logoUrl ?? null"
     >
       <div help>
@@ -208,6 +214,7 @@ export function photoRows(
           </p>
           <p>Practice rounds use other playoff teams since 1981–82.</p>
         }
+        <p>Stuck? Show initials puts one blank starter's initials in the photo for one miss, and Show answer ends the round as a loss.</p>
       </div>
 
       @if (state()?.answer) {
@@ -243,6 +250,9 @@ export function photoRows(
                       <small>{{ line(spot.slot)[0] }}</small>
                       <span class="visually-hidden">{{ p.name }}{{ spot.missed ? ', not named' : '' }}</span>
                     } @else {
+                      @if (spot.initials) {
+                        <b class="initials" [attr.aria-label]="'Initials ' + spot.initials">{{ spot.initials }}</b>
+                      }
                       <small>{{ line(spot.slot)[0] }}</small>
                       <small>@for (part of line(spot.slot)[1].split(' · '); track $index) {@if ($index) {{{ ' ' }}}<span class="part">{{ $index ? '· ' + part : part }}</span>}</small>
                     }
@@ -256,7 +266,9 @@ export function photoRows(
         <p class="count">{{ found() }} of {{ s.payload.slots.length }} in the photo</p>
 
         @if (latest(); as g) {
-          @if (!g.correct && s.status === 'playing') {
+          @if (isHint(g) && s.status === 'playing') {
+            <p class="note" role="status">Hint: one starter's initials are in the photo · miss</p>
+          } @else if (!g.correct && s.status === 'playing') {
             <p class="note" [class.free]="!isMiss(g)" role="status">
               @if (isMiss(g)) {
                 <b>{{ g.name }}</b> isn't in this photo · miss
@@ -343,6 +355,8 @@ export function photoRows(
     /* "6.8 reb · 5.4 ast" breaks between its parts, never inside one. */
     .plate .part { display: inline-block; white-space: nowrap; }
     .plate b { font-size: var(--fs-xs); overflow-wrap: anywhere; }
+    /* A hint's initials: the one bold line on a blank plate. */
+    .plate .initials { font: 400 var(--fs-sm)/1.1 var(--display); letter-spacing: .04em; }
     .found .plate { background: var(--mustard); color: var(--mustard-ink); }
     .missed .plate { background: var(--red); color: var(--cream); }
 
@@ -393,7 +407,13 @@ export class TeamPhoto {
   protected readonly found = computed(() => (this.state()?.guesses ?? []).filter((g) => g.correct).length);
   protected readonly latest = computed(() => this.state()?.guesses.at(-1) ?? null);
   protected readonly bench = computed(() => (this.state()?.guesses ?? []).filter((g) => !g.correct && !isMiss(g)));
-  protected readonly misses = computed(() => (this.state()?.guesses ?? []).filter(isMiss).reverse());
+  protected readonly misses = computed(() => (this.state()?.guesses ?? []).filter((g) => isMiss(g) && !isHint(g)).reverse());
+  protected readonly isHint = isHint;
+  /** "Show initials" while a blank spot has none yet. */
+  protected readonly hintLabel = computed(() => {
+    const l = this.layout();
+    return [...l.back, ...l.middle, ...l.front].some((spot) => !spot.person && !spot.initials) ? 'Show initials' : '';
+  });
   /** "2015–16 Golden State Warriors"; an NHL one too; an NFL or MLB season is one year, "2019 Kansas City Chiefs". */
   protected readonly teamName = computed(() => {
     const p = this.state()?.payload;
@@ -415,9 +435,9 @@ export class TeamPhoto {
     const overtime = p.overtimeLosses ? `–${p.overtimeLosses}` : '';
     return [p.wins != null && p.losses != null ? `${p.wins}–${p.losses}${ties}${overtime}` : null, finals].filter(Boolean).join(' · ');
   });
-  /** One square per guess: green for a starter, yellow for a bench player, red for a miss. */
+  /** One square per guess: green for a starter, yellow for a bench player, red for a miss, white for a hint. */
   protected readonly rows = computed(() => [
-    (this.state()?.guesses ?? []).map((g) => (g.correct ? '🟩' : isMiss(g) ? '🟥' : '🟨')).join(''),
+    (this.state()?.guesses ?? []).map((g) => (g.correct ? '🟩' : isHint(g) ? '⬜' : isMiss(g) ? '🟥' : '🟨')).join(''),
   ]);
 
   constructor() {

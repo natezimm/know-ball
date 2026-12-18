@@ -230,6 +230,8 @@ public class UserResult
     /// <summary>Guesses used when solved; 0 otherwise.</summary>
     public int Score { get; set; }
     public int HintsUsed { get; set; }
+    /// <summary>True when the player chose to see the answer: the round ended as a loss before its guesses ran out.</summary>
+    public bool GaveUp { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     /// <summary>Null while the game is still in progress.</summary>
     public DateTimeOffset? CompletedAt { get; set; }

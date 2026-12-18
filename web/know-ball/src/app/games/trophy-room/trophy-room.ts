@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
-import { GameState, GuessRecord, LEAGUE_NAMES, League, isMiss } from '../../core/game-api';
+import { GameState, GuessRecord, LEAGUE_NAMES, League, isHint, isMiss } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { noticeOnMiss } from '../../core/miss-notice';
 import { loadFromRoute } from '../../core/puzzle-route';
@@ -98,6 +98,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
   template: `
     <app-game-shell
       name="Trophy Room" trim="var(--gold)" limitsMisses includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
+      giveUp [hint]="nextHint() ? 'Skip for a clue' : ''"
       [shareRows]="rows()" [resultName]="title()" [resultImage]="resultImage()" [resultImageName]="state()?.answer?.winners?.[0]?.name ?? ''"
     >
       <div help>
@@ -113,6 +114,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
           Each miss opens a hint on every empty trophy: first the winner's team, then his position, then his line that
           season.
         </p>
+        <p>Stuck? Skip for a clue opens the next hint for one miss, and Show answer ends the round as a loss.</p>
         <p>Practice rounds pick any season from the shelf's past.</p>
       </div>
 
@@ -181,7 +183,9 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
         <p class="count">{{ found() }} of {{ s.payload.trophies.length }} on the shelf</p>
 
         @if (latest(); as g) {
-          @if (!g.correct && s.status === 'playing') {
+          @if (isHint(g) && s.status === 'playing') {
+            <p class="note" role="status">Skipped for a clue@if (opened(); as hint) {<span class="opened"> · {{ hint }} hint open</span>}</p>
+          } @else if (!g.correct && s.status === 'playing') {
             <p class="note" role="status">
               <b>{{ g.name }}</b> won nothing on this shelf · miss@if (opened(); as hint) {<span class="opened"> · {{ hint }} hint open</span>}
             </p>
@@ -302,7 +306,8 @@ export class TrophyRoom {
   });
   protected readonly found = computed(() => this.spots().filter((s) => s.winner && !s.missed).length);
   protected readonly latest = computed(() => this.state()?.guesses.at(-1) ?? null);
-  protected readonly misses = computed(() => (this.state()?.guesses ?? []).filter(isMiss).reverse());
+  protected readonly misses = computed(() => (this.state()?.guesses ?? []).filter((g) => isMiss(g) && !isHint(g)).reverse());
+  protected readonly isHint = isHint;
   protected readonly leagueName = computed(() => LEAGUE_NAMES[this.store.league()]);
   /** "2022–23 NBA awards"; an NFL or MLB season is one year, "2019 NFL awards". */
   protected readonly title = computed(() => {
@@ -330,8 +335,8 @@ export class TrophyRoom {
       default: return 'The shelf holds MVP, Defensive Player, Rookie, Sixth Man, Most Improved and, since 2022–23, Clutch Player of the Year.';
     }
   });
-  /** A trophy for each right name, a cross for each miss, in the order guessed. */
-  protected readonly rows = computed(() => [(this.state()?.guesses ?? []).map((g) => (g.correct ? '🏆' : '✖️')).join('')]);
+  /** A trophy for each right name, a cross for each miss, a white square for a skip, in the order guessed. */
+  protected readonly rows = computed(() => [(this.state()?.guesses ?? []).map((g) => (g.correct ? '🏆' : isHint(g) ? '⬜' : '✖️')).join('')]);
 
   constructor() {
     loadFromRoute(this.store, 'trophy-room', this.puzzleId, this.league);

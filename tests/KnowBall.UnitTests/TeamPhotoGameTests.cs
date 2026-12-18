@@ -226,6 +226,32 @@ public class TeamPhotoGameTests : IDisposable
     }
 
     [Fact]
+    public async Task A_hint_costs_a_miss_shows_initials_and_is_refused_on_the_last_miss()
+    {
+        var state = await DailyFor("2015-GSW");
+        await Guess(state.PuzzleId, "Harrison Barnes"); // slot 0
+
+        GameState Hinted(GameOutcome<GameState> outcome) { Assert.True(outcome.Ok, outcome.Error); return outcome.Result!; }
+        var (service, _, ctx) = Engine();
+        using (ctx)
+        {
+            var first = Hinted(await service.HintAsync(Slug, state.PuzzleId, Me, default, Guid.NewGuid()));
+            Assert.Equal((1, "D. G."), (first.Guesses[^1].Feedback!["hint"]!["slot"]!.GetValue<int>(), first.Guesses[^1].Feedback!["hint"]!["initials"]!.GetValue<string>()));
+            Assert.True(first.Guesses[^1].IsMiss);
+            Hinted(await service.HintAsync(Slug, state.PuzzleId, Me, default, Guid.NewGuid()));
+            Hinted(await service.HintAsync(Slug, state.PuzzleId, Me, default, Guid.NewGuid()));
+
+            // Three misses spent: one left, and a hint would throw it away.
+            var last = await service.HintAsync(Slug, state.PuzzleId, Me, default, Guid.NewGuid());
+            Assert.Equal((GameFailure.Invalid, "No hints on your last guess."), (last.Failure, last.Error));
+        }
+
+        // A hinted spot still has to be named.
+        var named = (await Guess(state.PuzzleId, "Draymond Green")).Result!;
+        Assert.Equal(GameStatus.Playing, named.Status);
+    }
+
+    [Fact]
     public async Task Naming_all_five_wins_and_scores_by_the_misses()
     {
         var state = await DailyFor("2015-GSW");

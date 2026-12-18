@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
-import { GameState, LEAGUE_NAMES, League } from '../../core/game-api';
+import { GameState, LEAGUE_NAMES, League, isHint } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { noticeOnMiss } from '../../core/miss-notice';
 import { loadFromRoute } from '../../core/puzzle-route';
@@ -114,7 +114,7 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
   imports: [Avatar, GameShell],
   providers: [GameStore],
   template: `
-    <app-game-shell name="Back of the Card" trim="var(--gold)" includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']" [shareRows]="rows()">
+    <app-game-shell name="Back of the Card" trim="var(--gold)" includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']" [shareRows]="rows()" giveUp [hint]="hintLabel()">
       <div help>
         <p>This is the back of one {{ leagueName() }} player's card: every season he played, with his name blacked out. Name him in five guesses.</p>
         <p>The answer can be a current player or a retired one.</p>
@@ -122,6 +122,7 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
           Each wrong guess uncovers the next part of the card: first his team each season, then his position and height,
           then the awards stamped on his best seasons, then his draft and {{ hockey() ? 'country' : 'college' }}. Your last guess sees the whole card.
         </p>
+        <p>Stuck? Skip for a clue uncovers the next part for one guess, and Show answer ends the round as a loss.</p>
         @if (hockey()) {
           <p>
             Stats are season totals: games played, then goals, assists, points and plus-minus for a skater, or wins,
@@ -340,7 +341,9 @@ export class BackOfTheCard {
   protected readonly openCount = computed(() => (this.clues()?.steps ?? []).filter((step) => step.open).length);
   /** Misses still to go before the last step, draft and college, opens. */
   protected readonly originIn = computed(() => Math.max(1, (this.clues()?.steps.length ?? 4) - this.openCount()));
-  protected readonly misses = computed(() => (this.state()?.guesses ?? []).filter((g) => !g.correct).reverse());
+  protected readonly misses = computed(() => (this.state()?.guesses ?? []).filter((g) => !g.correct && !isHint(g)).reverse());
+  /** "Skip for a clue" while part of the card is still covered. */
+  protected readonly hintLabel = computed(() => ((this.clues()?.steps ?? []).some((step) => !step.open) ? 'Skip for a clue' : ''));
   /** Position, height, draft and college, which every finished game has uncovered. */
   protected readonly answerLine = computed(() => {
     const c = this.clues();
@@ -349,8 +352,8 @@ export class BackOfTheCard {
   });
   /** Steps already open when the puzzle loaded stay still; only those opened since turn over. */
   private readonly loaded = signal<{ puzzleId: number; open: number } | null>(null);
-  /** One square per guess: red for a miss, green for the one that got it. */
-  protected readonly rows = computed(() => [(this.state()?.guesses ?? []).map((g) => (g.correct ? '🟩' : '🟥')).join('')]);
+  /** One square per guess: red for a miss, white for a skip, green for the one that got it. */
+  protected readonly rows = computed(() => [(this.state()?.guesses ?? []).map((g) => (g.correct ? '🟩' : isHint(g) ? '⬜' : '🟥')).join('')]);
 
   constructor() {
     loadFromRoute(this.store, 'back-of-the-card', this.puzzleId, this.league);

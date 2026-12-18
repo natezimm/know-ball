@@ -54,6 +54,14 @@ test('naming the five fills the photo, and a miss uses one dot', async ({ page }
   await expect(page.getByRole('combobox', { name: 'Guess a player' })).toHaveCount(0);
 });
 
+test('a hint shows one blank starter\'s initials for a miss', async ({ page }) => {
+  await page.getByRole('button', { name: 'Show initials' }).click();
+  await expect(page.getByRole('img', { name: '1 of 4 misses used' })).toBeVisible();
+  await expect(page.locator('.spot .initials')).toHaveCount(1);
+  await expect(page.locator('.spot .initials')).toHaveText(/^([A-Z]\. ?)+$/);
+  await expect(page.locator('.note')).toContainText('initials');
+});
+
 test('four misses lose and show the missing faces', async ({ page }) => {
   await guessPlayer(page, starters[0].fullName);
   for (const player of misses.slice(0, 3)) await guessPlayer(page, player.fullName);

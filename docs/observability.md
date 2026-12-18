@@ -17,7 +17,7 @@ Know Ball's own metrics ([`KnowBallTelemetry`](../src/KnowBall.Application/Telem
 | Metric | Type | Tags |
 | --- | --- | --- |
 | `knowball.guesses` | counter | `knowball.game`, `knowball.correct` |
-| `knowball.games.finished` | counter | `knowball.game`, `knowball.outcome` (won, lost), `knowball.practice` |
+| `knowball.games.finished` | counter | `knowball.game`, `knowball.outcome` (won, lost, gave-up), `knowball.practice` |
 | `knowball.import.runs` | counter | `knowball.league`, `knowball.source`, `knowball.status` |
 | `knowball.import.duration` | histogram, seconds | the same as `knowball.import.runs` |
 

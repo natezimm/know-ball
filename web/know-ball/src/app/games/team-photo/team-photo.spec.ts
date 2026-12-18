@@ -215,6 +215,13 @@ describe('Team Photo helpers', () => {
     expect(rows.middle).toEqual([]);
   });
 
+  it('writes a hint\'s initials on its blank spot until the starter is named', () => {
+    const hint = { playerId: 0, name: '', headshotUrl: null, correct: false, feedback: { hint: { slot: 1, initials: 'D. G.' } } };
+    const rows = photoRows(payload, [starter('Klay Thompson', 4), hint], null);
+    expect(rows.back.map((s) => s.initials)).toEqual([null, 'D. G.', null]);
+    expect(rows.front.map((s) => s.initials)).toEqual([null, null]);
+  });
+
   it('stands a baseball infield in a middle row', () => {
     const spot = (position: string, row: 'back' | 'middle' | 'front') => ({ position, row, games: 150, stats: { avg: 0.3, hr: 20, rbi: 80 } });
     const baseball: PhotoPayload = {

@@ -110,6 +110,16 @@ public sealed class CareerPathGame(ITriviaDb db) : IGame
     }
 
     /// <summary>One hint opens per wrong guess; the labels of the locked ones are shown so the player knows what is coming.</summary>
+    public bool OffersGiveUp => true;
+
+    /// <summary>A hint spends a guess to open the next clue, by its label, without naming anyone.</summary>
+    public JsonNode? Hint(Puzzle puzzle, IReadOnlyList<GuessRecord> earlier)
+    {
+        var hints = GameJson.Read<CareerSecret>(puzzle.SecretJson).Hints;
+        var misses = earlier.Count(g => g.IsMiss);
+        return misses < hints.Count ? JsonValue.Create(hints[misses].Label) : null;
+    }
+
     public JsonNode? Clues(Puzzle puzzle, int misses, bool complete)
     {
         var hints = GameJson.Read<CareerSecret>(puzzle.SecretJson).Hints;

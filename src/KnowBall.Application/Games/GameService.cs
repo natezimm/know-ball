@@ -100,6 +100,67 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
                 : GameOutcome<(GuessRecord, bool)>.Success((new GuessRecord(0, "", null, evaluation.Correct, evaluation.Feedback, requestId), evaluation.EndsRound))));
     }
 
+    /// <summary>
+    /// Spends one guess (one miss in a game that limits misses) on a hint, in a game that offers them (<see cref="IGame.Hint"/>).
+    /// The hint is saved as a guess that names no one, with the same request id and compare-and-swap guard as a named player,
+    /// so a retried request saves it once. Never on the last guess, which a hint would only throw away.
+    /// </summary>
+    public async Task<GameOutcome<GameState>> HintAsync(string slug, int puzzleId, string userKey, CancellationToken ct, Guid? requestId = null)
+    {
+        if (games.Find(slug) is not { } game) return UnknownGame<GameState>();
+        if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
+        if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
+        if (game.Hint(puzzle, []) is null) return GameOutcome<GameState>.Invalid($"{game.Name} has no hints.");
+
+        return await SaveGuessAsync(game, puzzle, userKey, requestId, ct,
+            sameRequest: previous => previous.IsHint,
+            reused: "Request ID already used for a guess.",
+            judge: guesses =>
+            {
+                var spent = game.LimitsMisses ? guesses.Count(g => g.IsMiss) : guesses.Count;
+                if (game.Hint(puzzle, guesses) is not { } detail)
+                    return Task.FromResult(GameOutcome<(GuessRecord, bool)>.Invalid("There is no hint left to open."));
+                if (spent + 1 >= game.MaxGuesses)
+                    return Task.FromResult(GameOutcome<(GuessRecord, bool)>.Invalid("No hints on your last guess."));
+                return Task.FromResult(GameOutcome<(GuessRecord, bool)>.Success((GuessRecord.ForHint(detail, requestId), false)));
+            });
+    }
+
+    /// <summary>
+    /// Ends the round as a loss and reveals the answer, in a game that lets the player give up (<see cref="IGame.OffersGiveUp"/>).
+    /// A loss like any other for streaks and stats. Asking again after giving up returns the same finished state.
+    /// </summary>
+    public async Task<GameOutcome<GameState>> GiveUpAsync(string slug, int puzzleId, string userKey, CancellationToken ct)
+    {
+        if (games.Find(slug) is not { } game) return UnknownGame<GameState>();
+        if (!game.OffersGiveUp) return GameOutcome<GameState>.Invalid($"{game.Name} has no give up.");
+        if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
+
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            db.ClearTracked();
+            var result = await db.UserResults.AsNoTracking().FirstOrDefaultAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct);
+            if (result?.CompletedAt is not null)
+                return result.GaveUp
+                    ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
+                    : GameOutcome<GameState>.Conflict("This puzzle is finished.");
+
+            var original = result?.GuessesJson;
+            var isNew = result is null;
+            result ??= new UserResult { UserKey = userKey, PuzzleId = puzzle.Id, StartedAt = clock.GetUtcNow() };
+            result.HintsUsed = ReadGuesses(result).Count(g => g.IsMiss);
+            result.GaveUp = true;
+            result.Solved = false;
+            result.Score = 0;
+            result.CompletedAt = clock.GetUtcNow();
+            if (!await SaveAsync(result, isNew, original, ct)) continue;
+            KnowBallTelemetry.GamesFinished.Add(1, new("knowball.game", game.Slug),
+                new("knowball.outcome", "gave-up"), new("knowball.practice", puzzle.Status == PuzzleStatus.Practice));
+            return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
+        }
+        return GameOutcome<GameState>.Conflict("Progress changed. Reload your saved puzzle and retry.");
+    }
+
     /// <summary>"12,7,3": a submitted order, or the order saved in a guess's feedback, for telling two orders apart.</summary>
     private static string OrderKey(IEnumerable<int> order) => string.Join(',', order);
 
@@ -214,6 +275,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
                 .SetProperty(r => r.HintsUsed, result.HintsUsed)
                 .SetProperty(r => r.Solved, result.Solved)
                 .SetProperty(r => r.Score, result.Score)
+                .SetProperty(r => r.GaveUp, result.GaveUp)
                 .SetProperty(r => r.CompletedAt, result.CompletedAt), ct);
         return changed > 0;
     }
@@ -397,7 +459,8 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             Clues: game.Clues(puzzle, misses, complete),
             Guesses: guesses,
             Answer: complete ? game.Reveal(puzzle) : null,
-            NextPuzzleAt: isToday ? calendar.NextPuzzleAt : null);
+            NextPuzzleAt: isToday ? calendar.NextPuzzleAt : null,
+            GaveUp: result?.GaveUp ?? false);
     }
 
     /// <summary>Counts a saved guess, and the game's end when this guess finished it.</summary>

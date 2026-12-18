@@ -47,6 +47,7 @@ public sealed class ScoutingReportGame(ITriviaDb db) : IGame
     public int MaxGuesses => 8;
     public bool IsGenerated => true;
     public bool IncludesRetired => false;
+    public bool OffersGiveUp => true;
     public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl, LeagueCodes.Mlb, LeagueCodes.Nhl];
 
     /// <summary>Kickers, punters and long snappers are never the answer, however long their careers.</summary>

@@ -204,6 +204,45 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_hint_spends_a_guess_and_giving_up_is_a_loss_that_shows_the_answer()
+    {
+        var client = NewPlayer();
+        var daily = await Json(await client.GetAsync("/api/back-of-the-card/daily"));
+        var puzzleId = daily.GetProperty("puzzleId").GetInt32();
+        var answer = await AnswerOf(puzzleId);
+
+        // A hint names no one, opens the first step and still keeps the name back. The same request id saves it once.
+        var request = new { requestId = Guid.NewGuid() };
+        var hinted = await Json(await client.PostAsJsonAsync($"/api/back-of-the-card/{puzzleId}/hint", request));
+        var hint = Assert.Single(hinted.GetProperty("guesses").EnumerateArray());
+        Assert.Equal((0, false, "Teams"), (hint.GetProperty("playerId").GetInt32(), hint.GetProperty("correct").GetBoolean(),
+            hint.GetProperty("feedback").GetProperty("hint").GetString()));
+        Assert.True(hinted.GetProperty("clues").TryGetProperty("teams", out _));
+        AssertHidden(hinted, answer);
+        var again = await Json(await client.PostAsJsonAsync($"/api/back-of-the-card/{puzzleId}/hint", request));
+        Assert.Equal(1, again.GetProperty("guesses").GetArrayLength());
+
+        // A game with no hints says so.
+        var scouting = (await Json(await client.GetAsync("/api/scouting-report/daily"))).GetProperty("puzzleId").GetInt32();
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/scouting-report/{scouting}/hint", new { requestId = Guid.NewGuid() })).StatusCode);
+
+        var gaveUp = await Json(await client.PostAsync($"/api/back-of-the-card/{puzzleId}/give-up", null));
+        Assert.Equal(("lost", true), (gaveUp.GetProperty("status").GetString(), gaveUp.GetProperty("gaveUp").GetBoolean()));
+        Assert.Equal(answer.FullName, gaveUp.GetProperty("answer").GetProperty("name").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/api/back-of-the-card/{puzzleId}/give-up", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/back-of-the-card/{puzzleId}/guess", new { playerId = answer.Id })).StatusCode);
+
+        var stats = (await Json(await client.GetAsync("/api/me/stats"))).EnumerateArray().Single(s => s.GetProperty("game").GetString() == "back-of-the-card" && s.GetProperty("league").GetString() == "nba");
+        Assert.Equal((1, 0, 0), (stats.GetProperty("played").GetInt32(), stats.GetProperty("wins").GetInt32(), stats.GetProperty("currentStreak").GetInt32()));
+        var archive = await Json(await client.GetAsync("/api/back-of-the-card/archive"));
+        Assert.Equal((puzzleId, "lost"), (archive[0].GetProperty("puzzleId").GetInt32(), archive[0].GetProperty("status").GetString()));
+
+        // Games where every move already tells the player something have no give up.
+        var locker = (await Json(await client.GetAsync("/api/wrong-locker/daily"))).GetProperty("puzzleId").GetInt32();
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"/api/wrong-locker/{locker}/give-up", null)).StatusCode);
+    }
+
+    [Fact]
     public async Task Team_photo_hides_every_name_until_the_five_are_found_and_bench_names_are_free()
     {
         var client = NewPlayer();

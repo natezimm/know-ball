@@ -166,6 +166,20 @@ public sealed class LetterJacketGameService
             return new(new LetterJacketHint(Position: position, Letter: session.Answer[position - 1]));
         }, ct);
 
+    /// <summary>
+    /// Ends the round as a loss and returns it with the word. A round already over is returned as it is, so a retried
+    /// request is harmless.
+    /// </summary>
+    public async Task<LetterJacketOutcome<LetterJacketState>> GiveUpAsync(string gameId, CancellationToken ct = default)
+    {
+        var ended = await UpdateAsync<bool>(gameId, session =>
+        {
+            session.Complete = true;
+            return new(true);
+        }, ct);
+        return ended.Ok ? await GetGameAsync(gameId, ct) : LetterJacketOutcome<LetterJacketState>.Fail(ended.Failure, ended.Error!);
+    }
+
     private async Task<LetterJacketOutcome<T>> UpdateAsync<T>(
         string gameId, Func<LetterJacketSession, LetterJacketOutcome<T>> apply, CancellationToken ct)
     {

@@ -16,7 +16,7 @@ partial class TriviaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213173037_AddPlayerNameTrigramIndex";
+    public override string LastMigrationId => "20261218041047_AddUserResultGaveUp";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -714,6 +714,9 @@ partial class TriviaDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset?>("CompletedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("GaveUp")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("GuessesJson")
                     .IsRequired()
