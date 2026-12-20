@@ -186,7 +186,7 @@ public enum GameType
     /// <summary>Tap the state each of five players was born in.</summary>
     BornAndRaised = 15,
     /// <summary>Drop a pin where each of five arenas, stadiums or ballparks stands.</summary>
-    HomeField = 16,
+    HomeField = 18,
 }
 
 public enum PuzzleStatus
