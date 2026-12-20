@@ -145,6 +145,35 @@ public class NumbersArchiveTests
         Assert.Equal(1, finished.GetProperty("dailyStreak").GetInt32());
     }
 
+    [Fact]
+    public async Task Nightly_cleanup_keeps_an_unfinished_archive_round_while_its_day_is_in_the_archive()
+    {
+        using var testDb = new TestDb();
+        // 200 days after the first daily, so the archive reaches back 120 days and retention 30.
+        var clock = new FakeTimeProvider(new DateTimeOffset(2027, 6, 3, 17, 0, 0, TimeSpan.Zero));
+        await using var context = testDb.NewContext();
+        var service = new NumbersPlayService(context, clock);
+        var today = new DateOnly(2027, 6, 3);
+        var old = Json(await service.Daily("anon-1", CancellationToken.None, today.AddDays(-100)));
+        var first = old.GetProperty("current");
+        await service.Move("anon-1", old.GetProperty("Id").GetGuid(), new NumbersMove(first.GetProperty("id").GetString()!,
+            first.GetProperty("options")[0].GetProperty("id").GetString(), Guid.NewGuid(), 0), false, CancellationToken.None);
+        await using (var db = testDb.NewContext())
+        {
+            // A round started on its own day and left unfinished, and an archive round whose day has left the archive.
+            db.NumbersPlays.Add(new NumbersPlay { Id = Guid.NewGuid(), Owner = "anon-1", StartKey = "a", Date = today.AddDays(-40), Position = 2 });
+            db.NumbersPlays.Add(new NumbersPlay { Id = Guid.NewGuid(), Owner = "anon-1", StartKey = "b", Date = today.AddDays(-130), Position = 2, FromArchive = true });
+            await db.SaveChangesAsync();
+        }
+
+        await service.PurgeOldDailiesAsync(ct: CancellationToken.None);
+
+        // Progress on the archive round survives the night; the other two go, as does the day's shared seed.
+        var resumed = Json(await service.Get("anon-1", old.GetProperty("Id").GetGuid(), CancellationToken.None));
+        Assert.Equal(1, resumed.GetProperty("answeredCount").GetInt32());
+        Assert.Equal([today.AddDays(-100)], context.NumbersPlays.Select(p => p.Date!.Value).AsEnumerable());
+    }
+
     /// <summary>Answers each question with its first option until the round is over.</summary>
     private static async Task<JsonElement> Finish(NumbersPlayService service, JsonElement view, string owner = "anon-1")
     {

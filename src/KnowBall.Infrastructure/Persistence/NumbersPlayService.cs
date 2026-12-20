@@ -154,12 +154,16 @@ public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
     /// Deletes daily rounds that were never finished, and each day's shared seed row, once their date is more
     /// than <paramref name="days"/> days back (never under 30, the window that keeps recent facts from
     /// repeating). They count toward no stats and today's round is the only one offered. Finished dailies are
-    /// the player's record, so they stay.
+    /// the player's record, so they stay. An unfinished round started from the archive stays while its day is still
+    /// in the archive, so progress on an old day is not lost overnight.
     /// </summary>
     public Task<int> PurgeOldDailiesAsync(int days = MinimumDailyRetentionDays, CancellationToken ct = default)
     {
-        var cutoff = Today.AddDays(-Math.Max(days, MinimumDailyRetentionDays));
-        return db.NumbersPlays.Where(p => p.Date != null && p.Date < cutoff && p.Position < RoundLength).ExecuteDeleteAsync(ct);
+        var today = Today;
+        var cutoff = today.AddDays(-Math.Max(days, MinimumDailyRetentionDays));
+        var archiveStart = ArchiveStart(today);
+        return db.NumbersPlays.Where(p => p.Date != null && p.Date < cutoff && p.Position < RoundLength &&
+            (!p.FromArchive || p.Date < archiveStart)).ExecuteDeleteAsync(ct);
     }
 
     /// <summary>The days of dailies <see cref="RecentFamilies"/> reads; retention never goes shorter.</summary>
