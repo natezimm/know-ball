@@ -185,6 +185,8 @@ public enum GameType
     TrophyRoom = 14,
     /// <summary>Tap the state each of five players was born in.</summary>
     BornAndRaised = 15,
+    /// <summary>Fill a 3 by 3 grid of team pairs with players who played for both.</summary>
+    BothBenches = 16,
 }
 
 public enum PuzzleStatus

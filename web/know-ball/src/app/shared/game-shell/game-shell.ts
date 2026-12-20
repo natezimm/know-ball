@@ -518,8 +518,9 @@ export class GameShell {
   }
 
   protected verdict(state: GameState): string {
-    if (state.gaveUp) return this.resultName() ? 'Gave up' : 'Gave up · the answer was';
     const points = this.points();
+    // A points game ended early keeps its score (Both Benches), so its verdict is the score.
+    if (state.gaveUp && points === null) return this.resultName() ? 'Gave up' : 'Gave up · the answer was';
     if (points !== null) return `${points} of ${state.maxGuesses} points`;
     if (this.verdictText()) return this.verdictText();
     if (this.limitsMisses()) {

@@ -23,7 +23,7 @@ interface GameCard {
   daily?: GameSlug;
   /** A daily that counts misses rather than guesses (Team Photo), whose today entry reports misses. */
   limitsMisses?: boolean;
-  /** A daily scored in points (Born and Raised), whose today entry reports points. */
+  /** A daily scored in points (Born and Raised, Both Benches), whose today entry reports points. */
   scoresPoints?: boolean;
   /** The daily quiz, whose state for today is remembered by this browser rather than listed by the API. */
   quiz?: boolean;
@@ -334,6 +334,10 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     .grid > .card.g-born-and-raised { background: repeating-radial-gradient(circle at 85% 18%, transparent 0 14px, rgb(31 111 107 / .16) 14px 15.5px), var(--surface); }
     .g-born-and-raised h2, .g-born-and-raised p { padding-right: 60px; }
 
+    /* Both Benches: a grid on a bench. */
+    .grid > .card.g-both-benches { padding-bottom: 30px; }
+    .g-both-benches h2, .g-both-benches p { padding-right: 84px; }
+
     /* Numbers Don't Lie: a scoreboard with an LED ticker of famous numbers. */
     .grid > .card.g-numbers-dont-lie { background: var(--bar-bg); color: var(--bar-ink); border-color: var(--mustard); padding-top: 64px; }
     .g-numbers-dont-lie .no { color: var(--mustard); }
@@ -341,7 +345,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 
     @media (max-width: 500px) {
       .g-letter-jacket h2, .g-letter-jacket p { padding-right: 64px; }
-      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p { padding-right: 0; }
+      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p, .g-both-benches p { padding-right: 0; }
       .g-trophy-room h2 { padding-right: 80px; }
       .g-pass-it-on h2 { padding-right: 80px; }
       .grid > .card.g-career-path { padding-left: 30px; padding-right: 30px; }
@@ -398,6 +402,10 @@ export class Home {
     {
       name: 'Born and Raised', kind: 'Daily', link: '/born-and-raised', daily: 'born-and-raised', trim: 'var(--teal)', scoresPoints: true,
       blurb: 'Five players, one map. Tap the state each one was born in.',
+    },
+    {
+      name: 'Both Benches', kind: 'Daily', link: '/both-benches', daily: 'both-benches', trim: 'var(--red)', scoresPoints: true,
+      blurb: 'Three teams across, three down. Fill each square with a player who played for both.',
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },

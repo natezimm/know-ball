@@ -12,14 +12,15 @@ It identifies a browser, not an account. Errors the API reports itself have the 
 | --- | --- |
 | `GET /api/{game}/daily` | Today's puzzle (Eastern date) and this player's progress |
 | `GET /api/{game}/puzzles/{id}` | A past daily or a practice round |
-| `POST /api/{game}/{id}/guess` | `{ "playerId": 123, "requestId": "<uuid>" }`; `requestId` is optional |
+| `POST /api/{game}/{id}/guess` | `{ "playerId": 123, "requestId": "<uuid>" }`; `requestId` is optional. Both Benches adds `"square": 0`-`8` |
 | `POST /api/{game}/{id}/order` | Draft Class only: `{ "order": [12, 7, 3, 40, 9], "requestId": "<uuid>" }`, the board's five player ids, earliest pick first |
 | `POST /api/{game}/{id}/hint` | Career Path, Back of the Card, Trophy Room and Team Photo: `{ "requestId": "<uuid>" }` spends one guess (a miss in Trophy Room and Team Photo) on a hint. Refused with 400 on the last guess or when nothing is left to open |
-| `POST /api/{game}/{id}/give-up` | Ends the round as a loss and attaches the answer, with `"gaveUp": true`. Not in Wrong Locker, Draft Class or Born and Raised (400). Asking again returns the same state; a puzzle already won or lost returns 409 |
+| `POST /api/{game}/{id}/give-up` | Ends the round as a loss and attaches the answer, with `"gaveUp": true`. Not in Wrong Locker, Draft Class or Born and Raised (400). In Both Benches it stops the grid early and keeps the squares filled (see below). Asking again returns the same state; a puzzle already won or lost returns 409 |
 | `POST /api/{game}/practice` | A new practice round |
 | `GET /api/{game}/archive` | Past dailies, newest first, with this player's result on each |
 | `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only. A past daily played from the archive counts toward played and wins; only dailies started on their own Eastern day count toward streaks |
 | `GET /api/me/history` | This player's latest 30 finished dailies across every game and league, newest first, for the stats page |
+| `GET /api/both-benches/{id}/crowd` | Both Benches only, once this player has finished that grid (409 before): what every finished grid named in each square and this player's deep cuts score |
 | `GET /api/me/today` | Where this player stands on each of today's puzzles, for the home page |
 | `GET /api/players/search?q=&league=&includeInactive=` | Autocomplete for the guess box (`league` defaults to `nba`) |
 
@@ -34,7 +35,7 @@ A hint is saved as a guess that names no one: `playerId` 0, an empty `name`, `co
 counts: it ends a streak, counts as played but not won in `me/stats`, and shows as `lost` in the archive and history.
 
 The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
-Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL and MLB.
+Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL and MLB; Both Benches in the NFL, MLB and NHL.
 `daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
 own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
@@ -171,6 +172,28 @@ outline counts as in it. `place` is the town alone (MLB records add the state). 
 best-known players with a US birthplace in the edition's league, practice from 1,200, and a day takes at most two
 states from each Census region, so the five spread over at least three regions.
 
+## Both Benches
+
+Both Benches (`both-benches`, NBA, NFL, MLB and NHL editions) is a 3 by 3 grid. The payload has three `rows` and three
+`columns` (`teamId`, `name`, `abbreviation`, `logoUrl`: each franchise under its name today) and `maxMisses` (3).
+Square `r * 3 + c` joins row `r` and column `c`. `POST /api/both-benches/{puzzleId}/guess` takes
+`{ "square": 4, "playerId": 123, "requestId": "<uuid>" }`; a guess without `square` is refused. A player fits when he
+played for both franchises at any time, by stints or season lines, read when the guess is made, and a team's former
+names count for it (the SuperSonics for the Thunder). A guess is saved with `place` set to the square ("4"); a miss's
+`feedback` adds `row` and `column`, whether he played for each. A filled square takes no more names, a player fills
+one square at most, and the same name in the same square twice is refused (400), so none of these spends a miss.
+Names that fit are free; the third miss ends the grid. `score` is squares filled out of 9 and six or more is a win,
+counted in `me/stats` by points as Born and Raised is. `give-up` stops the grid early: it keeps `gaveUp: true` but
+scores the squares filled, so six or more still wins. The answer lists each square's `count` of players who fit and the
+five best known (`best`).
+
+`GET /api/both-benches/{puzzleId}/crowd` counts the right names in every finished result for the puzzle: `plays`, and
+for each square `filled`, this player's pick (`mine`) and the share of finished grids that named the same player there
+(`percent`), and the three most named (`popular`). `deepCuts` adds 100 less `percent` for each square this player
+filled, out of 900. Dailies need every square to have at least three answers, one of them among the league's 800
+best-known players; a grid with the same six teams does not come round again within the scheduler's window while
+another can be made.
+
 ## Letter Jacket
 
 | Endpoint | Purpose |
@@ -232,14 +255,14 @@ Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopbac
 ## Pausing a game
 
 Each game has a feature flag in the `FeatureManagement` section: `LetterJacket`, `ScoutingReport`, `CareerPath`,
-`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom`, `WrongLocker`, `DraftClass`, `BornAndRaised` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
+`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom`, `WrongLocker`, `DraftClass`, `BornAndRaised`, `BothBenches` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
 take that game off the site when its puzzles have gone wrong. Its endpoints then answer `503` with an `error` the game
 page shows, the home page shows its card as taking a break, and the other games, stats and today's progress carry
 on. `GET /api/games/paused` lists the paused slugs.
 
 On the server, `deploy/docker-compose.yml` passes each flag from `.env`. Add `KNOWBALL_CAREER_PATH=false` (or
 `KNOWBALL_LETTER_JACKET`, `KNOWBALL_SCOUTING_REPORT`, `KNOWBALL_BACK_OF_THE_CARD`, `KNOWBALL_TEAM_PHOTO`,
-`KNOWBALL_BORN_AND_RAISED`, `KNOWBALL_NUMBERS_DONT_LIE`), then run `docker compose up -d site` in `~/know-ball` so the container takes the new
+`KNOWBALL_BORN_AND_RAISED`, `KNOWBALL_BOTH_BENCHES`, `KNOWBALL_NUMBERS_DONT_LIE`), then run `docker compose up -d site` in `~/know-ball` so the container takes the new
 value. Remove the line, or set it to `true`, and run the same command to bring the game back.
 
 Flags are plain on/off here. `Microsoft.FeatureManagement` could also switch one by a time window or a share of

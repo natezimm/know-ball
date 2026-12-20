@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-export type Game = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class';
+export type Game = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'both-benches';
 export type League = 'nba' | 'nfl' | 'mlb' | 'nhl';
 
 export interface Player {
@@ -35,7 +35,7 @@ export const test = base.extend<{ firstVisit: boolean }>({
   firstVisit: [false, { option: true }],
   page: async ({ page, baseURL, firstVisit }, use) => {
     if (!firstVisit) {
-      const games = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'pass-it-on', 'trophy-room', 'wrong-locker', 'draft-class', 'born-and-raised', 'numbers-dont-lie', 'letter-jacket'];
+      const games = ['scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'pass-it-on', 'trophy-room', 'wrong-locker', 'draft-class', 'born-and-raised', 'both-benches', 'numbers-dont-lie', 'letter-jacket'];
       await page.addInitScript((seen) => {
         if (!localStorage.getItem('knowball.helpSeen')) localStorage.setItem('knowball.helpSeen', JSON.stringify(seen));
       }, games);
@@ -146,8 +146,8 @@ export async function learnDaily(request: APIRequestContext, game: Game, pool: P
 }
 
 /** Types a name into the guess box, picks it from the list and waits for the server's verdict. */
-export async function guessPlayer(page: Page, name: string): Promise<void> {
-  const box = page.getByRole('combobox', { name: 'Guess a player' });
+export async function guessPlayer(page: Page, name: string, label = 'Guess a player'): Promise<void> {
+  const box = page.getByRole('combobox', { name: label });
   await expect(box).toBeEnabled();
   await box.fill(name);
   const option = page.getByRole('option').filter({ has: page.getByText(name, { exact: true }) });

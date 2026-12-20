@@ -6,16 +6,36 @@ namespace KnowBall.Application.Games;
 /// A daily game whose guesses are places on a map rather than players: Born and Raised. The engine still keeps the
 /// calendar, saved progress, stats and the answer back; the game judges each place and says when the day is over.
 /// </summary>
-public interface IPlaceGame : IGame
+public interface IPlaceGame : IPointsGame
 {
     /// <summary>Judges a place, by its code, against the round the earlier guesses have reached.</summary>
     PlaceJudgement Judge(Puzzle puzzle, IReadOnlyList<GuessRecord> guesses, string place, Guid? requestId);
+}
 
+/// <summary>
+/// A daily game scored in points rather than by guesses to solve: Born and Raised and Both Benches. Lists, the home page
+/// and the stats show its points, and the stats count a win by its points.
+/// </summary>
+public interface IPointsGame : IGame
+{
     /// <summary>Points so far, and whether the day is over and won.</summary>
     PlaceScore Score(IReadOnlyList<GuessRecord> guesses);
 }
 
-/// <summary>Either the guess to save, or why the place cannot be guessed now.</summary>
+/// <summary>
+/// A daily game played on a grid of squares, each filled by naming a player who fits it: Both Benches. Each guess names
+/// a square and a player; the square is saved as the guess's <see cref="GuessRecord.Place"/>, by its number.
+/// </summary>
+public interface IGridGame : IPointsGame
+{
+    /// <summary>Judges a player named for one square, against the squares the earlier guesses have filled.</summary>
+    Task<PlaceJudgement> JudgeAsync(Puzzle puzzle, IReadOnlyList<GuessRecord> guesses, int square, Player player, Guid? requestId, CancellationToken cancellationToken);
+
+    /// <summary>The score when the player ends the grid early (<see cref="IGame.OffersGiveUp"/>): what is filled still counts.</summary>
+    PlaceScore Stop(IReadOnlyList<GuessRecord> guesses);
+}
+
+/// <summary>Either the guess to save, or why the place (or square) cannot be guessed now.</summary>
 public sealed record PlaceJudgement(GuessRecord? Guess, string? Error = null);
 
 /// <param name="Points">Points so far; what lists and the home page show for this game.</param>

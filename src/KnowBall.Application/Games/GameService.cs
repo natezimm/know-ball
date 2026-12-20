@@ -55,6 +55,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
 
         if (game is IPlaceGame) return GameOutcome<GameState>.Invalid("Pick a state on the map.");
+        if (game is IGridGame) return GameOutcome<GameState>.Invalid("Pick a square on the grid.");
 
         var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId && p.LeagueId == puzzle.LeagueId, ct);
         if (player is null) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
@@ -128,7 +129,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
 
     /// <summary>
     /// Ends the round as a loss and reveals the answer, in a game that lets the player give up (<see cref="IGame.OffersGiveUp"/>).
-    /// A loss like any other for streaks and stats. Asking again after giving up returns the same finished state.
+    /// A loss like any other for streaks and stats, except in a grid game, where the squares filled so far still score. Asking again after giving up returns the same finished state.
     /// </summary>
     public async Task<GameOutcome<GameState>> GiveUpAsync(string slug, int puzzleId, string userKey, CancellationToken ct)
     {
@@ -148,14 +149,22 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             var original = result?.GuessesJson;
             var isNew = result is null;
             result ??= new UserResult { UserKey = userKey, PuzzleId = puzzle.Id, StartedAt = clock.GetUtcNow() };
-            result.HintsUsed = ReadGuesses(result).Count(g => g.IsMiss);
+            var guesses = ReadGuesses(result);
+            result.HintsUsed = guesses.Count(g => g.IsMiss);
             result.GaveUp = true;
             result.Solved = false;
             result.Score = 0;
+            // A grid ended early keeps what is filled: its points count, and enough of them still win.
+            if (game is IGridGame grid)
+            {
+                var stop = grid.Stop(guesses);
+                result.Score = stop.Points;
+                result.Solved = stop.Solved;
+            }
             result.CompletedAt = clock.GetUtcNow();
             if (!await SaveAsync(result, isNew, original, ct)) continue;
             KnowBallTelemetry.GamesFinished.Add(1, new("knowball.game", game.Slug),
-                new("knowball.outcome", "gave-up"), new("knowball.practice", puzzle.Status == PuzzleStatus.Practice));
+                new("knowball.outcome", game is IGridGame ? "stopped" : "gave-up"), new("knowball.practice", puzzle.Status == PuzzleStatus.Practice));
             return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
         }
         return GameOutcome<GameState>.Conflict("Progress changed. Reload your saved puzzle and retry.");
@@ -219,19 +228,55 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
         place = place.Trim().ToUpperInvariant();
 
+        return await SavePointsGuessAsync(game, puzzle, userKey, requestId, ct,
+            sameRequest: previous => previous.Place == place,
+            reused: "Request ID already used for another place.",
+            judge: guesses => Task.FromResult(game.Judge(puzzle, guesses, place, requestId)),
+            fallback: "Pick a place on the map.");
+    }
+
+    /// <summary>
+    /// A guess in a game played on a grid (<see cref="IGridGame"/>): a player named for one square, by its number.
+    /// Idempotent by request id, as player guesses are.
+    /// </summary>
+    public async Task<GameOutcome<GameState>> GuessSquareAsync(string slug, int puzzleId, int square, int playerId, string userKey, CancellationToken ct, Guid? requestId = null)
+    {
+        if (games.Find(slug) is not { } found) return UnknownGame<GameState>();
+        if (found is not IGridGame game) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
+        if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
+        if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
+        var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId && p.LeagueId == puzzle.LeagueId, ct);
+        if (player is null) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
+        var cell = square.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        return await SavePointsGuessAsync(game, puzzle, userKey, requestId, ct,
+            sameRequest: previous => previous.Place == cell && previous.PlayerId == playerId,
+            reused: "Request ID already used for another guess.",
+            judge: guesses => game.JudgeAsync(puzzle, guesses, square, player, requestId, ct),
+            fallback: "Pick a square on the grid.");
+    }
+
+    /// <summary>
+    /// Adds one guess to a points game's saved result, with the same request-id and compare-and-swap guard as
+    /// <see cref="SaveGuessAsync"/>; the game's own score says when the day is over and whether it was won.
+    /// </summary>
+    private async Task<GameOutcome<GameState>> SavePointsGuessAsync(
+        IPointsGame game, Puzzle puzzle, string userKey, Guid? requestId, CancellationToken ct,
+        Func<GuessRecord, bool> sameRequest, string reused, Func<List<GuessRecord>, Task<PlaceJudgement>> judge, string fallback)
+    {
         for (var attempt = 0; attempt < 8; attempt++)
         {
             db.ClearTracked();
             var result = await db.UserResults.AsNoTracking().FirstOrDefaultAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct);
             var guesses = result is null ? [] : ReadGuesses(result);
             if (requestId is { } receipt && guesses.FirstOrDefault(g => g.RequestId == receipt) is { } previous)
-                return previous.Place == place
+                return sameRequest(previous)
                     ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
-                    : GameOutcome<GameState>.Conflict("Request ID already used for another place.");
+                    : GameOutcome<GameState>.Conflict(reused);
             if (result?.CompletedAt is not null) return GameOutcome<GameState>.Conflict("This puzzle is finished.");
 
-            var judgement = game.Judge(puzzle, guesses, place, requestId);
-            if (judgement.Guess is not { } guess) return GameOutcome<GameState>.Invalid(judgement.Error ?? "Pick a place on the map.");
+            var judgement = await judge(guesses);
+            if (judgement.Guess is not { } guess) return GameOutcome<GameState>.Invalid(judgement.Error ?? fallback);
             guesses.Add(guess);
             var score = game.Score(guesses);
             var original = result?.GuessesJson;
@@ -286,7 +331,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
     /// </summary>
     private static int Used(IGame game, List<GuessRecord> guesses) => game switch
     {
-        IPlaceGame place => place.Score(guesses).Points,
+        IPointsGame points => points.Score(guesses).Points,
         { LimitsMisses: true } => guesses.Count(g => g.IsMiss),
         _ => guesses.Count,
     };
@@ -314,7 +359,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             .Select(p =>
             {
                 results.TryGetValue(p.Id, out var result);
-                return new ArchiveEntry(p.Id, p.Number, p.Date!.Value, StatusOf(result), result is null ? 0 : game is IPlaceGame place ? place.Score(ReadGuesses(result)).Points : ReadGuesses(result).Count);
+                return new ArchiveEntry(p.Id, p.Number, p.Date!.Value, StatusOf(result), result is null ? 0 : game is IPointsGame points ? points.Score(ReadGuesses(result)).Points : ReadGuesses(result).Count);
             })
             .ToList();
         return GameOutcome<IReadOnlyList<ArchiveEntry>>.Success(entries);
@@ -348,7 +393,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             // Yesterday's run survives an unplayed today, but not a completed loss today.
             if (onTheDay.Any(r => r.Date == today && !r.Solved)) current = 0;
             // A points game's average counts every day played, so a 5-point loss lowers it as a 10 raises it.
-            int? totalPoints = game is IPlaceGame ? mine.Sum(r => r.Score) : null;
+            int? totalPoints = game is IPointsGame ? mine.Sum(r => r.Score) : null;
             stats.Add(new GameStats(game.Slug, game.Name, game.MaxGuesses, mine.Count, mine.Count(r => r.Solved), current, best, distribution, league, totalPoints));
         }
         return stats;
