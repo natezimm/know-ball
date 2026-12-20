@@ -62,6 +62,13 @@ public class WhoHadMoreGameTests : IDisposable
             }
             ctx.Players.Add(player);
         }
+
+        // The best-known passer, whose roster lines go back to 1995 with no stats until 1999: half a career, never used.
+        var early = NewPlayer(nfl, "early", "Early Passer", popularity: 100, from: 1995);
+        for (var season = 1995; season < 1999; season++) early.SeasonStats.Add(new PlayerSeasonStat { Season = season, StatsJson = "{}" });
+        for (var season = 1999; season < 2004; season++)
+            early.SeasonStats.Add(new PlayerSeasonStat { Season = season, Games = 16, StatsJson = """{"pyd":4000,"ptd":30}""" });
+        ctx.Players.Add(early);
         ctx.SaveChanges();
     }
 
@@ -234,6 +241,9 @@ public class WhoHadMoreGameTests : IDisposable
             // Both sides of a passing matchup are passers, and so on: the minimums keep the others out.
             Assert.Equal(names[r.PlayerIds[0]], names[r.PlayerIds[1]]);
         });
+        // The passer whose stats start years after his roster lines is never in it.
+        var early = ctx.Players.Single(p => p.ExternalId == "early").Id;
+        Assert.DoesNotContain(secret.Rounds, r => r.PlayerIds.Contains(early));
     }
 
     [Fact]

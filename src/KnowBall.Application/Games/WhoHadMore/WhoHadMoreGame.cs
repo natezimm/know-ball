@@ -243,9 +243,11 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
         var careers = new List<Career>();
         foreach (var player in players)
         {
-            var seasons = lines[player.Id].OrderBy(s => s.Season).Select(SeasonLine.Read).ToList();
+            // Only seasons he played count. A roster season with no stat line (the NFL keeps those from before its stats
+            // begin in 1999) must not pass for the start of his record.
+            var seasons = lines[player.Id].OrderBy(s => s.Season).Select(SeasonLine.Read).Where(s => s.Games > 0).ToList();
             if (seasons.Count == 0) continue;
-            // A career whose lines start after his first season is only part of one: leave it out.
+            // A career whose stats start after his first season is only part of one: leave it out.
             if (player.FromYear is { } from && seasons[0].Season > from) continue;
             careers.Add(new Career(player, seasons, allStars.GetValueOrDefault(player.Id)));
         }

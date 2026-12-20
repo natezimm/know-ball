@@ -186,7 +186,7 @@ day; five or more wins, and ten is perfect. Once the day is over, `answer.rounds
 `totalPoints` adds up every finished daily.
 
 The numbers are regular-season careers added up from the season lines the importer keeps, frozen when the puzzle is
-made. A player is used only when his lines reach back to his first season, so the NFL edition, whose lines start in
+made. A player is used only when the seasons he played, by their stat lines, reach back to his first season, so the NFL edition, whose lines start in
 1999, only compares careers that began then or later. NBA career points, rebounds and assists are per-game averages
 times games, rounded to the hundred. The other stats are counts from the season lines' card JSON (NFL passing,
 rushing, receiving and defense; MLB hits, home runs, RBIs, steals, pitching wins, strikeouts and saves; NHL goals,
