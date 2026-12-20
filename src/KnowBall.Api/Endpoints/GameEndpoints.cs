@@ -53,6 +53,8 @@ public static partial class GameEndpoints
 
         games.MapGet($"/{BothBenchesGame.GameSlug}/{{puzzleId:int}}/crowd", (int puzzleId, HttpContext http, BothBenchesCrowd crowd, CancellationToken ct) =>
                 WithPlayer(http, async user => Respond(await crowd.GetAsync(puzzleId, user, ct))))
+            // The route has no {game} value, so the pause filter is told which game this is.
+            .PausedWhenOff(BothBenchesGame.GameSlug)
             .WithName("BothBenchesCrowd")
             .WithSummary("Both Benches: what every finished grid named in each square, and how rare this player's names were. Only once this player has finished the grid.");
 

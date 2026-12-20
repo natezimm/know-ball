@@ -84,8 +84,10 @@ public sealed class BothBenchesGame(ITriviaDb db) : IGridGame
         bool Fair(int a, int b, int least, bool needKnown) => Pair(a, b) is var p && p.Count >= least && (!needKnown || p.Known);
 
         // Strict first; a small league (or the test data) still gets a grid with fewer answers a square, and a repeat
-        // only once nothing fresh can be made.
-        foreach (var (least, needKnown, fresh) in new[] { (MinAnswers, true, true), (2, false, true), (1, false, true), (1, false, false) })
+        // only once nothing fresh can be made. Every grid must be winnable with a different player in each square, and
+        // all but the last resort fillable in full.
+        foreach (var (least, needKnown, fresh, fillable) in new[]
+                 { (MinAnswers, true, true, Squares), (2, false, true, Squares), (1, false, true, Squares), (1, false, false, WinningPoints) })
         {
             for (var attempt = 0; attempt < Attempts && open.Count >= Size * 2; attempt++)
             {
@@ -99,10 +101,16 @@ public sealed class BothBenchesGame(ITriviaDb db) : IGridGame
                 var key = Key(rows.Concat(columns));
                 if (fresh && recent.Contains(key)) continue;
 
+                var answers = Enumerable.Range(0, Squares)
+                    .Select(i => rosters[rows[i / Size]].Where(rosters[columns[i % Size]].Contains).ToList())
+                    .ToList();
+                // Each square's answers can overlap with the others', and a player fills one square only.
+                if (MostFilled(answers) < fillable) continue;
+
                 var squares = new List<BenchSquare>();
                 for (var i = 0; i < Squares; i++)
                 {
-                    var both = rosters[rows[i / Size]].Where(rosters[columns[i % Size]].Contains).ToList();
+                    var both = answers[i];
                     var best = both.Where(fame.ContainsKey).Select(id => fame[id])
                         .OrderByDescending(p => p.Popularity).ThenBy(p => p.Id).Take(Shown)
                         .Select(p => new BenchPick(p.Id, p.FullName, p.HeadshotUrl)).ToList();
@@ -144,6 +152,32 @@ public sealed class BothBenchesGame(ITriviaDb db) : IGridGame
             feedback["column"] = played.Contains(column);
         }
         return new PlaceJudgement(new GuessRecord(player.Id, player.FullName, player.HeadshotUrl, correct, feedback, requestId, Place: cell));
+    }
+
+    /// <summary>
+    /// The most squares that can be filled at once with a different player in each: a maximum matching of squares to
+    /// players, found by augmenting paths. Nine squares keep it small.
+    /// </summary>
+    internal static int MostFilled(IReadOnlyList<List<int>> answers)
+    {
+        var squareOf = new Dictionary<int, int>();
+        bool Place(int square, HashSet<int> seen)
+        {
+            foreach (var player in answers[square])
+            {
+                if (!seen.Add(player)) continue;
+                if (!squareOf.TryGetValue(player, out var other) || Place(other, seen))
+                {
+                    squareOf[player] = square;
+                    return true;
+                }
+            }
+            return false;
+        }
+        var filled = 0;
+        for (var square = 0; square < answers.Count; square++)
+            if (Place(square, [])) filled++;
+        return filled;
     }
 
     public PlaceScore Score(IReadOnlyList<GuessRecord> guesses)

@@ -335,6 +335,28 @@ public class BothBenchesGameTests : IDisposable
     }
 
     [Fact]
+    public async Task No_grid_when_its_squares_share_too_few_different_players()
+    {
+        // A league of six teams whose only shared players are three journeymen who played for all six: every square has
+        // three answers, but a player fills one square, so at most three squares could ever be filled.
+        using var db = new TestDb();
+        await using var ctx = db.NewContext();
+        var league = new League { Code = "nba", Name = "NBA", Sport = "Basketball" };
+        var teams = "UVWXYZ".Select(c => new Team { League = league, ExternalId = $"{c}", Abbreviation = $"{c}{c}{c}", City = $"City {c}", Name = $"Team {c}" }).ToList();
+        ctx.Teams.AddRange(teams);
+        for (var i = 1; i <= 3; i++)
+        {
+            var player = new Player { League = league, ExternalId = $"j{i}", FirstName = "J", LastName = $"{i}", FullName = $"Journeyman {i}", NormalizedName = $"journeyman {i}", Popularity = 50, UpdatedAt = GameWorld.Start };
+            foreach (var (team, order) in teams.Select((t, o) => (t, o))) player.Stints.Add(new PlayerTeamStint { Team = team, StartSeason = 2000 + order, Seasons = 1, Order = order });
+            ctx.Players.Add(player);
+        }
+        await ctx.SaveChangesAsync();
+
+        var game = new BothBenchesGame(ctx);
+        Assert.Null(await game.GenerateAsync(new GenerationContext(league, new DateOnly(2026, 1, 1), new HashSet<int>(), new Random(1)), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task A_recent_grid_is_not_made_again_while_another_can_be()
     {
         await using var ctx = _db.NewContext();

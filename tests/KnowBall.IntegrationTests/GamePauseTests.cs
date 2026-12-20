@@ -53,6 +53,14 @@ public sealed class GamePauseTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Both_benches_crowd_is_paused_with_its_game()
+    {
+        var client = Client("BothBenches");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/api/both-benches/1/crowd")).StatusCode);
+    }
+
+    [Fact]
     public async Task Guesses_and_practice_are_paused_with_the_game()
     {
         var client = Client("TeamPhoto");

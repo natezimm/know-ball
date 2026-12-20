@@ -191,7 +191,7 @@ five best known (`best`).
 for each square `filled`, this player's pick (`mine`) and the share of finished grids that named the same player there
 (`percent`), and the three most named (`popular`). `deepCuts` adds 100 less `percent` for each square this player
 filled, out of 900. Dailies need every square to have at least three answers, one of them among the league's 800
-best-known players; a grid with the same six teams does not come round again within the scheduler's window while
+best-known players, and all nine squares fillable at once with a different player in each; a grid with the same six teams does not come round again within the scheduler's window while
 another can be made.
 
 ## Letter Jacket
