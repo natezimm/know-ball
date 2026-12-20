@@ -169,7 +169,7 @@ const page = drawn
   })
   .sort((a, b) => a.code.localeCompare(b.code));
 
-const lines = page.map((s) => `  { code: '${s.code}', name: '${s.name.replace(/'/g, "\\'")}', x: ${s.x}, y: ${s.y}, d: '${s.d}' },`);
+const lines = page.map((s) => `  { code: '${s.code}', name: '${s.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', x: ${s.x}, y: ${s.y}, d: '${s.d}' },`);
 writeFileSync(
   resolve(root, 'web/know-ball/src/app/games/born-and-raised/na-map.ts'),
   `// Made by scripts/build-born-and-raised-nhl-map.mjs from Natural Earth's province boundaries (public domain) and the Census
