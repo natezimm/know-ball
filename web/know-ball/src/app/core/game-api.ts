@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type GameSlug = 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised';
+export type GameSlug = 'letter-jacket' | 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised';
 /** The dailies with several answers, which count misses rather than guesses, and what a clean sweep is called in each. */
 export const MISS_GAME_SWEEPS: Readonly<Record<string, string>> = { 'team-photo': 'Full photo', 'pass-it-on': 'Chain complete', 'trophy-room': 'Full shelf', 'wrong-locker': 'All five found' };
 export const MISS_GAMES: ReadonlySet<string> = new Set(Object.keys(MISS_GAME_SWEEPS));
@@ -25,6 +25,8 @@ export interface GuessRecord<TFeedback = unknown> {
   miss?: boolean;
   /** The state guessed, by postal code, in Born and Raised; absent in the player games. */
   place?: string;
+  /** The id the guess was sent with, so a client can tell whether a retried guess was saved. */
+  requestId?: string | null;
 }
 
 /** Whether a guess used up one of the misses: a wrong guess, unless the game says otherwise. */
@@ -151,6 +153,16 @@ export class GameApi {
   /** A try at the whole order, in a game played by ordering its players (Draft Class). */
   order(game: GameSlug, puzzleId: number, order: number[], requestId?: string): Observable<GameState> {
     return this.http.post<GameState>(`/api/${game}/${puzzleId}/order`, { order, requestId });
+  }
+
+  /** Letter Jacket: a typed word. One that is not a real word, or is the wrong length, is turned away with a 400 and saves nothing. */
+  guessWord(game: GameSlug, puzzleId: number, word: string, requestId?: string): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { word, requestId });
+  }
+
+  /** Letter Jacket: opens the category or letter hint. Free: it never uses a guess, and asking again returns the same one. */
+  wordHint(game: GameSlug, puzzleId: number, type: 'category' | 'letter', requestId?: string): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/hint`, { type, requestId });
   }
 
   /** Spends one guess (one miss in a game that limits misses) on a hint. */

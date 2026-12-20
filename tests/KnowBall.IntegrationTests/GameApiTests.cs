@@ -58,11 +58,12 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Only_the_three_daily_games_answer_on_game_routes()
+    public async Task Only_the_daily_games_answer_on_game_routes()
     {
         var client = NewPlayer();
 
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/letter-jacket/daily")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/letter-jacket/daily")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/numbers-dont-lie/archive")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/players/daily")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/players/search?q=curry")).StatusCode);
     }
@@ -560,7 +561,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await NewPlayer().GetAsync(path)).StatusCode);
         var today = await Json(await NewPlayer().GetAsync("/api/me/today"));
         Assert.Equal(
-            ["scouting-report nba", "scouting-report nfl", "scouting-report mlb", "scouting-report nhl",
+            ["letter-jacket nba", "scouting-report nba", "scouting-report nfl", "scouting-report mlb", "scouting-report nhl",
              "career-path nba", "career-path nfl", "career-path mlb", "career-path nhl",
              "back-of-the-card nba", "back-of-the-card nfl", "back-of-the-card mlb", "back-of-the-card nhl", "team-photo nba", "team-photo nfl", "team-photo mlb", "team-photo nhl",
              "pass-it-on nba", "pass-it-on nfl", "pass-it-on mlb", "pass-it-on nhl",

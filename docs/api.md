@@ -173,6 +173,20 @@ states from each Census region, so the five spread over at least three regions.
 
 ## Letter Jacket
 
+The daily word (`letter-jacket`) runs on the same endpoints as the player games, so it has a number, `me/stats`,
+`me/today`, `me/history` and an archive like them; there is one edition. Its payload is `{ "wordLength" }`, and the
+word and its category stay in the secret. `POST /api/letter-jacket/{puzzleId}/guess` takes
+`{ "word": "dunks", "requestId": "<uuid>" }` instead of `playerId`. A word of the wrong length, or one that is not in
+the word list, answers 400 and saves nothing. A guess is saved with `playerId` 0, the word as `name` and feedback
+`{ "word", "score": ["correct", "present", "absent", ...] }`. `POST /api/letter-jacket/{puzzleId}/hint` takes
+`{ "type": "category" }` or `{ "type": "letter" }`; the hint is saved as a guess whose feedback is
+`{ "hint": { "type", "category" } }` or `{ "hint": { "type", "position", "letter" } }` with `"miss": false`, and it
+never uses a guess. Asking for an open hint again returns it unchanged. `maxGuesses` (6) counts words only. Give up
+works as in the player games. The answer is `{ "word", "category" }`. A daily word is 4, 5 or 6 letters, drawn from
+the sports answers, and is not used again for 120 days while unused words are left.
+
+The practice rounds keep their own endpoints, with a random word of the length asked for:
+
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /api/letter-jacket/games` | Start a round (`wordLength` 4, 5 or 6) |
@@ -184,7 +198,8 @@ states from each Census region, so the five spread over at least three regions.
 Rounds are stored in the database, so attempts and hints survive API restarts. A guess that is not a real word
 is reported as invalid and costs nothing. Retrying the same word with the same `requestId` returns its original
 result; reusing the id for a different word returns 409. Rounds expire after six idle hours; new rounds and the
-nightly importer delete expired rows, and an expired round offers a fresh game without recording a loss.
+nightly importer delete expired rows, and an expired round offers a fresh game without recording a loss. Practice
+stats are kept in the browser, one set per word length.
 
 ## Numbers Don't Lie
 

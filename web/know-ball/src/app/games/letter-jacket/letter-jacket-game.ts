@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { LetterStatus, mergeKeyboardStatuses } from './scoring';
-import { GuessResult, HintType, SavedGame, LetterJacketApi } from './letter-jacket-api';
+import { GuessResult, HintType, SavedGame, LetterJacketApi, LetterJacketRounds } from './letter-jacket-api';
+import { DailyRound, LetterJacketDailyApi } from './letter-jacket-daily';
 import { DEFAULT_WORD_LENGTH, WordLength, isWordLength, recordGame } from './letter-jacket-stats';
 import { KEYS } from './saved-keys';
 
@@ -22,6 +23,9 @@ interface SavedRound {
   categoryHint: string | null;
   pendingGuess?: { word: string; id: string };
 }
+
+/** Today's word (or a past one from the archive), or a random practice word of the length chosen. */
+export type RoundMode = 'daily' | 'practice';
 
 export type GameStatus = 'loading' | 'playing' | 'validating' | 'revealing' | 'complete' | 'expired' | 'error';
 
@@ -45,11 +49,15 @@ export interface GameResult {
 
 /**
  * One LetterJacket game at a time. The server holds the answer and scores each guess; this keeps
- * what the player sees: guesses so far, the row being typed, keyboard colours and hints.
+ * what the player sees: guesses so far, the row being typed, keyboard colours and hints. The daily
+ * and the practice rounds play on the same board; only where the round lives differs.
  */
 @Injectable()
 export class LetterJacketGame {
-  private readonly api = inject(LetterJacketApi);
+  private readonly practiceApi = inject(LetterJacketApi);
+  private readonly dailyApi = inject(LetterJacketDailyApi);
+  /** The past daily on screen, by puzzle id; undefined for today's. */
+  private dailyPuzzleId?: number;
   private timers: ReturnType<typeof setTimeout>[] = [];
   private request?: Subscription;
   private hintRequest?: Subscription;
@@ -57,6 +65,9 @@ export class LetterJacketGame {
   private finishedAt?: number;
   private pendingGuess?: { word: string; id: string };
 
+  readonly mode = signal<RoundMode>('practice');
+  /** The daily on screen: its number, date and when the next word arrives. Null in practice. */
+  readonly daily = signal<DailyRound | null>(null);
   readonly wordLength = signal<WordLength>(readStoredLength());
   readonly gameId = signal('');
   readonly attempts = signal<Attempt[]>([]);
@@ -84,13 +95,45 @@ export class LetterJacketGame {
     inject(DestroyRef).onDestroy(() => this.cancel());
   }
 
-  /** Rebuild the board from the server; a temporary failure keeps the saved round. */
+  private get rounds(): LetterJacketRounds {
+    return this.mode() === 'daily' ? this.dailyApi : this.practiceApi;
+  }
+
+  private get roundKey(): string {
+    return this.mode() === 'daily' ? KEYS.daily : ROUND_KEY;
+  }
+
+  /**
+   * Shows today's daily, or a past one by its puzzle id. The guesses come from the server; the browser only keeps when the
+   * round was started and the row being typed, so a reload keeps both.
+   */
+  loadDaily(puzzleId?: number): void {
+    this.cancel();
+    this.mode.set('daily');
+    this.dailyPuzzleId = puzzleId;
+    this.clearBoard();
+    this.daily.set(null);
+    this.request = this.dailyApi.load(puzzleId).subscribe({
+      next: (round) => {
+        const saved = readSaved(KEYS.daily);
+        const same = saved?.gameId === round.gameId ? saved : null;
+        this.gameId.set(round.gameId);
+        this.startedAt = same?.startedAt ?? Date.now();
+        this.finishedAt = same?.finishedAt;
+        this.applyState(round, same ?? { currentGuess: '', categoryHint: null });
+      },
+      error: (error) => {
+        if (error instanceof HttpErrorResponse && error.status === 404) { this.expire(); return; }
+        this.status.set('error');
+      },
+    });
+  }
+
+  /** Rebuild the practice board from the server; a temporary failure keeps the saved round. */
   resume(): void {
-    let saved: SavedRound | null = null;
-    try {
-      const value = JSON.parse(localStorage.getItem(ROUND_KEY) ?? 'null');
-      if (typeof value?.gameId === 'string' && Number.isFinite(value.startedAt)) saved = value;
-    } catch { /* Missing or damaged storage starts a fresh round. */ }
+    this.mode.set('practice');
+    this.daily.set(null);
+    const saved = readSaved(ROUND_KEY);
     if (!saved) { this.start(); return; }
     const round = saved;
     this.cancel();
@@ -98,7 +141,7 @@ export class LetterJacketGame {
     this.startedAt = round.startedAt;
     this.finishedAt = round.finishedAt;
     this.status.set('loading');
-    this.request = this.api.getGame(round.gameId).subscribe({
+    this.request = this.practiceApi.getGame(round.gameId).subscribe({
       next: (state) => this.applyState(state, round),
       error: (error) => {
         if (error instanceof HttpErrorResponse && error.status === 404) { this.expire(); return; }
@@ -110,7 +153,8 @@ export class LetterJacketGame {
   /** After a failed load: fetch the saved round again, or ask for a new game when there was none. */
   retry(): void {
     if (this.status() !== 'error') return;
-    if (this.gameId()) this.resume();
+    if (this.mode() === 'daily') this.loadDaily(this.dailyPuzzleId);
+    else if (this.gameId()) this.resume();
     else this.start();
   }
 
@@ -124,7 +168,8 @@ export class LetterJacketGame {
     this.attempts.set(state.guesses.map(g => ({ word: g.word, score: g.score })));
     this.letterStatuses.set(state.guesses.reduce((keys, g) =>
       mergeKeyboardStatuses(keys, g.word, g.score), {} as Record<string, LetterStatus>));
-    this.categoryHint.set(typeof saved.categoryHint === 'string' ? saved.categoryHint : null);
+    this.categoryHint.set(state.categoryHint ?? (typeof saved.categoryHint === 'string' ? saved.categoryHint : null));
+    if (this.mode() === 'daily') this.daily.set(state as DailyRound);
     this.letterHint.set(state.letterHint);
     const acknowledged = state.guesses.some(g => g.requestId === saved.pendingGuess?.id);
     this.pendingGuess = acknowledged ? undefined : saved.pendingGuess;
@@ -136,7 +181,7 @@ export class LetterJacketGame {
       this.finishedAt ??= Date.now();
       const timeMs = state.won ? Math.max(0, this.finishedAt - this.startedAt) : null;
       const result = { won: state.won, answer: state.answer!, guesses: state.guesses.length, timeMs };
-      recordGame(state.wordLength, result, state.gameId);
+      if (this.mode() === 'practice') recordGame(state.wordLength, result, state.gameId);
       this.result.set(result);
       this.status.set('complete');
     } else {
@@ -153,7 +198,7 @@ export class LetterJacketGame {
    */
   private reconcile(failure?: string): void {
     this.status.set('validating');
-    this.request = this.api.getGame(this.gameId()).subscribe({
+    this.request = this.rounds.getGame(this.gameId()).subscribe({
       next: (state) => {
         // Keys typed ahead were meant for a board that may have changed; drop them rather than replay them later.
         this.queued = [];
@@ -174,26 +219,17 @@ export class LetterJacketGame {
   private persist(): void {
     if (!this.gameId()) return;
     try {
-      localStorage.setItem(ROUND_KEY, JSON.stringify({
+      localStorage.setItem(this.roundKey, JSON.stringify({
         gameId: this.gameId(), startedAt: this.startedAt, finishedAt: this.finishedAt,
         currentGuess: this.currentGuess(), categoryHint: this.categoryHint(), pendingGuess: this.pendingGuess,
       }));
     } catch { /* Blocked storage: the round lasts for this visit only. */ }
   }
 
-  /** Begins a fresh game, dropping whatever was on the board. */
-  start(length: WordLength = this.wordLength()): void {
-    this.cancel();
+  /** Empties the board before another round loads onto it. */
+  private clearBoard(): void {
     this.pendingGuess = undefined;
     this.finishedAt = undefined;
-    try { localStorage.removeItem(ROUND_KEY); } catch { /* Storage may be blocked. */ }
-    this.wordLength.set(length);
-    try {
-      localStorage.setItem(LENGTH_KEY, String(length));
-    } catch {
-      // Storage blocked: the choice lasts for this visit only.
-    }
-
     this.gameId.set('');
     this.attempts.set([]);
     this.currentGuess.set('');
@@ -205,8 +241,23 @@ export class LetterJacketGame {
     this.hintLoading.set(false);
     this.hintError.set('');
     this.status.set('loading');
+  }
 
-    this.request = this.api.startGame(length).subscribe({
+  /** Begins a fresh practice game, dropping whatever was on the board. */
+  start(length: WordLength = this.wordLength()): void {
+    this.cancel();
+    this.mode.set('practice');
+    this.daily.set(null);
+    try { localStorage.removeItem(ROUND_KEY); } catch { /* Storage may be blocked. */ }
+    this.wordLength.set(length);
+    try {
+      localStorage.setItem(LENGTH_KEY, String(length));
+    } catch {
+      // Storage blocked: the choice lasts for this visit only.
+    }
+    this.clearBoard();
+
+    this.request = this.practiceApi.startGame(length).subscribe({
       next: (game) => {
         this.gameId.set(game.gameId);
         this.startedAt = Date.now();
@@ -222,7 +273,7 @@ export class LetterJacketGame {
   /** Like {@link start}, but an unfinished game with guesses on the board is recorded as a loss first. */
   newGame(length: WordLength = this.wordLength()): void {
     if (this.status() === 'validating' || this.status() === 'revealing') return;
-    if (this.inProgress()) {
+    if (this.inProgress() && this.mode() === 'practice') {
       recordGame(this.wordLength(), { won: false, guesses: this.attempts().length, timeMs: null }, this.gameId());
     }
     this.start(length);
@@ -254,7 +305,7 @@ export class LetterJacketGame {
     if (this.status() !== 'playing' || !this.gameId()) return;
     this.status.set('validating');
     this.queued = [];
-    this.request = this.api.giveUp(this.gameId()).subscribe({
+    this.request = this.rounds.giveUp(this.gameId()).subscribe({
       next: (state) => {
         this.applyState(state, { currentGuess: '', categoryHint: this.categoryHint() });
       },
@@ -279,7 +330,7 @@ export class LetterJacketGame {
 
     this.hintLoading.set(true);
     this.hintError.set('');
-    this.hintRequest = this.api.requestHint(this.gameId(), type).subscribe({
+    this.hintRequest = this.rounds.requestHint(this.gameId(), type).subscribe({
       next: (hint) => {
         if (hint.category) this.categoryHint.set(hint.category);
         if (hint.position && hint.letter) this.letterHint.set({ position: hint.position, letter: hint.letter });
@@ -316,7 +367,7 @@ export class LetterJacketGame {
     // A failed response may still have committed on the server. Retry with the same ID.
     if (this.pendingGuess?.word !== guess) this.pendingGuess = { word: guess, id: crypto.randomUUID() };
     this.persist();
-    this.request = this.api.submitGuess(this.gameId(), guess, this.pendingGuess.id).subscribe({
+    this.request = this.rounds.submitGuess(this.gameId(), guess, this.pendingGuess.id).subscribe({
       next: (result) => {
         this.pendingGuess = undefined;
         this.applyResult(guess, result);
@@ -331,6 +382,8 @@ export class LetterJacketGame {
         // A rejected word (400) or a rate limit (429) saved nothing; anything else may have.
         if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 429)) {
           this.queued = [];
+          // The daily turns away a word that is not in the list this way; the row shakes as in practice.
+          if (error.status === 400) this.rejected.update((n) => n + 1);
           this.message.set(failure);
           this.status.set('playing');
           return;
@@ -348,7 +401,7 @@ export class LetterJacketGame {
     // A missing server session is not a player's loss. Keep their board visible until
     // they choose a fresh game, and do not write a result to local statistics.
     this.status.set('expired');
-    try { localStorage.removeItem(ROUND_KEY); } catch { /* Storage may be blocked. */ }
+    if (this.mode() === 'practice') try { localStorage.removeItem(ROUND_KEY); } catch { /* Storage may be blocked. */ }
   }
 
   private applyResult(guess: string, result: GuessResult): void {
@@ -373,6 +426,7 @@ export class LetterJacketGame {
     this.currentGuess.set('');
     this.status.set('revealing');
     if (result.complete) this.finishedAt = Date.now();
+    if (result.category) this.categoryHint.set(result.category);
 
     const length = this.wordLength();
     const guesses = this.attempts().length;
@@ -395,7 +449,7 @@ export class LetterJacketGame {
       const won = result.won === true;
       const answer = result.answer ?? guess;
       const timeMs = won ? (this.finishedAt ?? Date.now()) - this.startedAt : null;
-      recordGame(length, { won, guesses, timeMs }, this.gameId());
+      if (this.mode() === 'practice') recordGame(length, { won, guesses, timeMs }, this.gameId());
       this.result.set({ won, answer, guesses, timeMs });
       this.message.set(won ? "Congratulations! You've guessed the word." : `Game over! The word was ${answer.toUpperCase()}.`);
       this.status.set('complete');
@@ -422,6 +476,15 @@ export class LetterJacketGame {
 function revealTime(wordLength: number): number {
   const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   return reducedMotion ? 0 : (wordLength - 1) * FLIP_STAGGER_MS + FLIP_DURATION_MS;
+}
+
+/** A round saved under this key, or null when there is none or it is damaged. */
+function readSaved(key: string): SavedRound | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (typeof value?.gameId === 'string' && Number.isFinite(value.startedAt)) return value;
+  } catch { /* Missing or damaged storage starts a fresh round. */ }
+  return null;
 }
 
 function readStoredLength(): WordLength {

@@ -50,10 +50,10 @@ describe('Home', () => {
     ]);
 
     expect([...el.querySelectorAll('.grid h2')].map((h) => h.textContent)).toEqual(['Letter Jacket', 'Scouting Report', 'Career Path', 'Back of the Card', 'Team Photo', 'Pass It On', 'Trophy Room', 'Wrong Locker', 'Draft Class', 'Born and Raised', "Numbers Don't Lie"]);
-    expect(badges(el)).toEqual(['Play anytime', 'Carry on · 3 of 8', 'Solved in 2', 'Play No. 1', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', "Play today's quiz"]);
-    expect([...el.querySelectorAll('a.badge')].map((a) => a.getAttribute('href'))).toEqual(['/letter-jacket', '/scouting-report', '/career-path', '/back-of-the-card', '/numbers-dont-lie']);
-    // Team Photo, Pass It On, Trophy Room, Wrong Locker, Draft Class and Born and Raised have no puzzle in this list, so five games are open.
-    expect(el.querySelector('h1')?.textContent).toContain('Five ways');
+    expect(badges(el)).toEqual(['Coming soon', 'Carry on · 3 of 8', 'Solved in 2', 'Play No. 1', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', "Play today's quiz"]);
+    expect([...el.querySelectorAll('a.badge')].map((a) => a.getAttribute('href'))).toEqual(['/scouting-report', '/career-path', '/back-of-the-card', '/numbers-dont-lie']);
+    // Letter Jacket, Team Photo, Pass It On, Trophy Room, Wrong Locker, Draft Class and Born and Raised have no puzzle in this list, so four games are open.
+    expect(el.querySelector('h1')?.textContent).toContain('Four ways');
     expect(el.querySelector('.badge.done')?.textContent?.trim()).toBe('Solved in 2');
     // A daily won today turns foil; the others stay plain card stock.
     expect([...el.querySelectorAll('.card.kb-foil h2')].map((h) => h.textContent)).toEqual(['Career Path']);
@@ -63,7 +63,7 @@ describe('Home', () => {
     stats = [{ game: 'career-path', played: 4, wins: 4, currentStreak: 3, bestStreak: 3, distribution: [0, 1, 2, 1, 0, 0] }];
     const el = await render([entry({}), entry({ game: 'career-path' }), entry({ game: 'back-of-the-card' })]);
 
-    expect([...el.querySelectorAll('.no')].map((n) => n.textContent)).toEqual(['Word game', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily quiz']);
+    expect([...el.querySelectorAll('.no')].map((n) => n.textContent)).toEqual(['Daily word', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily', 'Daily quiz']);
     expect([...el.querySelectorAll('.streak')].map((n) => n.getAttribute('aria-label'))).toEqual(['3-day streak']);
   });
 
@@ -86,12 +86,12 @@ describe('Home', () => {
 
   it('counts eleven ways when every game has a puzzle', async () => {
     const el = await render([
-      entry({}), entry({ game: 'career-path' }), entry({ game: 'back-of-the-card' }), entry({ game: 'team-photo', maxGuesses: 4 }), entry({ game: 'pass-it-on', maxGuesses: 3 }), entry({ game: 'trophy-room', maxGuesses: 4 }), entry({ game: 'wrong-locker', maxGuesses: 3 }), entry({ game: 'draft-class', maxGuesses: 3 }),
+      entry({ game: 'letter-jacket', maxGuesses: 6 }), entry({}), entry({ game: 'career-path' }), entry({ game: 'back-of-the-card' }), entry({ game: 'team-photo', maxGuesses: 4 }), entry({ game: 'pass-it-on', maxGuesses: 3 }), entry({ game: 'trophy-room', maxGuesses: 4 }), entry({ game: 'wrong-locker', maxGuesses: 3 }), entry({ game: 'draft-class', maxGuesses: 3 }),
       entry({ game: 'born-and-raised', maxGuesses: 10 }),
     ]);
 
     expect(el.querySelector('h1')?.textContent).toContain('Eleven ways');
-    expect(badges(el)).toEqual(['Play anytime', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', "Play today's quiz"]);
+    expect(badges(el)).toEqual(['Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', "Play today's quiz"]);
   });
 
   it('shows a paused game as taking a break, with no link', async () => {
@@ -170,14 +170,14 @@ describe('Home', () => {
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(badges(el)).toEqual(['Play anytime', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', "Play today's quiz"]);
-    expect([...el.querySelectorAll('a.badge')].map((a) => a.getAttribute('href'))).toEqual(['/letter-jacket', '/numbers-dont-lie']);
+    expect(badges(el)).toEqual(['Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', 'Checking today…', "Play today's quiz"]);
+    expect([...el.querySelectorAll('a.badge')].map((a) => a.getAttribute('href'))).toEqual(['/numbers-dont-lie']);
 
     TestBed.inject(HttpTestingController).expectOne('/api/me/today').flush([
       entry({}), entry({ game: 'career-path', available: false, number: null }), entry({ game: 'back-of-the-card' }), entry({ game: 'team-photo' }), entry({ game: 'pass-it-on' }), entry({ game: 'trophy-room' }), entry({ game: 'wrong-locker' }), entry({ game: 'draft-class', maxGuesses: 3 }),
     ]);
     await fixture.whenStable();
-    expect(badges(el)).toEqual(['Play anytime', 'Play No. 12', 'No puzzle today', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Coming soon', "Play today's quiz"]);
+    expect(badges(el)).toEqual(['Coming soon', 'Play No. 12', 'No puzzle today', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Play No. 12', 'Coming soon', "Play today's quiz"]);
     expect(el.querySelector('a[href="/career-path"]')).toBeNull();
   });
 
@@ -191,7 +191,7 @@ describe('Home', () => {
       entry({ game: 'team-photo' }),
     ]);
 
-    expect(badges(el)).toEqual(['Play anytime', 'NBA · Solved in 1 guess', 'NFL · Play No. 2', 'NBA · Solved in 1 guess', 'NFL · Solved in 1 guess', 'Play No. 12', 'Play No. 12', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', "Play today's quiz"]);
+    expect(badges(el)).toEqual(['Coming soon', 'NBA · Solved in 1 guess', 'NFL · Play No. 2', 'NBA · Solved in 1 guess', 'NFL · Solved in 1 guess', 'Play No. 12', 'Play No. 12', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', "Play today's quiz"]);
     expect([...el.querySelectorAll('a.badge.edition')].map((a) => a.getAttribute('href'))).toEqual(['/scouting-report/nfl', '/career-path/nfl']);
     // Foil only once both editions are solved.
     expect([...el.querySelectorAll('.card.kb-foil h2')].map((h) => h.textContent)).toEqual(['Career Path']);
@@ -228,7 +228,7 @@ describe('Home', () => {
     ]);
 
     expect(badges(el)).toEqual([
-      'Play anytime', 'NBA · Solved in 1 guess', 'NFL · Solved in 1 guess', 'NHL · Solved in 1 guess',
+      'Coming soon', 'NBA · Solved in 1 guess', 'NFL · Solved in 1 guess', 'NHL · Solved in 1 guess',
       'NBA · Solved in 1 guess', 'NHL · Play No. 3', 'Play No. 12', 'Play No. 12', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', 'Coming soon', "Play today's quiz",
     ]);
     expect([...el.querySelectorAll('a.badge.edition')].map((a) => a.getAttribute('href'))).toEqual(['/scouting-report/nfl', '/scouting-report/nhl', '/career-path/nhl']);

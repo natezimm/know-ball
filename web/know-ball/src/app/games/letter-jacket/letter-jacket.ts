@@ -1,11 +1,15 @@
-import { Component, ElementRef, afterRenderEffect, computed, effect, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ArchiveEntry, GameApi, GameStats } from '../../core/game-api';
 import { firstVisit } from '../../core/first-visit';
-import { shareText } from '../../core/share';
+import { shareHeadline, shareText } from '../../core/share';
+import { Countdown } from '../../shared/countdown/countdown';
 import { NextGame } from '../../shared/next-game/next-game';
 import { Tilt } from '../../shared/tilt/tilt';
 import { LetterJacketKeyboard } from './keyboard';
 import { HintType } from './letter-jacket-api';
-import { Attempt, MAX_ATTEMPTS, LetterJacketGame } from './letter-jacket-game';
+import { Attempt, MAX_ATTEMPTS, LetterJacketGame, RoundMode } from './letter-jacket-game';
 import { LetterStatus } from './scoring';
 import { WORD_LENGTHS, WordLength, formatTime, getStats, resetStats } from './letter-jacket-stats';
 import { LetterJacketGrid } from './word-grid';
@@ -15,21 +19,27 @@ const MESSAGE_MS = 3000;
 /** Know Ball's own share marks: a filled dot for a letter in its spot, half for elsewhere, empty for a miss. */
 export const SHARE_MARKS: Record<LetterStatus, string> = { correct: '●', present: '◐', absent: '○' };
 
-/** The text a finished game shares: a headline, one row of marks per guess, and the link. */
-export function shareResult(attempts: readonly Attempt[], won: boolean, wordLength: number): string {
+/**
+ * The text a finished game shares: a headline, one row of marks per guess, and the link. A daily names its number, as
+ * the other dailies do; a practice round names its word length.
+ */
+export function shareResult(attempts: readonly Attempt[], won: boolean, wordLength: number, dailyNumber: number | null = null): string {
   const rows = attempts.map((a) => a.score.map((s) => SHARE_MARKS[s]).join(' '));
-  return [`Know Ball · Letter Jacket ${won ? attempts.length : 'X'}/${MAX_ATTEMPTS} (${wordLength} letters)`, ...rows,
-    'https://knowball.nathanzimmerman.com/letter-jacket'].join('\n');
+  const headline = dailyNumber === null
+    ? `Know Ball · Letter Jacket ${won ? attempts.length : 'X'}/${MAX_ATTEMPTS} (${wordLength} letters)`
+    : shareHeadline('Letter Jacket', dailyNumber, attempts.length, MAX_ATTEMPTS, won);
+  return [headline, ...rows, 'https://knowball.nathanzimmerman.com/letter-jacket'].join('\n');
 }
 
 /**
- * Letter Jacket: guess the sports word in six tries. A random word per
- * game, 4, 5 or 6 letters, category and letter hints, and stats per word length, in Know Ball's look.
+ * Letter Jacket: guess the sports word in six tries. "/letter-jacket" is today's word, the same for everyone, with a
+ * streak and an archive like the other dailies; "/letter-jacket/puzzle/:id" is a past one. "/letter-jacket/practice"
+ * is a random word of 4, 5 or 6 letters as often as you like, with stats per word length kept in this browser.
  */
 import { TodayRail } from '../../shared/today-rail/today-rail';
 @Component({
   selector: 'app-letter-jacket',
-  imports: [NextGame, LetterJacketGrid, LetterJacketKeyboard, Tilt, TodayRail],
+  imports: [Countdown, DatePipe, NextGame, LetterJacketGrid, LetterJacketKeyboard, RouterLink, Tilt, TodayRail],
   providers: [LetterJacketGame],
   host: { '(window:keydown)': 'onKeydown($event)' },
   template: `
@@ -42,6 +52,12 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
           <button type="button" class="kb-icon" aria-label="Stats" title="Stats" (mousedown)="$event.preventDefault()" (click)="openStats()">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V8h3v6zm4.5 0V2h3v12zM11 14V5h3v9z" /></svg>
           </button>
+          <button type="button" class="kb-icon" aria-label="Past puzzles" title="Past puzzles and practice" (mousedown)="$event.preventDefault()" (click)="openArchive()">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 1h2v2h4V1h2v2h2v12H2V3h2zm8 6H4v6h8zM5.5 8.5h2v2h-2z" fill-rule="evenodd" />
+            </svg>
+          </button>
+          @if (practice()) {
           <button
             type="button"
             class="kb-icon"
@@ -55,10 +71,21 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
               <path d="M8 2.5a5.5 5.5 0 1 0 5.4 6.5h-2.1A3.5 3.5 0 1 1 8 4.5c.9 0 1.8.4 2.4 1L8.5 7.4H14V1.9l-2.2 2.2A5.5 5.5 0 0 0 8 2.5z" />
             </svg>
           </button>
+          }
         </div>
       </header>
 
       <div class="toolbar kb-meta">
+        @if (!practice()) {
+          <span class="kb-label daily-label">
+            @if (game.daily(); as d) {
+              <!-- Short enough to share a row with the guess count on a 320px phone; the tiles show the length. -->
+              No. {{ d.number }} · {{ d.date | date: 'MMM d' }}
+            } @else {
+              Today's word
+            }
+          </span>
+        } @else {
         <div class="lengths" role="group" aria-label="Word length">
           <span class="kb-label" aria-hidden="true">Letters</span>
           @for (n of lengths; track n) {
@@ -76,13 +103,20 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
             </button>
           }
         </div>
+        }
         <span class="status" role="status">{{ statusText() }}</span>
       </div>
 
       @if (game.status() === 'expired') {
         <div class="expired" role="alert">
-          <p>This round is no longer available. It may have expired or the server restarted. Your stats are unchanged.</p>
-          <button type="button" class="kb-btn primary" (click)="game.start()">Start a fresh game</button>
+          @if (practice()) {
+            <p>This round is no longer available. It may have expired or the server restarted. Your stats are unchanged.</p>
+            <button type="button" class="kb-btn primary" (click)="game.start()">Start a fresh game</button>
+          } @else {
+            <p>There is no Letter Jacket puzzle here.</p>
+            <a class="kb-btn primary" routerLink="/letter-jacket/practice">Practice round</a>
+            @if (puzzleId()) { <a class="kb-btn" routerLink="/letter-jacket">Today's word</a> }
+          }
         </div>
       }
 
@@ -117,8 +151,18 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
           </div>
           <div class="kb-result-next">
             <button type="button" class="kb-btn primary" (mousedown)="$event.preventDefault()" (click)="share()">{{ shareLabel() }}</button>
-            <button type="button" class="kb-btn" (mousedown)="$event.preventDefault()" (click)="requestNewGame()">Play again</button>
+            @if (practice()) {
+              <button type="button" class="kb-btn" (mousedown)="$event.preventDefault()" (click)="requestNewGame()">Play again</button>
+            } @else {
+              <a class="kb-btn" routerLink="/letter-jacket/practice">Practice round</a>
+            }
+            @if (!game.daily()?.nextPuzzleAt) {
+              <a class="kb-btn" routerLink="/letter-jacket">Today's word</a>
+            }
             <app-next-game current="letter-jacket" />
+            @if (game.daily()?.nextPuzzleAt; as next) {
+              <span class="count kb-result-count">Next word in <app-countdown [until]="next" (done)="game.loadDaily()" /></span>
+            }
           </div>
         </div>
       } @else {
@@ -180,7 +224,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
         <button type="button" class="kb-close" aria-label="Close" (click)="helpDialog.close()">×</button>
       </div>
       <div class="help">
-        <p>Find the sports word in six guesses. Pick 4, 5 or 6 letters; every guess must be a real word.</p>
+        <p>Find the sports word in six guesses. Every guess must be a real word of the same length.</p>
         <p>After each guess the tiles show how close you are:</p>
         <ul class="legend">
           <li><i class="ok"></i><span><b>Teal</b>: the letter is in the word, in that spot.</span></li>
@@ -188,7 +232,10 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
           <li><i class="miss"></i><span><b>Tan</b>: the letter is not in the word.</span></li>
         </ul>
         <p>Stuck? The Category and Letter hints are free and never use up a guess. Show word ends the game as a loss.</p>
-        <p class="fine">A new word every game, as often as you like. Stats are kept in this browser for each word length.</p>
+        <p class="fine">
+          A new daily word at midnight Eastern, the same for everyone, with a streak and past puzzles to catch up on.
+          Practice rounds, under Past puzzles, give a random word of 4, 5 or 6 letters as often as you like and keep their own stats in this browser.
+        </p>
       </div>
     </dialog>
 
@@ -209,7 +256,13 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
         <h2 id="letter-jacket-give-up-title">Show the word?</h2>
         <button type="button" class="kb-close" aria-label="Close" (click)="shut(giveUpDialog)">×</button>
       </div>
-      <p>This ends the game as a loss in your stats.</p>
+      <p>
+        @if (practice()) {
+          This ends the game as a loss in your stats.
+        } @else {
+          This ends the round as a loss: it counts as played, not won, and ends your streak.
+        }
+      </p>
       <div class="choices">
         <button type="button" class="kb-btn primary" (click)="shut(giveUpDialog); game.giveUp()">Show the word</button>
         <button type="button" class="kb-btn" autofocus (click)="shut(giveUpDialog)">Keep playing</button>
@@ -256,9 +309,32 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
 
     <dialog #statsDialog class="kb-dialog" aria-labelledby="letter-jacket-stats-title" (click)="closeOnBackdrop($event)" (close)="resetting.set(false)">
       <div class="kb-dialog-head">
-        <h2 id="letter-jacket-stats-title">Statistics <small>{{ game.wordLength() }}-letter words</small></h2>
+        <h2 id="letter-jacket-stats-title">Statistics <small>{{ practice() ? game.wordLength() + '-letter practice words' : 'Daily words' }}</small></h2>
         <button type="button" class="kb-close" aria-label="Close statistics" (click)="statsDialog.close()">×</button>
       </div>
+      @if (!practice()) {
+        @if (dailyStats(); as st) {
+          <dl class="stats four">
+            <div><dd>{{ st.played }}</dd><dt>Played</dt></div>
+            <div><dd>{{ st.played ? round(st.wins / st.played * 100) : 0 }}%</dd><dt>Win %</dt></div>
+            <div><dd>{{ st.currentStreak }}</dd><dt>Streak</dt></div>
+            <div><dd>{{ st.bestStreak }}</dd><dt>Best</dt></div>
+          </dl>
+          <h3 class="kb-label">Guesses to solve</h3>
+          <ol class="bars">
+            @for (count of st.distribution; track $index) {
+              <li>
+                <span>{{ $index + 1 }}</span>
+                <i [style.width.%]="dailyBar(st, count)" [class.zero]="count === 0" [class.latest]="game.result()?.won && game.result()?.guesses === $index + 1">{{ count }}</i>
+              </li>
+            }
+          </ol>
+          <p class="fine">Daily words only. A past word counts toward your wins, but only words played on their own day keep a streak going.</p>
+          <a class="kb-btn" routerLink="/stats" (click)="statsDialog.close()">All your stats</a>
+        } @else {
+          <p role="status">{{ dialogError() || 'Loading…' }}</p>
+        }
+      } @else {
       <dl class="stats">
         <div><dd>{{ stats().totalGames }}</dd><dt>Played</dt></div>
         <div><dd>{{ winRate() }}%</dd><dt>Win %</dt></div>
@@ -285,6 +361,40 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
         </div>
       } @else {
         <button type="button" class="kb-link" (click)="resetting.set(true)">Reset stats…</button>
+      }
+      }
+    </dialog>
+
+    <dialog #archiveDialog class="kb-dialog" aria-labelledby="letter-jacket-archive-title" (click)="closeOnBackdrop($event)">
+      <div class="kb-dialog-head">
+        <h2 id="letter-jacket-archive-title">Past puzzles</h2>
+        <button type="button" class="kb-close" aria-label="Close" (click)="shut(archiveDialog)">×</button>
+      </div>
+      <div class="practice">
+        @if (practice()) {
+          <a class="kb-btn" routerLink="/letter-jacket" (click)="shut(archiveDialog)">Today's word</a>
+          <span>Back to the daily word. Your practice round stays where you left it.</span>
+        } @else {
+          <a class="kb-btn" routerLink="/letter-jacket/practice" (click)="shut(archiveDialog)">Practice round</a>
+          <span>A random word of 4, 5 or 6 letters that never counts toward your daily stats.</span>
+        }
+      </div>
+      @if (archive(); as entries) {
+        <ol class="archive">
+          @for (entry of entries; track entry.puzzleId) {
+            <li>
+              <a [routerLink]="['/letter-jacket', 'puzzle', entry.puzzleId]" (click)="shut(archiveDialog)">
+                <b>No. {{ entry.number }}</b>
+                <span>{{ entry.date | date: 'MMM d' }}</span>
+                <em [class]="entry.status">{{ archiveLabel(entry) }}</em>
+              </a>
+            </li>
+          } @empty {
+            <li>No puzzles yet.</li>
+          }
+        </ol>
+      } @else {
+        <p role="status">{{ dialogError() || 'Loading…' }}</p>
       }
     </dialog>
   `,
@@ -373,6 +483,24 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     .legend .miss { background: var(--miss); }
 
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+    .stats.four { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .daily-label { white-space: nowrap; }
+    .practice { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 12px; border: 2px dashed var(--navy); border-radius: var(--radius-sm); }
+    .practice span { color: var(--muted); font-size: var(--fs-sm); line-height: 1.3; }
+    .archive { list-style: none; margin: 0; padding: 0; max-height: 55dvh; overflow-y: auto; }
+    .archive a {
+      display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: baseline; padding: 8px 6px;
+      border-bottom: 1px solid var(--tan); text-decoration: none;
+    }
+    .archive a:hover { background: var(--surface-2); }
+    .archive span { color: var(--muted); }
+    .archive em { font-style: normal; font-weight: 700; font-size: var(--fs-sm); }
+    .archive .won { color: var(--ok); }
+    .archive .lost { color: var(--bad); }
+    .archive .new { color: var(--muted); font-weight: 500; }
+    @media (max-width: 420px) {
+      .practice { flex-direction: column; align-items: flex-start; gap: 8px; }
+    }
     .stats div { padding: 12px 6px; border: 2px solid var(--navy); border-radius: var(--radius-sm); background: var(--cream); text-align: center; }
     .stats dd { margin: 0; font: 400 var(--fs-2xl)/1.1 var(--display); }
     .stats dt { margin-top: 3px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
@@ -390,13 +518,27 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     }
     /* On the narrowest phones the word lengths and the guess count must still share one row. */
     @media (max-width: 360px) {
+      /* The hint row ran 9px past a 320px screen: its label is still read out, just not shown. */
+      .hints { gap: 6px; }
+      .hints > .kb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .lengths { gap: 6px; }
       .status { font-size: var(--fs-sm); }
     }
   `,
 })
 export class LetterJacket {
+  /** A past daily's puzzle id, from "/letter-jacket/puzzle/:puzzleId". */
+  readonly puzzleId = input<string>();
+  /** "practice" on "/letter-jacket/practice", from the route's data; today's word otherwise. */
+  readonly mode = input<RoundMode>();
+
   protected readonly game = inject(LetterJacketGame);
+  private readonly api = inject(GameApi);
+  protected readonly practice = computed(() => this.mode() === 'practice');
+  protected readonly dailyStats = signal<GameStats | null>(null);
+  protected readonly archive = signal<ArchiveEntry[] | null>(null);
+  protected readonly dialogError = signal('');
+  protected readonly round = Math.round;
   protected readonly lengths = WORD_LENGTHS;
   protected readonly formatTime = formatTime;
 
@@ -442,9 +584,19 @@ export class LetterJacket {
   private readonly hintDialog = viewChild.required<ElementRef<HTMLDialogElement>>('hintDialog');
   private readonly statsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('statsDialog');
   private readonly confirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
+  private readonly archiveDialog = viewChild.required<ElementRef<HTMLDialogElement>>('archiveDialog');
 
   constructor() {
-    this.game.resume();
+    // The address decides the round: today's word, a past one, or practice.
+    effect(() => {
+      const mode = this.mode();
+      const raw = this.puzzleId();
+      const id = raw === undefined ? NaN : Number(raw);
+      untracked(() => {
+        if (mode === 'practice') this.game.resume();
+        else this.game.loadDaily(Number.isInteger(id) ? id : undefined);
+      });
+    });
 
     effect(() => {
       if (this.game.status() !== 'expired') return;
@@ -455,7 +607,7 @@ export class LetterJacket {
 
     // A newcomer gets How to play once, on a board with nothing on it yet.
     afterRenderEffect(() => {
-      if (this.game.status() !== 'playing' || this.game.attempts().length) return;
+      if (this.game.status() !== 'playing' || this.game.attempts().length || this.game.mode() !== 'daily' || this.puzzleId()) return;
       if (firstVisit('letter-jacket')) openDialog(this.helpDialog().nativeElement);
     });
 
@@ -504,7 +656,8 @@ export class LetterJacket {
   protected async share(): Promise<void> {
     const result = this.game.result();
     if (!result) return;
-    const outcome = await shareText(shareResult(this.game.attempts(), result.won, this.game.wordLength()));
+    const daily = this.practice() ? null : this.game.daily();
+    const outcome = await shareText(shareResult(this.game.attempts(), result.won, this.game.wordLength(), daily?.number ?? null));
     this.shareLabel.set(outcome === 'copied' ? 'Copied' : outcome === 'failed' ? 'Could not copy' : 'Share');
     if (outcome !== 'shared') setTimeout(() => this.shareLabel.set('Share'), 2500);
   }
@@ -527,6 +680,41 @@ export class LetterJacket {
   protected openStats(): void {
     this.stats.set(getStats(this.game.wordLength()));
     openDialog(this.statsDialog().nativeElement);
+    if (this.practice()) return;
+    this.dailyStats.set(null);
+    this.dialogError.set('');
+    this.api.stats().subscribe({
+      next: (all) => this.dailyStats.set(all.find((s) => s.game === 'letter-jacket') ?? null),
+      error: () => this.dialogError.set('Your statistics could not be loaded.'),
+    });
+  }
+
+  protected openArchive(): void {
+    this.archive.set(null);
+    this.dialogError.set('');
+    openDialog(this.archiveDialog().nativeElement);
+    this.api.archive('letter-jacket').subscribe({
+      next: (entries) => this.archive.set(entries),
+      error: () => this.dialogError.set('The archive could not be loaded.'),
+    });
+  }
+
+  protected archiveLabel(entry: ArchiveEntry): string {
+    switch (entry.status) {
+      case 'won':
+        return `Solved in ${entry.guesses}`;
+      case 'lost':
+        return 'Missed';
+      case 'playing':
+        return `${entry.guesses} guessed`;
+      default:
+        return 'Not played';
+    }
+  }
+
+  protected dailyBar(stats: GameStats, count: number): number {
+    const most = Math.max(...stats.distribution, 1);
+    return Math.round((count / most) * 100);
   }
 
   protected reset(scope: WordLength | 'all'): void {

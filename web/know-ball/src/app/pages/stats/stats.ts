@@ -99,8 +99,8 @@ const TRIM: Record<string, string> = {
                 <div><dd>{{ g.total.bestStreak }}</dd><dt>Best</dt></div>
               </dl>
               <table class="split">
-                <caption class="visually-hidden">{{ g.name }} by {{ g.slug === 'letter-jacket' ? 'word length' : 'league' }}</caption>
-                <thead><tr><th scope="col">{{ g.slug === 'letter-jacket' ? 'Word' : 'League' }}</th><th scope="col">Played</th><th scope="col">Win %</th><th scope="col">Streak</th><th scope="col">Avg</th></tr></thead>
+                <caption class="visually-hidden">{{ g.name }} by {{ g.slug === 'letter-jacket' ? 'daily and practice word length' : 'league' }}</caption>
+                <thead><tr><th scope="col">{{ g.slug === 'letter-jacket' ? 'Round' : 'League' }}</th><th scope="col">Played</th><th scope="col">Win %</th><th scope="col">Streak</th><th scope="col">Avg</th></tr></thead>
                 <tbody>
                   @for (l of g.lines; track l.label) {
                     <tr [class.none]="!l.played">
@@ -116,7 +116,7 @@ const TRIM: Record<string, string> = {
               <p class="fine">
                 @if (g.averageOf === 'points') { Avg is points a day, wins and losses. } @else { Avg is {{ g.averageOf }} in a solve. }
                 @if (g.slug === 'letter-jacket') {
-                  Kept in this browser.@if (fastest(); as f) { Fastest solve {{ f }}. }
+                  Practice is kept in this browser.@if (fastest(); as f) { Fastest practice solve {{ f }}. }
                 }
               </p>
               <span class="set-no" aria-hidden="true">No. {{ i + 1 }}</span>
@@ -284,7 +284,8 @@ export class Stats {
   /** Letter Jacket first, as on the home page, then the daily player games. */
   protected readonly games = computed<GameSummary[]>(() => {
     const lengths = this.lengths();
-    return [...(lengths ? [letterJacket(lengths)] : []), ...playerGames(this.daily() ?? [])];
+    const daily = this.daily() ?? [];
+    return [...(lengths ? [letterJacket(lengths, daily.find((s) => s.game === 'letter-jacket'))] : []), ...playerGames(daily)];
   });
   protected readonly whole = computed(() => overall(this.games(), this.numbers() ?? null, this.daily() ?? [], this.lengths()));
   protected readonly recent = computed(() => recentResults(this.history() ?? [], this.numbers() ?? null));
