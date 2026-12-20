@@ -34,7 +34,7 @@ A hint is saved as a guess that names no one: `playerId` 0, an empty `name`, `co
 counts: it ends a streak, counts as played but not won in `me/stats`, and shows as `lost` in the archive and history.
 
 The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
-Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL and MLB.
+Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL, MLB and NHL.
 `daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
 own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
@@ -151,9 +151,10 @@ The site's pages are `/draft-class` and `/draft-class/nfl`.
 
 ## Born and Raised
 
-Born and Raised (`born-and-raised`, NBA, NFL and MLB editions) runs on the same endpoints as the player games, but a guess is a state:
+Born and Raised (`born-and-raised`, NBA, NFL, MLB and NHL editions) runs on the same endpoints as the player games, but a guess is a state:
 `POST /api/born-and-raised/{puzzleId}/guess` takes `{ "state": "IL", "requestId": "<uuid>" }`, a postal code with
-DC counted as one, instead of `playerId`. The payload is five players (`players`: `playerId`, `name`, `headshotUrl`,
+DC counted as one, instead of `playerId`. The NHL edition also takes Canada's provinces and territories by their
+postal codes (`"ON"`, `"QC"`), and the US editions answer 400 for them. The payload is five players (`players`: `playerId`, `name`, `headshotUrl`,
 `position`, `fromYear`, `toYear`, `college`) in the order they are played; their birthplaces stay in the secret.
 Each round allows two tries. A guess's `feedback` carries `round` and `state`, then `points` (2 on the first try, 1
 on the second) for a hit, or `miles` from the guessed state's middle to the birthplace, `direction` (one of eight
@@ -167,9 +168,16 @@ every finished daily, losses included, for the average; other games leave `total
 Birthplaces are Wikidata's coordinates, placed in a state by the Census Bureau's cartographic boundaries (public
 domain, simplified by `web/know-ball/scripts/build-born-and-raised-map.mjs` into
 `src/KnowBall.Application/Games/BornAndRaised/Data/states.json`). A coastal birthplace within 15 miles of a state's
-outline counts as in it. `place` is the town alone (MLB records add the state). Dailies draw from the 300
+outline counts as in it. `place` is the town alone (MLB and NHL records add the state or province). Dailies draw from the 300
 best-known players with a US birthplace in the edition's league, practice from 1,200, and a day takes at most two
 states from each Census region, so the five spread over at least three regions.
+
+The NHL edition draws players born in Canada or the US, and places a birthplace only among its own country's
+provinces or states, as the NHL's record names the country. The provinces are Natural Earth's 1:50m boundaries
+(public domain), turned by `web/know-ball/scripts/build-born-and-raised-nhl-map.mjs` into `Data/provinces.json` and
+the page's `na-map.ts`. A province borders the states its outline comes within 12 miles of, so Montana is next door to
+Alberta. Canada counts as three regions (Western Canada, Ontario, Eastern Canada) under the same two-a-region rule,
+and a day takes at most three players from either country, so every day has both.
 
 ## Letter Jacket
 

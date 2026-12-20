@@ -335,6 +335,107 @@ public class BornAndRaisedGameTests : IDisposable
     }
 
     [Theory]
+    [InlineData(43.6532, -79.3832, "Canada", "ON")] // Toronto
+    [InlineData(45.5019, -73.5674, "Canada", "QC")] // Montreal
+    [InlineData(50.4452, -104.6189, "Canada", "SK")] // Regina
+    [InlineData(53.5461, -113.4938, "Canada", "AB")] // Edmonton
+    [InlineData(49.2827, -123.1207, "Canada", "BC")] // Vancouver
+    [InlineData(44.6488, -63.5752, "Canada", "NS")] // Halifax
+    [InlineData(46.2382, -63.1311, "Canada", "PE")] // Charlottetown
+    [InlineData(47.5615, -52.7126, "Canada", "NL")] // St. John's
+    [InlineData(48.3809, -89.2477, "Canada", "ON")] // Thunder Bay
+    // Windsor sits across the river from Detroit: the record's country keeps it in Ontario.
+    [InlineData(42.3149, -83.0364, "Canada", "ON")]
+    [InlineData(42.3314, -83.0458, "USA", "MI")] // Detroit
+    [InlineData(44.9778, -93.265, "USA", "MN")] // Minneapolis
+    public void The_north_america_map_finds_provinces_and_states_by_the_country_on_record(double lat, double lon, string country, string code)
+    {
+        Assert.Equal(code, StateMap.NorthAmerica.Find(lat, lon, country)?.Code);
+    }
+
+    [Fact]
+    public void The_north_america_map_has_every_province_and_state_with_neighbours_across_the_border()
+    {
+        Assert.Equal(64, StateMap.NorthAmerica.States.Count);
+        Assert.Equal(13, StateMap.NorthAmerica.States.Count(s => StateMap.IsProvince(s.Code)));
+        Assert.Contains("AB", StateMap.NorthAmerica["MT"]!.Neighbours);
+        Assert.Contains("SK", StateMap.NorthAmerica["MT"]!.Neighbours);
+        Assert.Contains("MI", StateMap.NorthAmerica["ON"]!.Neighbours);
+        Assert.Contains("QC", StateMap.NorthAmerica["ON"]!.Neighbours);
+        // The US map is unchanged: no provinces, and no provinces among its neighbours.
+        Assert.Null(StateMap.Instance["ON"]);
+        Assert.DoesNotContain("AB", StateMap.Instance["MT"]!.Neighbours);
+        Assert.All(StateMap.NorthAmerica.States, s => Assert.NotEqual("", BornAndRaisedGame.RegionOf(s.Code)));
+    }
+
+    [Fact]
+    public async Task Has_an_nhl_edition_on_a_map_of_canada_and_the_us()
+    {
+        (string Name, double Lat, double Lon, string Country)[] hockey =
+        [
+            ("Leaf Born", 43.6532, -79.3832, "Canada"), ("Habs Born", 45.5019, -73.5674, "Canada"),
+            ("Prairie Born", 50.4452, -104.6189, "Canada"), ("Oil Born", 53.5461, -113.4938, "Canada"),
+            ("Coast Born", 49.2827, -123.1207, "Canada"), ("Harbour Born", 44.6488, -63.5752, "Canada"),
+            ("Motor Born", 42.3314, -83.0458, "USA"), ("Twin Born", 44.9778, -93.265, "USA"),
+            ("Bay State", 42.3601, -71.0589, "USA"), ("Empire Born", 43.1566, -77.6088, "USA"),
+            // Born in Sweden: not on the map, so never in the pool however well known.
+            ("Tre Kronor", 59.3293, 18.0686, "Sweden"),
+        ];
+        await using (var setup = _db.NewContext())
+        {
+            var nhl = new League { Code = "nhl", Name = "NHL", Sport = "Hockey" };
+            for (var i = 0; i < hockey.Length; i++)
+            {
+                var h = hockey[i];
+                setup.Players.Add(new Player
+                {
+                    League = nhl, ExternalId = $"h{i}", FirstName = h.Name.Split(' ')[0], LastName = h.Name.Split(' ')[1], FullName = h.Name,
+                    NormalizedName = h.Name.ToLowerInvariant(), BirthPlace = "Town, XX", BirthLatitude = h.Lat, BirthLongitude = h.Lon, Country = h.Country,
+                    Popularity = i == hockey.Length - 1 ? 100 : 60 - i, Position = "C", UpdatedAt = GameWorld.Start,
+                });
+            }
+            await setup.SaveChangesAsync();
+        }
+
+        var (service, scheduler, ctx) = Engine();
+        var game = new BornAndRaisedGame(ctx);
+        Assert.Contains(LeagueCodes.Nhl, game.Leagues);
+        for (var day = 0; day < 3; day++)
+        {
+            var puzzle = (await scheduler.GetOrCreateDailyAsync(game, GameWorld.Today.AddDays(day), CancellationToken.None, LeagueCodes.Nhl))!;
+            var players = Secret(puzzle).Players;
+            Assert.Equal(5, players.Count);
+            Assert.DoesNotContain(players, p => p.Name == "Tre Kronor");
+            Assert.Equal(5, players.Select(p => p.State).Distinct().Count());
+            // Both countries every day: at most three from either.
+            var canadians = players.Count(p => StateMap.IsProvince(p.State));
+            Assert.InRange(canadians, 2, BornAndRaisedGame.MaxPerCountry);
+            Assert.All(players, p => Assert.Equal("Town", p.Place));
+        }
+
+        // A province is a place to tap in the NHL edition, and a miss across the border still says how far and which way.
+        var today = (await scheduler.GetOrCreateDailyAsync(game, GameWorld.Today, CancellationToken.None, LeagueCodes.Nhl))!;
+        var first = Secret(today).Players[0];
+        var wrong = StateMap.IsProvince(first.State) ? "NY" : "ON";
+        var miss = game.Judge(today, [], wrong, null);
+        Assert.NotNull(miss.Guess);
+        Assert.False(miss.Guess!.Correct);
+        Assert.True((int)miss.Guess.Feedback!["miles"]! > 0);
+        Assert.True(game.Judge(today, [], first.State, null).Guess!.Correct);
+    }
+
+    [Fact]
+    public async Task The_us_editions_turn_away_a_province()
+    {
+        var (_, state, _) = await TodayAsync();
+        var (_, _, ctx) = Engine();
+        var puzzle = await ctx.Puzzles.SingleAsync(p => p.Id == state.PuzzleId);
+        var judgement = new BornAndRaisedGame(ctx).Judge(puzzle, [], "ON", null);
+        Assert.Null(judgement.Guess);
+        Assert.Equal("Pick a state on the map.", judgement.Error);
+    }
+
+    [Theory]
     [InlineData("Vineland, NJ", "Vineland")]
     [InlineData("Akron", "Akron")]
     [InlineData("Washington, D.C.", "Washington")]

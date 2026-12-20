@@ -3,13 +3,14 @@ using System.Text.Json;
 
 namespace KnowBall.Application.Games.BornAndRaised;
 
-/// <summary>One state, or DC: its outline in longitude and latitude, the middle of its largest piece and the states it borders.</summary>
+/// <summary>One state, DC or Canadian province: its outline in longitude and latitude, the middle of its largest piece and the places it borders.</summary>
 public sealed record MapState(string Code, string Name, double[] Middle, IReadOnlyList<string> Neighbours, double[][][][] Polygons);
 
 /// <summary>
 /// The fifty states and DC from the Census Bureau's cartographic boundaries (public domain), made by
 /// web/know-ball/scripts/build-born-and-raised-map.mjs. Says which state a birthplace is in, and how far and which way
-/// a guessed state is from it.
+/// a guessed state is from it. <see cref="NorthAmerica"/> adds Canada's provinces and territories from Natural Earth
+/// (public domain), made by build-born-and-raised-nhl-map.mjs, for the NHL edition.
 /// </summary>
 public sealed class StateMap
 {
@@ -17,7 +18,11 @@ public sealed class StateMap
     /// <summary>A coastal birthplace can sit just off the simplified outline; one this close to a state counts as in it.</summary>
     public const double CoastMiles = 15;
 
-    private static readonly Lazy<StateMap> Shared = new(Load);
+    private static readonly Lazy<StateMap> Shared = new(() => new StateMap(Read("states.json")));
+    private static readonly Lazy<StateMap> Continent = new(LoadNorthAmerica);
+
+    /// <summary>The postal codes of Canada's ten provinces and three territories.</summary>
+    private static readonly HashSet<string> Provinces = ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"];
     private static readonly string[] Compass = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 
     private readonly Dictionary<string, MapState> _byCode;
@@ -28,23 +33,40 @@ public sealed class StateMap
         _byCode = states.ToDictionary(s => s.Code, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>The fifty states and DC.</summary>
     public static StateMap Instance => Shared.Value;
+
+    /// <summary>The states, DC and Canada's provinces and territories, with neighbours across the border.</summary>
+    public static StateMap NorthAmerica => Continent.Value;
+
+    /// <summary>Whether a code is one of Canada's provinces or territories.</summary>
+    public static bool IsProvince(string code) => Provinces.Contains(code);
 
     public IReadOnlyList<MapState> States { get; }
 
     public MapState? this[string code] => _byCode.GetValueOrDefault(code);
 
-    /// <summary>The state a point is in, or within <see cref="CoastMiles"/> of; null for a point outside the United States.</summary>
-    public MapState? Find(double latitude, double longitude)
+    /// <summary>The state a point is in, or within <see cref="CoastMiles"/> of; null for a point outside the map.</summary>
+    /// <param name="country">
+    /// The country on record, "Canada" or "USA", to look only among its provinces or states; so a town on a border river
+    /// such as Windsor, which a simplified outline can put on the wrong bank, stays in its own country. Null looks everywhere.
+    /// </param>
+    public MapState? Find(double latitude, double longitude, string? country = null)
     {
-        foreach (var state in States)
+        var states = country switch
+        {
+            "Canada" => States.Where(s => IsProvince(s.Code)).ToList(),
+            "USA" => States.Where(s => !IsProvince(s.Code)).ToList(),
+            _ => States,
+        };
+        foreach (var state in states)
         {
             if (state.Polygons.Any(p => Inside(p, longitude, latitude))) return state;
         }
 
         MapState? nearest = null;
         var best = CoastMiles;
-        foreach (var state in States)
+        foreach (var state in states)
         {
             foreach (var ring in state.Polygons.Select(p => p[0]))
             {
@@ -111,13 +133,27 @@ public sealed class StateMap
 
     private static double Radians(double degrees) => degrees * Math.PI / 180;
 
-    private static StateMap Load()
+    private static List<MapState> Read(string file)
     {
         var asm = Assembly.GetExecutingAssembly();
-        var name = asm.GetManifestResourceNames().Single(n => n.EndsWith("BornAndRaised.Data.states.json", StringComparison.Ordinal));
+        var name = asm.GetManifestResourceNames().Single(n => n.EndsWith("BornAndRaised.Data." + file, StringComparison.Ordinal));
         using var stream = asm.GetManifestResourceStream(name)!;
-        var states = JsonSerializer.Deserialize<List<MapState>>(stream, GameJson.Options)
-                     ?? throw new InvalidOperationException("states.json is empty");
-        return new StateMap(states);
+        return JsonSerializer.Deserialize<List<MapState>>(stream, GameJson.Options)
+               ?? throw new InvalidOperationException($"{file} is empty");
+    }
+
+    /// <summary>
+    /// The states and provinces together. provinces.json names the states each province borders; here each of those
+    /// states names the province back, so Montana borders Alberta whichever of the two is guessed.
+    /// </summary>
+    private static StateMap LoadNorthAmerica()
+    {
+        var provinces = Read("provinces.json");
+        var states = Read("states.json").Select(state =>
+        {
+            var across = provinces.Where(p => p.Neighbours.Contains(state.Code)).Select(p => p.Code);
+            return state with { Neighbours = state.Neighbours.Concat(across).Order(StringComparer.Ordinal).ToList() };
+        });
+        return new StateMap([.. states, .. provinces]);
     }
 }

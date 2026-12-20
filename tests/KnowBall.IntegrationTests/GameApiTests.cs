@@ -567,7 +567,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
              "trophy-room nba", "trophy-room nfl", "trophy-room mlb", "trophy-room nhl",
              "wrong-locker nba", "wrong-locker nfl",
              "draft-class nba", "draft-class nfl",
-             "born-and-raised nba", "born-and-raised nfl", "born-and-raised mlb"],
+             "born-and-raised nba", "born-and-raised nfl", "born-and-raised mlb", "born-and-raised nhl"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));
     }
 
