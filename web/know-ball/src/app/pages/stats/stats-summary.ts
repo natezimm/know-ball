@@ -1,4 +1,4 @@
-import { GameSlug, GameStats, HistoryEntry, LEAGUE_NAMES, League, MISS_GAMES, MISS_GAME_SWEEPS, NumbersStats } from '../../core/game-api';
+import { GameStats, HistoryEntry, LEAGUE_NAMES, League, MISS_GAMES, MISS_GAME_SWEEPS, NumbersStats, POINT_GAMES } from '../../core/game-api';
 import { GAMES, GameRoute } from '../../core/games';
 import { LengthStats, WORD_LENGTHS, WordLength } from '../../games/letter-jacket/letter-jacket-stats';
 
@@ -50,9 +50,6 @@ export interface RecentResult {
   link: string | null;
 }
 
-
-/** Games scored in points, whose wins are counted by points: index 0 is 1 point. */
-const POINT_GAMES: ReadonlySet<string> = new Set<GameSlug>(['born-and-raised']);
 
 /** Solves weighted by how many guesses (or misses) each took, averaged. */
 export function averageSolve(distribution: number[], countsMisses = false): number | null {

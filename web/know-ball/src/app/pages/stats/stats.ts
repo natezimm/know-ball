@@ -17,6 +17,7 @@ const TRIM: Record<string, string> = {
   'wrong-locker': 'var(--teal)',
   'draft-class': 'var(--teal)',
   'born-and-raised': 'var(--teal)',
+  'home-field': 'var(--red)',
   'numbers-dont-lie': 'var(--navy)',
 };
 

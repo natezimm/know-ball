@@ -90,7 +90,7 @@ export class GameStore {
     this.submit(state, this.api.guess(state.game, state.puzzleId, playerId, this.pending.requestId), 'Retry your guess');
   }
 
-  /** Born and Raised: guesses a state by its postal code. */
+  /** A map game: guesses a place, a state's postal code (Born and Raised) or a pin's "lat,lon" (Home Field). */
   guessPlace(code: string): void {
     const state = this.state();
     if (!state || this.over() || this.busy()) return;

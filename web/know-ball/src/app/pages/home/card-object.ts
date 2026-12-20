@@ -95,6 +95,15 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         </svg>
         <svg class="map-pin" viewBox="0 0 70 70"><ellipse cx="35" cy="63" rx="8" ry="3.5" class="pin-shadow" /><g class="pin-drop"><path d="M35 60S20 40 20 28a15 15 0 0 1 30 0c0 12-15 32-15 32z" class="pin-body" /><circle cx="35" cy="28" r="5.5" class="pin-dot" /></g></svg>
       }
+      @case ('home-field') {
+        <svg class="park" viewBox="0 0 120 100">
+          <path d="M60 94L10 44a71 71 0 0 1 100 0z" class="outfield" />
+          <path d="M60 90L38 68l22-22 22 22z" class="infield" />
+          <path d="M60 90L38 68l22-22 22 22z" class="lines" />
+          <rect x="57" y="43" width="6" height="6" class="base" transform="rotate(45 60 46)" />
+          <g class="flag"><line x1="96" y1="8" x2="96" y2="38" /><path d="M96 8l20 6-20 6z" /></g>
+        </svg>
+      }
       @case ('numbers-dont-lie') {
         <span class="ticker"><span class="track">@for (n of famous; track $index) {<b>{{ n }}</b>}@for (n of famous; track $index) {<b>{{ n }}</b>}</span></span>
       }
@@ -208,6 +217,16 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .pin-body { fill: var(--red); stroke: var(--print-navy); stroke-width: 2; }
     .pin-dot { fill: var(--cream); }
 
+    /* Home Field: a ballpark from above, with a pennant that flies on hover. */
+    .park { position: absolute; right: 10px; top: 10px; width: 112px; }
+    .outfield { fill: rgb(47 107 58 / .28); stroke: rgb(47 107 58 / .6); stroke-width: 2; }
+    .infield { fill: rgb(176 112 64 / .35); }
+    .lines { fill: none; stroke: var(--cream); stroke-width: 2; }
+    .base { fill: var(--cream); }
+    .flag line { stroke: var(--navy); stroke-width: 2; }
+    .flag path { fill: var(--red); transform-origin: 96px 14px; transition: transform var(--dur-base) var(--ease-spring); }
+    :host-context(.card:hover) .flag path { transform: skewY(-12deg) scaleX(1.1); }
+
     /* Numbers Don't Lie: a scoreboard with a marquee border and famous numbers. They roll by on hover. */
     .ticker { position: absolute; left: 12px; right: 12px; top: 12px; height: 40px; display: flex; align-items: center; overflow: hidden;
       background: #05080f; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 2px rgb(224 165 38 / .4); outline: 3px dotted rgb(255 182 39 / .5); outline-offset: 2px; }
@@ -238,6 +257,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       .chain { width: 100px; }
       .big-no { font-size: 64px; opacity: .35; }
       .map { width: 110px; }
+      .park { width: 84px; }
       .grade { right: 12px; top: 20px; font-size: var(--fs-xl); }
     }
   `,

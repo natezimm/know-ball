@@ -10,6 +10,7 @@ const trophyRoom = () => import('./games/trophy-room/trophy-room').then((m) => m
 const wrongLocker = () => import('./games/wrong-locker/wrong-locker').then((m) => m.WrongLocker);
 const draftClass = () => import('./games/draft-class/draft-class').then((m) => m.DraftClass);
 const bornAndRaised = () => import('./games/born-and-raised/born-and-raised').then((m) => m.BornAndRaised);
+const homeField = () => import('./games/home-field/home-field').then((m) => m.HomeField);
 
 // A game's bare address is today's puzzle; "/puzzle/:puzzleId" is one from the archive or a practice round.
 // Search engines index each game's bare address and skip archive puzzles and the design lab (core/page-meta.ts).
@@ -321,6 +322,42 @@ export const routes: Routes = [
     loadComponent: bornAndRaised,
   },
   { path: 'born-and-raised/puzzle/:puzzleId', title: 'Born and Raised — Know Ball', data: archive, loadComponent: bornAndRaised },
+  {
+    path: 'home-field',
+    title: 'Home Field — Know Ball',
+    data: {
+      description: 'Home Field: five NBA arenas, one map. Drop a pin where each one stands. A new puzzle every day.',
+    } satisfies PageMetaData,
+    loadComponent: homeField,
+  },
+  {
+    path: 'home-field/nfl',
+    title: 'Home Field NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: 'Home Field NFL: five NFL stadiums, one map. Drop a pin where each one stands. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: homeField,
+  },
+  {
+    path: 'home-field/mlb',
+    title: 'Home Field MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Home Field MLB: five MLB ballparks, one map. Drop a pin where each one stands. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: homeField,
+  },
+  {
+    path: 'home-field/nhl',
+    title: 'Home Field NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Home Field NHL: five NHL arenas, one map. Drop a pin where each one stands. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
+    loadComponent: homeField,
+  },
+  { path: 'home-field/puzzle/:puzzleId', title: 'Home Field — Know Ball', data: archive, loadComponent: homeField },
   {
     path: 'mockups',
     title: 'Mockups — Know Ball',

@@ -45,9 +45,12 @@ stays in your browser.
 - **Born and Raised**: five US-born players from one league (NBA, NFL or MLB), one at a time; tap the state each was born in. A first-try hit
   scores 2 and a second-try hit 1, and a miss says how many miles off it is, which way to go and whether it borders
   the right state. Six points of ten win the day.
+- **Home Field**: five arenas, stadiums or ballparks from one league (NBA, NFL, MLB or NHL), old and new, one at a
+  time; drop a pin on the map where each one stands or stood. Within 40 miles scores 3, within 120 miles 2 and within
+  300 miles 1. Nine points of fifteen win the day.
 - **Numbers Don't Lie**: five multiple-choice questions on records, nicknames, famous numbers and history across the
   NBA, NFL, MLB and NHL, with an explanation and source for every answer.
-- The player games and Born and Raised have practice rounds, an archive of past dailies, stats and streaks, and a
+- The player games, Born and Raised and Home Field have practice rounds, an archive of past dailies, stats and streaks, and a
   spoiler-free share card. Letter Jacket keeps stats and streaks per word length. Numbers Don't Lie has a daily round
   with stats and a streak, filtered practice with a Playoff Moments topic and a share card; it has no archive yet.
 - A stats page shows each player's whole record: an overall line, recent results, and every game by league.

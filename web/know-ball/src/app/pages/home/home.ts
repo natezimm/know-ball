@@ -334,6 +334,10 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     .grid > .card.g-born-and-raised { background: repeating-radial-gradient(circle at 85% 18%, transparent 0 14px, rgb(31 111 107 / .16) 14px 15.5px), var(--surface); }
     .g-born-and-raised h2, .g-born-and-raised p { padding-right: 60px; }
 
+    /* Home Field: mowing stripes behind the ballpark. */
+    .grid > .card.g-home-field { background: repeating-linear-gradient(90deg, rgb(47 107 58 / .1) 0 18px, transparent 18px 36px), var(--surface); }
+    .g-home-field h2, .g-home-field p { padding-right: 96px; }
+
     /* Numbers Don't Lie: a scoreboard with an LED ticker of famous numbers. */
     .grid > .card.g-numbers-dont-lie { background: var(--bar-bg); color: var(--bar-ink); border-color: var(--mustard); padding-top: 64px; }
     .g-numbers-dont-lie .no { color: var(--mustard); }
@@ -341,7 +345,8 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 
     @media (max-width: 500px) {
       .g-letter-jacket h2, .g-letter-jacket p { padding-right: 64px; }
-      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p { padding-right: 0; }
+      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p, .g-home-field p { padding-right: 0; }
+      .g-home-field h2 { padding-right: 76px; }
       .g-trophy-room h2 { padding-right: 80px; }
       .g-pass-it-on h2 { padding-right: 80px; }
       .grid > .card.g-career-path { padding-left: 30px; padding-right: 30px; }
@@ -398,6 +403,10 @@ export class Home {
     {
       name: 'Born and Raised', kind: 'Daily', link: '/born-and-raised', daily: 'born-and-raised', trim: 'var(--teal)', scoresPoints: true,
       blurb: 'Five players, one map. Tap the state each one was born in.',
+    },
+    {
+      name: 'Home Field', kind: 'Daily', link: '/home-field', daily: 'home-field', trim: 'var(--red)', scoresPoints: true,
+      blurb: 'Five arenas, stadiums and ballparks. Drop a pin where each one stands.',
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },
