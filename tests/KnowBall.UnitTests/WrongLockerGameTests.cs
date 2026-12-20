@@ -29,32 +29,9 @@ public class WrongLockerGameTests : IDisposable
     public WrongLockerGameTests()
     {
         using var ctx = _db.NewContext();
-        var nba = new League { Code = "nba", Name = "NBA", Sport = "Basketball" };
-        var teams = new[] { ("BOS", "Boston", "Celtics"), ("NYK", "New York", "Knicks"), ("DEN", "Denver", "Nuggets"), ("OKC", "Oklahoma City", "Thunder"), ("MIA", "Miami", "Heat") }
-            .Select(t => new Team { League = nba, ExternalId = t.Item1, Abbreviation = t.Item1, City = t.Item2, Name = t.Item3, LogoUrl = $"https://logos/{t.Item1}.svg" })
-            .ToList();
+        var (nba, teams) = AddLeague(ctx, "nba", "NBA", AwardTypesInPlay);
         var sea = new Team { League = nba, ExternalId = "SEA", Abbreviation = "SEA", City = "Seattle", Name = "SuperSonics", Franchise = teams[3] };
-        ctx.Teams.AddRange(teams);
         ctx.Teams.Add(sea);
-
-        for (var i = 0; i < 90; i++)
-        {
-            var name = $"Player {i:00}";
-            var team = teams[i % teams.Count];
-            var start = 1995 + (i * 3) % 20;
-            var player = new Player
-            {
-                League = nba, ExternalId = $"p{i}", FirstName = "Player", LastName = $"{i:00}", FullName = name, NormalizedName = name.ToLowerInvariant(),
-                // Every ninth player went straight from high school, so his school is not on record.
-                College = i % 9 == 4 ? null : Colleges[i % Colleges.Length],
-                DraftYear = i % 11 == 5 ? null : 1994 + (i * 5) % 13,
-                FromYear = start, ToYear = start + 4, Popularity = 100 - i, HeadshotUrl = $"https://heads/{i}.png",
-            };
-            player.Stints.Add(new PlayerTeamStint { Team = team, StartSeason = start, EndSeason = start + 4, Seasons = 5, Order = 0 });
-            if (i % 8 == 0) player.Awards.Add(new Award { Season = start + 2, Type = AwardTypesInPlay[(i / 8) % AwardTypesInPlay.Length] });
-            if (i % 6 == 0) player.Awards.Add(new Award { Season = start + 1, Type = AwardTypes.AllStar });
-            ctx.Players.Add(player);
-        }
 
         // A famous Celtic whose one stint joins two spells across a long gap: its range proves no single season.
         ctx.Players.Add(new Player
@@ -75,21 +52,52 @@ public class WrongLockerGameTests : IDisposable
         _okc = teams[3].Id;
     }
 
+    /// <summary>A made-up league of 90 players and five teams; names are prefixed by league so each league's are its own.</summary>
+    private static (League League, List<Team> Teams) AddLeague(Infrastructure.Persistence.TriviaDbContext ctx, string code, string name, string[] awards)
+    {
+        var league = new League { Code = code, Name = name, Sport = name };
+        var prefix = code == "nba" ? "" : name + " ";
+        var teams = new[] { ("BOS", "Boston", "Celtics"), ("NYK", "New York", "Knicks"), ("DEN", "Denver", "Nuggets"), ("OKC", "Oklahoma City", "Thunder"), ("MIA", "Miami", "Heat") }
+            .Select(t => new Team { League = league, ExternalId = t.Item1, Abbreviation = t.Item1, City = t.Item2, Name = t.Item3, LogoUrl = $"https://logos/{code}/{t.Item1}.svg" })
+            .ToList();
+        ctx.Teams.AddRange(teams);
+
+        for (var i = 0; i < 90; i++)
+        {
+            var full = $"{prefix}Player {i:00}";
+            var team = teams[i % teams.Count];
+            var start = 1995 + (i * 3) % 20;
+            var player = new Player
+            {
+                League = league, ExternalId = $"p{i}", FirstName = "Player", LastName = $"{i:00}", FullName = full, NormalizedName = full.ToLowerInvariant(),
+                // Every ninth player went straight from high school, so his school is not on record.
+                College = i % 9 == 4 ? null : Colleges[i % Colleges.Length],
+                DraftYear = i % 11 == 5 ? null : 1994 + (i * 5) % 13,
+                FromYear = start, ToYear = start + 4, Popularity = 100 - i, HeadshotUrl = $"https://heads/{code}/{i}.png",
+            };
+            player.Stints.Add(new PlayerTeamStint { Team = team, StartSeason = start, EndSeason = start + 4, Seasons = 5, Order = 0 });
+            if (i % 8 == 0) player.Awards.Add(new Award { Season = start + 2, Type = awards[(i / 8) % awards.Length] });
+            if (i % 6 == 0) player.Awards.Add(new Award { Season = start + 1, Type = AwardTypes.AllStar });
+            ctx.Players.Add(player);
+        }
+        return (league, teams);
+    }
+
     public void Dispose() => _db.Dispose();
 
     private (GameService Service, PuzzleScheduler Scheduler, Infrastructure.Persistence.TriviaDbContext Ctx) Engine(int seed = 1)
     {
         var ctx = _db.NewContext();
         var calendar = new PuzzleCalendar(_clock);
-        var registry = new GameRegistry([new WrongLockerGame(ctx)]);
+        var registry = new GameRegistry([new WrongLockerGame(ctx)], Microsoft.Extensions.Options.Options.Create(new GameLeagueOptions { Leagues = "nba,nfl,mlb,nhl" }));
         var scheduler = new PuzzleScheduler(ctx, calendar, _clock, NullLogger<PuzzleScheduler>.Instance) { Random = new Random(seed) };
         return (new GameService(ctx, registry, scheduler, calendar, _clock), scheduler, ctx);
     }
 
-    private async Task<(GameState State, LockerSecret Secret)> Today(int seed = 1)
+    private async Task<(GameState State, LockerSecret Secret)> Today(int seed = 1, string? league = null)
     {
         var (service, _, ctx) = Engine(seed);
-        var outcome = await service.GetDailyAsync(Slug, Me, default);
+        var outcome = await service.GetDailyAsync(Slug, Me, default, league);
         Assert.True(outcome.Ok, outcome.Error);
         var puzzle = await ctx.Puzzles.SingleAsync(p => p.Id == outcome.Result!.PuzzleId);
         return (outcome.Result!, System.Text.Json.JsonSerializer.Deserialize<LockerSecret>(puzzle.SecretJson, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!);
@@ -234,7 +242,7 @@ public class WrongLockerGameTests : IDisposable
 
         Assert.Equal(GameStatus.Won, last.Status);
         Assert.NotNull(last.Answer);
-        var stats = (await Engine().Service.GetStatsAsync(Me, default)).Single();
+        var stats = (await Engine().Service.GetStatsAsync(Me, default)).Single(s => s.League == "nba");
         Assert.Equal(1, stats.Wins);
         Assert.Equal([0, 1, 0], stats.Distribution);
     }
@@ -337,10 +345,44 @@ public class WrongLockerGameTests : IDisposable
     }
 
     [Theory]
+    [InlineData("mlb", "MLB", new[] { AwardTypes.Mvp, AwardTypes.CyYoung, AwardTypes.Rookie, AwardTypes.WorldSeriesMvp })]
+    [InlineData("nhl", "NHL", new[] { AwardTypes.Mvp, AwardTypes.Norris, AwardTypes.Vezina, AwardTypes.Selke })]
+    public async Task Mlb_and_nhl_editions_build_their_own_rooms_from_their_own_players(string code, string name, string[] awards)
+    {
+        using (var ctx = _db.NewContext())
+        {
+            AddLeague(ctx, code, name, awards);
+            ctx.SaveChanges();
+        }
+        Assert.Contains(code, new WrongLockerGame(null!).Leagues);
+
+        for (var seed = 1; seed <= 6; seed++)
+        {
+            var (state, secret) = await Today(seed, code);
+            Assert.Equal(code, state.League);
+            using var check = _db.NewContext();
+            var ids = Rooms(state).SelectMany(r => r).ToList();
+            Assert.Equal(20, ids.Distinct().Count());
+            Assert.All(await check.Players.Where(p => ids.Contains(p.Id)).Select(p => p.FullName).ToListAsync(), n => Assert.StartsWith(name + " ", n));
+            foreach (var round in secret.Rounds.Where(r => r.Kind == LockerKinds.Season))
+            {
+                var season = int.Parse(round.Key.Split(':')[2]);
+                // Hockey writes a season as the years it spans, as the NHL editions do; baseball by its one year.
+                var written = code == "nhl" ? $"{season}–{(season + 1) % 100:00}" : $"{season}";
+                Assert.StartsWith($"All three played for the {written} ", round.Link);
+                Assert.StartsWith($"https://logos/{code}/", round.Logo);
+            }
+        }
+    }
+
+    [Theory]
     [InlineData(AwardTypes.Mvp, LeagueCodes.Nba, "MVP")]
     [InlineData(AwardTypes.Mvp, LeagueCodes.Nhl, "the Hart Trophy")]
     [InlineData(AwardTypes.SuperBowlMvp, LeagueCodes.Nfl, "Super Bowl MVP")]
     [InlineData(AwardTypes.AllStar, LeagueCodes.Nba, null)]
+    [InlineData(AwardTypes.CyYoung, LeagueCodes.Mlb, "the Cy Young")]
+    [InlineData(AwardTypes.TedLindsay, LeagueCodes.Nhl, "the Ted Lindsay Award")]
+    [InlineData(AwardTypes.GoldGlove, LeagueCodes.Mlb, null)]
     public void Awards_have_names_in_words(string type, string league, string? expected) =>
         Assert.Equal(expected, WrongLockerGame.AwardName(type, league));
 }
