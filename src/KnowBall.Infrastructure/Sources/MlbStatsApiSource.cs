@@ -148,10 +148,24 @@ internal static class MlbStatsFiles
         return name.Replace("American League", "AL", StringComparison.Ordinal).Replace("National League", "NL", StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Players the API names with a suffix that fans never use ("Nolan Ryan Jr."), by API id. Most suffixes stay: fans
+    /// do say Ken Griffey Jr. and Cal Ripken Jr.
+    /// </summary>
+    private static readonly Dictionary<string, string> KnownAs = new(StringComparer.Ordinal)
+    {
+        ["121597"] = "Nolan Ryan",
+        ["110481"] = "Dusty Baker",
+        ["117517"] = "Tony La Russa",
+        ["124681"] = "Ned Yost",
+        ["120891"] = "Tim Raines",
+    };
+
     /// <summary>A person's facts as the API gives them, in the players list and in a roster's hydrated person.</summary>
     public static MlbPerson? Person(JsonElement p)
     {
         if (Str(p, "id") is not { } id || Str(p, "fullName") is not { } name) return null;
+        name = KnownAs.GetValueOrDefault(id, name);
         // "Oak Park, IL" in the US and Canada, "Santo Domingo, Dominican Republic" elsewhere.
         var place = string.Join(", ", new[] { Str(p, "birthCity"), Str(p, "birthStateProvince") ?? Str(p, "birthCountry") }.Where(s => s is not null));
         return new MlbPerson(
