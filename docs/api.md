@@ -15,7 +15,7 @@ It identifies a browser, not an account. Errors the API reports itself have the 
 | `POST /api/{game}/{id}/guess` | `{ "playerId": 123, "requestId": "<uuid>" }`; `requestId` is optional |
 | `POST /api/{game}/{id}/order` | Draft Class only: `{ "order": [12, 7, 3, 40, 9], "requestId": "<uuid>" }`, the board's five player ids, earliest pick first |
 | `POST /api/{game}/{id}/hint` | Career Path, Back of the Card, Trophy Room and Team Photo: `{ "requestId": "<uuid>" }` spends one guess (a miss in Trophy Room and Team Photo) on a hint. Refused with 400 on the last guess or when nothing is left to open |
-| `POST /api/{game}/{id}/give-up` | Ends the round as a loss and attaches the answer, with `"gaveUp": true`. Not in Wrong Locker, Draft Class or Born and Raised (400). Asking again returns the same state; a puzzle already won or lost returns 409 |
+| `POST /api/{game}/{id}/give-up` | Ends the round as a loss and attaches the answer, with `"gaveUp": true`. Not in Wrong Locker, Draft Class, Born and Raised or Who Had More (400). Asking again returns the same state; a puzzle already won or lost returns 409 |
 | `POST /api/{game}/practice` | A new practice round |
 | `GET /api/{game}/archive` | Past dailies, newest first, with this player's result on each |
 | `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only. A past daily played from the archive counts toward played and wins; only dailies started on their own Eastern day count toward streaks |
@@ -34,7 +34,7 @@ A hint is saved as a guess that names no one: `playerId` 0, an empty `name`, `co
 counts: it ends a streak, counts as played but not won in `me/stats`, and shows as `lost` in the archive and history.
 
 The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
-Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL and MLB.
+Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL and MLB; Who Had More in the NFL, MLB and NHL.
 `daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
 own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
@@ -171,6 +171,32 @@ outline counts as in it. `place` is the town alone (MLB records add the state). 
 best-known players with a US birthplace in the edition's league, practice from 1,200, and a day takes at most two
 states from each Census region, so the five spread over at least three regions.
 
+## Who Had More
+
+Who Had More (`who-had-more`, NBA, NFL, MLB and NHL editions) runs on the same endpoints, but a guess is a side of the
+matchup: `POST /api/who-had-more/{puzzleId}/guess` takes `{ "pick": "A", "requestId": "<uuid>" }`, `A` for the left
+player and `B` for the right, and answers the matchup the earlier picks have reached. The payload is ten matchups
+(`rounds`: `stat`, such as `"Career points"`, and `players`, left then right, each with `playerId`, `name`,
+`headshotUrl`, `position`, `fromYear` and `toYear`); the numbers stay in the secret. A pick's `feedback` carries
+`round`, `pick` (0 or 1), `winner` (the side with more), both `values` as the page prints them (`"38,400"`) and
+`approximate`, true when the numbers were worked out from per-game averages and are shown as "about". The guess's
+`place` is the side and its `playerId` the player picked. A right pick scores a point and the first wrong one ends the
+day; five or more wins, and ten is perfect. Once the day is over, `answer.rounds` has every matchup's `winner`,
+`values` and `approximate`. As in Born and Raised, `score` is points, `distribution` counts wins by points and
+`totalPoints` adds up every finished daily.
+
+The numbers are regular-season careers added up from the season lines the importer keeps, frozen when the puzzle is
+made. A player is used only when his lines reach back to his first season, so the NFL edition, whose lines start in
+1999, only compares careers that began then or later. NBA career points, rebounds and assists are per-game averages
+times games, rounded to the hundred. The other stats are counts from the season lines' card JSON (NFL passing,
+rushing, receiving and defense; MLB hits, home runs, RBIs, steals, pitching wins, strikeouts and saves; NHL goals,
+assists, points, games, and goalie wins and shutouts), plus NBA games, best scoring season (40 games or more) and
+All-Star selections. Each stat has a floor (5,000 passing yards, say), so both players in a matchup are the kind of
+player it is about. The first three matchups are 35 to 75 percent apart, the next four 15 to 40 and the last three 6
+to 20, as a share of the larger number. A day uses 20 different players, at most two matchups per stat and never the
+same stat twice running; players rest for seven puzzles when the pool allows. Dailies draw from the 400 best-known
+players in the edition's league, practice from 1,200.
+
 ## Letter Jacket
 
 | Endpoint | Purpose |
@@ -232,7 +258,7 @@ Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopbac
 ## Pausing a game
 
 Each game has a feature flag in the `FeatureManagement` section: `LetterJacket`, `ScoutingReport`, `CareerPath`,
-`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom`, `WrongLocker`, `DraftClass`, `BornAndRaised` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
+`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom`, `WrongLocker`, `DraftClass`, `BornAndRaised`, `WhoHadMore` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
 take that game off the site when its puzzles have gone wrong. Its endpoints then answer `503` with an `error` the game
 page shows, the home page shows its card as taking a break, and the other games, stats and today's progress carry
 on. `GET /api/games/paused` lists the paused slugs.

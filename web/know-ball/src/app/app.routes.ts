@@ -10,6 +10,7 @@ const trophyRoom = () => import('./games/trophy-room/trophy-room').then((m) => m
 const wrongLocker = () => import('./games/wrong-locker/wrong-locker').then((m) => m.WrongLocker);
 const draftClass = () => import('./games/draft-class/draft-class').then((m) => m.DraftClass);
 const bornAndRaised = () => import('./games/born-and-raised/born-and-raised').then((m) => m.BornAndRaised);
+const whoHadMore = () => import('./games/who-had-more/who-had-more').then((m) => m.WhoHadMore);
 
 // A game's bare address is today's puzzle; "/puzzle/:puzzleId" is one from the archive or a practice round.
 // Search engines index each game's bare address and skip archive puzzles and the design lab (core/page-meta.ts).
@@ -321,6 +322,42 @@ export const routes: Routes = [
     loadComponent: bornAndRaised,
   },
   { path: 'born-and-raised/puzzle/:puzzleId', title: 'Born and Raised — Know Ball', data: archive, loadComponent: bornAndRaised },
+  {
+    path: 'who-had-more',
+    title: 'Who Had More — Know Ball',
+    data: {
+      description: 'Who Had More: two NBA players, one stat. Tap the one who had more, ten in a row if you can. A new puzzle every day.',
+    } satisfies PageMetaData,
+    loadComponent: whoHadMore,
+  },
+  {
+    path: 'who-had-more/nfl',
+    title: 'Who Had More NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: 'Who Had More NFL: two NFL players, one stat. Tap the one who had more, ten in a row if you can. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: whoHadMore,
+  },
+  {
+    path: 'who-had-more/mlb',
+    title: 'Who Had More MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Who Had More MLB: two MLB players, one stat. Tap the one who had more, ten in a row if you can. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: whoHadMore,
+  },
+  {
+    path: 'who-had-more/nhl',
+    title: 'Who Had More NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Who Had More NHL: two NHL players, one stat. Tap the one who had more, ten in a row if you can. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
+    loadComponent: whoHadMore,
+  },
+  { path: 'who-had-more/puzzle/:puzzleId', title: 'Who Had More — Know Ball', data: archive, loadComponent: whoHadMore },
   {
     path: 'mockups',
     title: 'Mockups — Know Ball',

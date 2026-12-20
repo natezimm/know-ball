@@ -100,6 +100,16 @@ export class GameStore {
     this.submit(state, this.api.guessPlace(state.game, state.puzzleId, code, this.pending.requestId), 'Retry your guess');
   }
 
+  /** Who Had More: picks a side of the matchup, "A" or "B". */
+  guessPick(side: string): void {
+    const state = this.state();
+    if (!state || this.over() || this.busy()) return;
+    const key = `pick:${state.guesses.length}:${side}`;
+    if (this.pending?.puzzleId !== state.puzzleId || this.pending?.key !== key)
+      this.pending = { puzzleId: state.puzzleId, key, requestId: crypto.randomUUID() };
+    this.submit(state, this.api.guessPick(state.game, state.puzzleId, side, this.pending.requestId), 'Retry your pick');
+  }
+
   /** A try at the whole order, in a game played that way (Draft Class): the puzzle's player ids, first pick first. */
   order(playerIds: number[]): void {
     const state = this.state();

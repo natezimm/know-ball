@@ -54,7 +54,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (game is IOrderGame) return GameOutcome<GameState>.Invalid($"{game.Name} is played by putting its players in order.");
         if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
 
-        if (game is IPlaceGame) return GameOutcome<GameState>.Invalid("Pick a state on the map.");
+        if (game is IPlaceGame place) return GameOutcome<GameState>.Invalid(place.Prompt);
 
         var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId && p.LeagueId == puzzle.LeagueId, ct);
         if (player is null) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
