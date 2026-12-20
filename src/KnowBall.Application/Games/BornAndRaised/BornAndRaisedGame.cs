@@ -97,8 +97,12 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
             .Take(size)
             .ToList();
         var fresh = placed.Where(c => !recent.Contains(c.Player.Id)).ToList();
-        // Repeats only once the fresh players cannot fill five states.
-        if (fresh.Select(c => c.State!.Code).Distinct().Count() < Rounds) fresh = placed;
+        // Repeats only once the fresh players cannot fill five states, or on the NHL map cannot give each country its share.
+        int States(IEnumerable<(Player Player, MapState? State)> pool) => pool.Select(c => c.State!.Code).Distinct().Count();
+        var share = Rounds - MaxPerCountry;
+        if (States(fresh) < Rounds
+            || hockey && (States(fresh.Where(c => StateMap.IsProvince(c.State!.Code))) < share || States(fresh.Where(c => !StateMap.IsProvince(c.State!.Code))) < share))
+            fresh = placed;
 
         var picked = new List<(Player Player, MapState State)>();
         while (picked.Count < Rounds)

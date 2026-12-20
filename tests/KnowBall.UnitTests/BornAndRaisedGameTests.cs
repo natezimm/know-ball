@@ -377,7 +377,9 @@ public class BornAndRaisedGameTests : IDisposable
             ("Prairie Born", 50.4452, -104.6189, "Canada"), ("Oil Born", 53.5461, -113.4938, "Canada"),
             ("Coast Born", 49.2827, -123.1207, "Canada"), ("Harbour Born", 44.6488, -63.5752, "Canada"),
             ("Motor Born", 42.3314, -83.0458, "USA"), ("Twin Born", 44.9778, -93.265, "USA"),
-            ("Bay State", 42.3601, -71.0589, "USA"), ("Empire Born", 43.1566, -77.6088, "USA"),
+            ("Bay State", 42.3601, -71.0589, "USA"),
+            ("Peg Born", 49.8951, -97.1384, "Canada"), ("Moncton Born", 46.0878, -64.7782, "Canada"),
+            ("Rock Born", 47.5615, -52.7126, "Canada"), ("Island Born", 46.2382, -63.1311, "Canada"),
             // Born in Sweden: not on the map, so never in the pool however well known.
             ("Tre Kronor", 59.3293, 18.0686, "Sweden"),
         ];
@@ -407,7 +409,8 @@ public class BornAndRaisedGameTests : IDisposable
             Assert.Equal(5, players.Count);
             Assert.DoesNotContain(players, p => p.Name == "Tre Kronor");
             Assert.Equal(5, players.Select(p => p.State).Distinct().Count());
-            // Both countries every day: at most three from either.
+            // Both countries every day: at most three from either, even once the three Americans have all been used
+            // and only Canadians are fresh.
             var canadians = players.Count(p => StateMap.IsProvince(p.State));
             Assert.InRange(canadians, 2, BornAndRaisedGame.MaxPerCountry);
             Assert.All(players, p => Assert.Equal("Town", p.Place));
