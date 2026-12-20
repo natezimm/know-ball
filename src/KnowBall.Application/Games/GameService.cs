@@ -289,14 +289,17 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
         if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
 
+        static bool OfType(GuessRecord guess, string type) => guess.IsHint && guess.Feedback!["hint"]?["type"]?.GetValue<string>() == type;
+
         // A hint of a kind already open changes nothing, so it is answered from the saved state.
         var saved = await FindResultAsync(puzzle.Id, userKey, ct);
         var before = saved is null ? [] : ReadGuesses(saved);
-        if (before.Any(g => g.IsHint && g.Feedback!["hint"]?["type"]?.GetValue<string>() == type))
+        if (before.Any(g => OfType(g, type)))
             return GameOutcome<GameState>.Success(BuildState(game, puzzle, saved));
 
         return await SaveWordAsync(game, puzzle, userKey, requestId, ct,
-            sameRequest: previous => previous.IsHint,
+            // A request id already spent on the other kind of hint is a different request, not a retry.
+            sameRequest: previous => OfType(previous, type),
             reused: "Request ID already used for a guess.",
             judge: guesses =>
             {

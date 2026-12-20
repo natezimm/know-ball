@@ -168,6 +168,18 @@ public class LetterJacketDailyTests : IDisposable
     }
 
     [Fact]
+    public async Task A_request_id_used_for_one_hint_cannot_open_the_other()
+    {
+        var daily = await Daily();
+        var id = Guid.NewGuid();
+        Assert.True((await Hint(daily.PuzzleId, LetterJacketDailyGame.CategoryHint, id)).Ok);
+
+        Assert.True((await Hint(daily.PuzzleId, LetterJacketDailyGame.CategoryHint, id)).Ok);
+        var reused = await Hint(daily.PuzzleId, LetterJacketDailyGame.LetterHint, id);
+        Assert.Equal(GameFailure.Conflict, reused.Failure);
+    }
+
+    [Fact]
     public async Task A_retried_word_with_the_same_request_id_is_saved_once()
     {
         var daily = await Daily();
