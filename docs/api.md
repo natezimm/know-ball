@@ -217,6 +217,16 @@ Traces, metrics and logs go out over OpenTelemetry when `OTEL_EXPORTER_OTLP_ENDP
 [observability.md](observability.md). `Telemetry:TraceSampleRatio` (default 0.25) is the share of requests
 traced. Console logs are JSON lines except in Development.
 
+### Warm-up
+
+On the small shared VM an idle site goes cold: after a quiet spell the first home page could take 15-30 s while the
+next took half a second. So the API warms itself up (`WarmupWorker`): as soon as it starts, and then every
+`Warmup:IntervalMinutes` (10; 0 turns it off, the run at start included), it reads today's home page list, every live
+edition's daily and a guess-box search in each live league, as a visitor would. It reads under a player id no
+browser can send, so it never saves a result, and a daily that does not exist yet is made as the first visitor would
+make it. Each run logs how many reads it made and how long they took (`Warm-up made {Steps} reads in {Ms} ms`). After each
+deploy, CI times a first home page and NFL search through the public site and prints the VM's memory.
+
 ## Rate limits
 
 Every request to the site, pages and files included, is limited per address by `RateLimits:RequestsPerMinute`

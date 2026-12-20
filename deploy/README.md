@@ -123,7 +123,7 @@ It serializes with CI deployments, and only runs from main.
 
 | Action | What it does |
 | --- | --- |
-| `audit` (default) | Copies the operations helper to the VM, then reads production import timestamps/status, player/headshot counts, puzzle queues, selected scheduler messages and the managed backup cron state. It does not run an import or change application data. |
+| `audit` (default) | Copies the operations helper to the VM, then reads production import timestamps/status, player/headshot counts, puzzle queues, selected scheduler messages, the managed backup cron state, and memory: the host's total, available and swap in MB and each Know Ball container's use (other apps on the VM are left out). It does not run an import or change application data. |
 | `backup-and-restore` | Audits, saves a paired database/photos bundle on the VM, and restores it on the disposable GitHub runner. The drill completes Scouting Report and Career Path through the HTTP API and checks all stored legacy photo references against archived files. |
 | `install-backups` | Also installs/updates a managed cron block for daily paired backups, then takes a backup and runs the restore drill immediately. Other cron jobs are preserved. |
 

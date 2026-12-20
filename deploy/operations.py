@@ -114,6 +114,28 @@ def managed_cron(existing, root, script):
     return existing.rstrip() + "\n" + BEGIN + "\n" + line + "\n" + END + "\n"
 
 
+def memory(root):
+    """Host memory in MB and each Know Ball container's use. Other apps on the VM are left out by name."""
+    fields = {}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        key, _, value = line.partition(":")
+        if value.strip().endswith("kB"):
+            fields[key] = int(value.split()[0]) // 1024
+    host = {"totalMb": fields.get("MemTotal"), "availableMb": fields.get("MemAvailable"),
+            "swapTotalMb": fields.get("SwapTotal"),
+            "swapUsedMb": fields.get("SwapTotal", 0) - fields.get("SwapFree", 0)}
+    ids = compose(root, "ps", "-q").stdout.decode().split()
+    containers = []
+    if ids:
+        out = run(["docker", "stats", "--no-stream", "--format", "{{json .}}", *ids]).stdout.decode()
+        for line in out.splitlines():
+            if line.strip():
+                row = json.loads(line)
+                containers.append({"name": row.get("Name"), "memUsage": row.get("MemUsage"),
+                                   "memPercent": row.get("MemPerc"), "cpuPercent": row.get("CPUPerc")})
+    return {"host": host, "containers": containers}
+
+
 def audit(root):
     data = json.loads(query(root, AUDIT_SQL))
     importer_id = compose(root, "ps", "-q", "importer").stdout.decode().strip()
@@ -131,6 +153,7 @@ def audit(root):
             scheduling.append(match.group(0))
     return {"checkedAt": dt.datetime.now(UTC).isoformat(), "database": data,
             "importer": importer,
+            "memory": memory(root),
             "schedulerMessages": scheduling[-20:],
             "hostTimeZone": dt.datetime.now().astimezone().tzname(),
             "cronAvailable": bool(shutil.which("crontab")),
