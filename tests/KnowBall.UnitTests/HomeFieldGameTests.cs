@@ -216,6 +216,17 @@ public class HomeFieldGameTests : IDisposable
     }
 
     [Fact]
+    public async Task Matches_a_retried_pin_however_its_decimals_were_written()
+    {
+        var (service, state, _) = await TodayAsync();
+        var request = Guid.NewGuid();
+        var first = (await service.GuessPlaceAsync(Slug, state.PuzzleId, "40.00,-100.00", Me, CancellationToken.None, request)).Result!;
+        Assert.Equal("40.00,-100.00", first.Guesses[0].Place);
+        foreach (var same in new[] { "40.00,-100.00", "40,-100", "40.001,-99.999" })
+            Assert.Single((await service.GuessPlaceAsync(Slug, state.PuzzleId, same, Me, CancellationToken.None, request)).Result!.Guesses);
+    }
+
+    [Fact]
     public async Task Avoids_venues_used_in_recent_days()
     {
         // Ten venues, three regions short: two days can be filled without a repeat, and must be.

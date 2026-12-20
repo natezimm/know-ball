@@ -11,6 +11,12 @@ public interface IPlaceGame : IGame
     /// <summary>Judges a place, by its code (a state's "IL", or a pin's "40.81,-74.07"), against the round the earlier guesses have reached.</summary>
     PlaceJudgement Judge(Puzzle puzzle, IReadOnlyList<GuessRecord> guesses, string place, Guid? requestId);
 
+    /// <summary>
+    /// The place as it is saved, so a retried request matches its saved guess however the client wrote it: Home Field
+    /// rounds a pin to two decimals. Most games save the code as given.
+    /// </summary>
+    string Normalize(string place) => place;
+
     /// <summary>Points so far, and whether the day is over and won.</summary>
     PlaceScore Score(IReadOnlyList<GuessRecord> guesses);
 }

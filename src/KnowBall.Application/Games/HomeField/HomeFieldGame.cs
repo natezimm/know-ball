@@ -152,6 +152,9 @@ public sealed class HomeFieldGame : IPlaceGame
         return new PlaceScore(points, complete, complete && points >= WinningPoints);
     }
 
+    /// <summary>A pin as it is saved, "40.81,-74.07", however many decimals it came with; anything else as given.</summary>
+    public string Normalize(string place) => ParsePin(place) is { } pin ? Format(pin) : place;
+
     /// <summary>Points for a pin this many miles away: 3, 2, 1 or 0.</summary>
     public static int PointsFor(double miles) => Rings.FirstOrDefault(r => miles <= r.Miles).Points;
 
@@ -168,7 +171,7 @@ public sealed class HomeFieldGame : IPlaceGame
 
     /// <summary>A pin as it is saved: two decimals, under a mile, which is as close as a tap on the map can be.</summary>
     private static string Format((double Latitude, double Longitude) pin) =>
-        string.Create(CultureInfo.InvariantCulture, $"{Math.Round(pin.Latitude, 2):0.##},{Math.Round(pin.Longitude, 2):0.##}");
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Round(pin.Latitude, 2):0.00},{Math.Round(pin.Longitude, 2):0.00}");
 
     public Task<GuessEvaluation> EvaluateAsync(Puzzle puzzle, Player guess, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Home Field is played with pins on a map, not players.");
