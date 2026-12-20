@@ -15,6 +15,8 @@ public sealed record NumbersRound(DateOnly Date, int Correct);
 public sealed record NumbersStats(int Played, int Perfect, int Correct, int CurrentStreak, int BestStreak,
     /// <summary>Finished rounds by score: index 0 is none right, index 5 all five.</summary>
     IReadOnlyList<int> Distribution, IReadOnlyList<NumbersRound> Recent);
+/// <summary>One day in the archive: how this player stands in that day's quiz ("new", "playing" or "finished").</summary>
+public sealed record NumbersArchiveEntry(DateOnly Date, string Status, int Answered, int Correct);
 public sealed class NumbersFailure(int status, string message) : Exception(message) { public int Status => status; }
 
 public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
@@ -29,9 +31,29 @@ public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
     });
     private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("America/New_York")).DateTime);
 
-    public async Task<object> Daily(string owner, CancellationToken ct)
+    /// <summary>The first day with a daily quiz; the archive goes no further back.</summary>
+    public static readonly DateOnly FirstDaily = new(2026, 11, 15);
+    /// <summary>How many days, today included, the archive lists at most.</summary>
+    public const int ArchiveDays = 120;
+
+    private static DateOnly ArchiveStart(DateOnly today)
     {
-        var date = Today;
+        var window = today.AddDays(-(ArchiveDays - 1));
+        return window > FirstDaily ? window : FirstDaily;
+    }
+
+    /// <summary>
+    /// Today's quiz, or with <paramref name="day"/> the quiz from an earlier day in the archive. Every player gets the
+    /// same questions for a day: they come from that day's shared seed, which is made again, from the same seed key and
+    /// catalogue date, if nobody has opened the day recently. A round started after its day is marked
+    /// <see cref="NumbersPlay.FromArchive"/>, so it counts toward stats but never a streak.
+    /// </summary>
+    public async Task<object> Daily(string owner, CancellationToken ct, DateOnly? day = null)
+    {
+        var today = Today;
+        if (day is { } asked && (asked > today || asked < ArchiveStart(today)))
+            throw new NumbersFailure(404, "That day's quiz is not in the archive.");
+        var date = day ?? today;
         var key = date.ToString("yyyy-MM-dd");
         var shared = await db.NumbersPlays.AsNoTracking().SingleOrDefaultAsync(x => x.Owner == "_daily" && x.StartKey == key, ct);
         if (shared is null)
@@ -40,8 +62,30 @@ public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
                 SecretJson = Select(new(QuizCatalogue.Leagues, Topics), key, asOf: date, dailyOnly: true) }, ct);
         }
         var play = await db.NumbersPlays.AsNoTracking().SingleOrDefaultAsync(x => x.Owner == owner && x.StartKey == key, ct)
-            ?? await Create(new NumbersPlay { Id = Guid.NewGuid(), Owner = owner, StartKey = key, Date = date, SecretJson = shared.SecretJson }, ct);
+            ?? await Create(new NumbersPlay { Id = Guid.NewGuid(), Owner = owner, StartKey = key, Date = date, SecretJson = shared.SecretJson,
+                FromArchive = date != today }, ct);
         return await Present(play, ct);
+    }
+
+    /// <summary>Each day from today back to the start of the archive, newest first, with how this player did. Makes no rows.</summary>
+    public async Task<IReadOnlyList<NumbersArchiveEntry>> Archive(string owner, CancellationToken ct)
+    {
+        var today = Today;
+        var start = ArchiveStart(today);
+        var plays = (await db.NumbersPlays.AsNoTracking()
+                .Where(p => p.Owner == owner && p.Date != null && p.Date >= start && p.Date <= today)
+                .Select(p => new { Date = p.Date!.Value, p.Position, p.SecretJson, p.AnswersJson })
+                .ToListAsync(ct))
+            .GroupBy(p => p.Date).ToDictionary(g => g.Key, g => g.MaxBy(p => p.Position)!);
+        var entries = new List<NumbersArchiveEntry>();
+        for (var date = today; date >= start; date = date.AddDays(-1))
+        {
+            if (!plays.TryGetValue(date, out var play)) { entries.Add(new(date, "new", 0, 0)); continue; }
+            var answered = JsonSerializer.Deserialize<List<NumbersAnswer>>(play.AnswersJson)!.Count;
+            entries.Add(new(date, play.Position == RoundLength ? "finished" : answered > 0 ? "playing" : "new",
+                answered, Score(play.SecretJson, play.AnswersJson)));
+        }
+        return entries;
     }
 
     public async Task<object> Start(string owner, NumbersStart request, CancellationToken ct)
@@ -186,27 +230,29 @@ public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
     }
 
     /// <summary>
-    /// Played, scores and streaks over this browser's finished daily quizzes. Reads only finished dailies, so
+    /// Played, scores and streaks over this browser's finished daily quizzes, archive rounds included except in streaks. Reads only finished dailies, so
     /// unlike <see cref="Daily"/> it never creates a row and is safe to call from a stats page.
     /// </summary>
     public async Task<NumbersStats> Stats(string owner, CancellationToken ct)
     {
         var today = Today;
-        var rounds = (await db.NumbersPlays.AsNoTracking()
+        var finished = (await db.NumbersPlays.AsNoTracking()
                 .Where(p => p.Owner == owner && p.Date != null && p.Date <= today && p.Position == RoundLength)
-                .Select(p => new { Date = p.Date!.Value, p.SecretJson, p.AnswersJson })
+                .Select(p => new { Date = p.Date!.Value, p.SecretJson, p.AnswersJson, p.FromArchive })
                 .ToListAsync(ct))
-            .Select(p => new NumbersRound(p.Date, Score(p.SecretJson, p.AnswersJson)))
-            .OrderByDescending(r => r.Date)
+            .OrderByDescending(p => p.Date)
             .ToList();
+        var streakDays = finished.Where(p => !p.FromArchive).Select(p => p.Date).ToList();
+        var rounds = finished.Select(p => new NumbersRound(p.Date, Score(p.SecretJson, p.AnswersJson))).ToList();
 
         var distribution = new int[RoundLength + 1];
         foreach (var round in rounds) distribution[Math.Clamp(round.Correct, 0, RoundLength)]++;
 
-        // Runs of consecutive days; the newest counts as current while it reaches today or yesterday.
+        // Runs of consecutive days, from rounds played on their own day; the newest counts as current while it reaches
+        // today or yesterday. A round played later from the archive cannot build or mend a streak.
         int best = 0, run = 0, current = 0;
         DateOnly? previous = null;
-        foreach (var date in rounds.Select(r => r.Date).Distinct().OrderBy(d => d))
+        foreach (var date in streakDays.Distinct().Order())
         {
             run = previous is { } p && date.DayNumber == p.DayNumber + 1 ? run + 1 : 1;
             best = Math.Max(best, run);
@@ -273,13 +319,13 @@ public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
 
     /// <summary>
     /// Consecutive Eastern days, ending today or yesterday, on which this browser finished the daily round.
-    /// An unfinished round today does not break a streak that ran through yesterday.
+    /// An unfinished round today does not break a streak that ran through yesterday. Archive rounds do not count.
     /// </summary>
     private async Task<int> DailyStreak(string owner, CancellationToken ct)
     {
         var today = Today;
         var dates = await db.NumbersPlays.AsNoTracking()
-            .Where(p => p.Owner == owner && p.Date != null && p.Date <= today && p.Position == RoundLength)
+            .Where(p => p.Owner == owner && p.Date != null && p.Date <= today && p.Position == RoundLength && !p.FromArchive)
             .OrderByDescending(p => p.Date).Select(p => p.Date!.Value).Take(400).ToListAsync(ct);
         var expected = dates.Count > 0 && dates[0] == today ? today : today.AddDays(-1);
         var streak = 0;

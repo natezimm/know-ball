@@ -95,3 +95,28 @@ test('practice keeps topic and year filters on reload and makes exhausted replay
   expect((await started).request().postDataJSON()).toMatchObject({ leagues: ['nba'], topics: ['playoff-moments'], fromYear: 1991, throughYear: 2015, allowRepeats: true });
   await expect(page.getByText(/NBA · .*Question 1 of 5/)).toBeVisible();
 });
+
+test("a past quiz opens from the archive and leads back to today's", async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/numbers-dont-lie');
+  await expect(page.getByText(/Question 1 of 5$/)).toBeVisible();
+  await page.getByRole('button',{name:'Past quizzes'}).click();
+  const dialog = page.getByRole('dialog',{name:'Past quizzes'});
+  await expect(dialog.getByRole('button',{name:/^Today/})).toBeVisible();
+  // The second row is yesterday.
+  const yesterday = dialog.getByRole('listitem').nth(1).getByRole('button');
+  await expect(yesterday).toContainText('Not played');
+  await yesterday.click();
+  await expect(dialog).toBeHidden();
+  // Only an earlier day's quiz offers the way back to today's.
+  await expect(page.getByRole('button',{name:"Today's quiz"})).toBeVisible();
+  await page.getByRole('radio').first().check();
+  await page.getByRole('button',{name:'Lock in answer'}).click();
+  await expect(page.locator('.feedback')).toBeVisible();
+  await page.getByRole('button',{name:'Past quizzes'}).click();
+  await expect(dialog.getByRole('listitem').nth(1)).toContainText('1 of 5 answered');
+  await dialog.getByRole('button',{name:'Close'}).click();
+  await page.getByRole('button',{name:"Today's quiz"}).click();
+  await expect(page.getByText(/Question 1 of 5$/)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

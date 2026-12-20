@@ -191,6 +191,8 @@ nightly importer delete expired rows, and an expired round offers a fresh game w
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/numbers-dont-lie/daily` | The shared five-question round for today (Eastern date) |
+| `GET /api/numbers-dont-lie/daily/{date}` | The shared round for an earlier day (`YYYY-MM-DD`) in the archive; 404 for a future day or one outside the archive. A round started after its own day counts toward stats but never a streak |
+| `GET /api/numbers-dont-lie/archive` | Each day from today back to the first daily quiz (November 15, 2026), at most 120 days, newest first, with this player's `status` (`new`, `playing` or `finished`), `answered` and `correct`. Read-only |
 | `GET /api/numbers-dont-lie/stats` | This player's finished daily rounds: `played`, `perfect`, total `correct`, `currentStreak`, `bestStreak`, a `distribution` of scores 0 to 5 and the last 10 rounds in `recent`. Read-only: unlike `daily`, it never starts today's round |
 | `GET /api/numbers-dont-lie/quizzes/{id}` | A saved daily or practice round |
 | `POST /api/numbers-dont-lie/practice` | A practice round filtered by leagues, topics and season years |
