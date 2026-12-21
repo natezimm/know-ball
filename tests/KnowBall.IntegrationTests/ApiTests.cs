@@ -73,6 +73,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
         .UseEnvironment("Testing")
         .UseSetting("RateLimits:RequestsPerMinute", "0")
+        // WarmupTests turns it on; elsewhere a warm-up at start would make dailies before a test loads its data.
+        .UseSetting("Warmup:IntervalMinutes", "0")
         .UseSetting("LetterJacket:GamesPerMinute", "10000")
         .UseSetting("LetterJacket:GuessesPerMinute", "10000")
         .UseSetting("Games:GuessesPerMinute", "10000")

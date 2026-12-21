@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddSingleton<PuzzleCalendar>();
         services.AddScoped<PuzzleScheduler>();
         services.AddScoped<GameService>();
+        services.AddScoped<Warmup.SiteWarmup>();
         return services;
     }
 }

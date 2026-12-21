@@ -34,7 +34,7 @@ A hint is saved as a guess that names no one: `playerId` 0, an empty `name`, `co
 counts: it ends a streak, counts as played but not won in `me/stats`, and shows as `lost` in the archive and history.
 
 The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
-Trophy Room in the NFL, MLB and NHL; Wrong Locker in the NFL; Draft Class in the NFL, MLB and NHL; Born and Raised in the NFL and MLB.
+Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL, MLB and NHL; Born and Raised in the NFL and MLB.
 `daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
 own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
@@ -131,10 +131,10 @@ with feedback `{ "round": 0, "link": "All three went to Duke." }`, plus `logo` (
 feedback `{ "round": 0, "hint": "Three of them went to the same school." }`, which names the kind of link but not
 the link. A player is in only one room a day, so the tap names its room. `maxGuesses` (3) is a limit on misses, and
 the game is won once all five odd ones are found. The answer is `{ "rounds": [{ "odd": { "id", "name", "headshotUrl" },
-"link", "logo" }] }` in room order. It has NBA and NFL editions. The generator builds a room only when it can prove the link. All of these must hold: the
+"link", "logo" }] }` in room order. It has NBA, NFL, MLB and NHL editions. The generator builds a room only when it can prove the link. All of these must hold: the
 odd player's school or draft year is on record and differs, for a team link he never played for that franchise, and
 no other three of the four share any link it has on record (including softer ones: a franchise, an All-Star, All-League or
-Pro Bowl pick, a title, the Hall of Fame). A link rests for 30 puzzles before it comes back.
+Pro Bowl pick, a Gold Glove or Silver Slugger, a title, the Hall of Fame). A link rests for 30 puzzles before it comes back.
 
 Draft Class is played by order, not by name: `guess` answers 400 for it, and `order` answers 400 for every other game.
 Its payload is a draft `year` and five `players` (`playerId`, `name`, `headshotUrl`, `position`, `college`, `team`), shuffled so
@@ -218,6 +218,16 @@ draws only questions marked daily-eligible. See
 Traces, metrics and logs go out over OpenTelemetry when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; see
 [observability.md](observability.md). `Telemetry:TraceSampleRatio` (default 0.25) is the share of requests
 traced. Console logs are JSON lines except in Development.
+
+### Warm-up
+
+On the small shared VM an idle site goes cold: after a quiet spell the first home page could take 15-30 s while the
+next took half a second. So the API warms itself up (`WarmupWorker`): as soon as it starts, and then every
+`Warmup:IntervalMinutes` (10; 0 turns it off, the run at start included), it reads today's home page list, every live
+edition's daily and a guess-box search in each live league, as a visitor would. It reads under a player id no
+browser can send, so it never saves a result, and a daily that does not exist yet is made as the first visitor would
+make it. Each run logs how many reads it made and how long they took (`Warm-up made {Steps} reads in {Ms} ms`). After each
+deploy, CI times a first home page and NFL search through the public site and prints the VM's memory.
 
 ## Rate limits
 
