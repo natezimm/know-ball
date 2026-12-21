@@ -388,3 +388,18 @@ jobs:
           done
           echo "::error::The app is healthy on the VM, but $PUBLIC_URL does not answer. Check nginx and the certificate."
           exit 1
+      # The API warms itself up when it starts and every 10 minutes (WarmupWorker, docs/api.md). This times the first
+      # home page and guess-box search a new visitor would make, and shows the VM's memory, so a cold or crowded site
+      # shows up in the deploy log. It only reports; a slow answer is a warning, not a failed deploy.
+      - name: Time a first visit and show memory
+        if: env.GCP_HOST != ''
+        run: |
+          for path in "/api/me/today" "/api/players/search?q=jo&league=nfl"; do
+            seconds="$(curl -fsS --max-time 60 -o /dev/null -w '%{time_total}' -H "X-Anon-Id: $(uuidgen)" "$PUBLIC_URL$path")" || seconds=failed
+            echo "$path took $seconds s"
+            if [ "$seconds" = failed ] || awk "BEGIN { exit !($seconds > 5) }"; then
+              echo "::warning::A first visit to $path took $seconds s; the warm-up may not be keeping the site warm."
+            fi
+          done
+          SSH="ssh -i $HOME/.ssh/deploy -o StrictHostKeyChecking=yes"
+          $SSH "$GCP_USER@$GCP_HOST" 'free -m; cd know-ball && docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}\t{{.CPUPerc}}" $(docker compose ps -q)' || true
