@@ -34,7 +34,7 @@ A hint is saved as a guess that names no one: `playerId` 0, an empty `name`, `co
 counts: it ends a streak, counts as played but not won in `me/stats`, and shows as `lost` in the archive and history.
 
 The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
-Trophy Room in the NFL, MLB and NHL; Wrong Locker in the NFL, MLB and NHL; Draft Class in the NFL; Born and Raised in the NFL, MLB and NHL.
+Trophy Room in the NFL, MLB and NHL; Wrong Locker, Draft Class and Born and Raised in the NFL, MLB and NHL.
 `daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
 own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
@@ -144,10 +144,12 @@ drafted him, or null when no stint is known. Each try is one guess, saved with `
 off and `far` further away. An order must hold the board's five once each, and the same order twice is refused with
 400; a `requestId` works as for a guess. `maxGuesses` is 3 tries. The answer is `{ "picks": [{ "playerId", "name",
 "headshotUrl", "pick", "career", "team" }] }` in pick order, where `career` is a line such as `22 seasons · 4× MVP · 20× All-Star`.
-NBA classes run from 1980 and NFL classes from 1999 to last year (kickers, punters and long snappers left out); each board's five
+NBA classes run from 1980, NFL classes from 1999 (kickers, punters and long snappers left out), MLB classes from the
+first draft in 1965 and NHL classes from the first Entry Draft in 1979, all to last year. In MLB and the NHL the career
+line names that sport's honors (`16 seasons · MVP · 2× Cy Young`, `19 seasons · Hart Trophy · Conn Smythe`). Each board's five
 are drawn by fame from a class's twelve best-known players who played, at least three picks apart where the class allows.
 A class is not used again while another is fresh, and a player is kept off a board while others in his class are left.
-The site's pages are `/draft-class` and `/draft-class/nfl`.
+The site's pages are `/draft-class`, `/draft-class/nfl`, `/draft-class/mlb` and `/draft-class/nhl`.
 
 ## Born and Raised
 
@@ -199,6 +201,8 @@ nightly importer delete expired rows, and an expired round offers a fresh game w
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/numbers-dont-lie/daily` | The shared five-question round for today (Eastern date) |
+| `GET /api/numbers-dont-lie/daily/{date}` | The shared round for an earlier day (`YYYY-MM-DD`) in the archive; 404 for a future day or one outside the archive. A round started after its own day counts toward stats but never a streak |
+| `GET /api/numbers-dont-lie/archive` | Each day from today back to the first daily quiz (November 15, 2026), at most 120 days, newest first, with this player's `status` (`new`, `playing` or `finished`), `answered` and `correct`. Read-only |
 | `GET /api/numbers-dont-lie/stats` | This player's finished daily rounds: `played`, `perfect`, total `correct`, `currentStreak`, `bestStreak`, a `distribution` of scores 0 to 5 and the last 10 rounds in `recent`. Read-only: unlike `daily`, it never starts today's round |
 | `GET /api/numbers-dont-lie/quizzes/{id}` | A saved daily or practice round |
 | `POST /api/numbers-dont-lie/practice` | A practice round filtered by leagues, topics and season years |

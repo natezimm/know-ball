@@ -145,6 +145,16 @@ public class MlbStatsSourceTests
         Assert.Equal(3, snapshot.Teams.Count);
     }
 
+    [Theory]
+    [InlineData("121597", "Nolan Ryan Jr.", "Nolan Ryan")]   // the API keeps a suffix fans never use
+    [InlineData("120891", "Tim Raines Sr.", "Tim Raines")]
+    [InlineData("115135", "Ken Griffey Jr.", "Ken Griffey Jr.")] // a suffix he is known by stays
+    public void A_player_is_named_as_fans_know_him(string id, string apiName, string expected)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse($$"""{"id":{{id}},"fullName":"{{apiName}}"}""");
+        Assert.Equal(expected, MlbStatsFiles.Person(doc.RootElement)!.FullName);
+    }
+
     [Fact]
     public void Stats_api_addresses_match_the_saved_file_paths()
     {

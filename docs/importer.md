@@ -111,7 +111,7 @@ More on each source, and the ones that were rejected, in [research.md](research.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `Import:Leagues` | `nba,nfl,mlb,nhl` | Leagues to import; `--leagues` sets it for one run |
-| `Games:Leagues` | `nba,nfl,mlb,nhl` | Leagues whose game editions are live (the API reads it too); the importer fills a puzzle queue for each (Scouting Report, Career Path, Back of the Card, Team Photo and Wrong Locker have `nfl` editions; Scouting Report and Career Path have `mlb` ones; every player game but Draft Class has an `nhl` one) |
+| `Games:Leagues` | `nba,nfl,mlb,nhl` | Leagues whose game editions are live (the API reads it too); the importer fills a puzzle queue for each (Scouting Report, Career Path, Back of the Card, Team Photo and Wrong Locker have `nfl` editions; Scouting Report and Career Path have `mlb` ones; every player game has an `nhl` one) |
 | `Import:Source` | `espn` | NBA roster source: `espn` (live), `seed` (bundled sample) or `nba-stats` (stats.nba.com) |
 | `Import:FallbackSource` | empty | NBA source to try if the primary fails |
 | `Import:DailyAt` / `Import:TimeZone` | `04:00` / `America/New_York` | Nightly run time, safe across daylight saving changes |
@@ -121,7 +121,7 @@ More on each source, and the ones that were rejected, in [research.md](research.
 | `Import:HistoryRefreshDays` | `30` | 0 = only with `--history` |
 | `Import:PuzzleDaysAhead` | `30` | Days of daily puzzles kept queued per generated game |
 | `Import:PracticeRetentionDays` | `7` | Practice rounds older than this are deleted |
-| `Import:NumbersDailyRetentionDays` | `30` | Numbers Don't Lie daily rounds nobody finished, and each day's shared seed row, are deleted once this many days old (never under 30). Finished dailies stay, since stats and streaks read them |
+| `Import:NumbersDailyRetentionDays` | `30` | Numbers Don't Lie daily rounds nobody finished, and each day's shared seed row, are deleted once this many days old (never under 30). Finished dailies stay, since stats and streaks read them, and so does an unfinished round started from the archive while its day is still in the archive |
 | `Sources:Bref:Directory` | empty | Read the CSVs from a folder instead of GitHub |
 | `Sources:Nflverse:Directory` | empty | Read the nflverse files from a folder laid out like the releases (`players/players.csv`) |
 | `Sources:Nflverse:FirstSeason` / `WeeklyFromSeason` | `1990` / `2016` | First season of rosters read, and the first read from the weekly files |

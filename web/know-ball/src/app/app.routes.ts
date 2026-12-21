@@ -311,6 +311,24 @@ export const routes: Routes = [
     } satisfies PageMetaData & { league: 'nfl' },
     loadComponent: draftClass,
   },
+  {
+    path: 'draft-class/mlb',
+    title: 'Draft Class MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Draft Class MLB: five players from one MLB draft class. Put them back in the order they were picked, in three tries. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: draftClass,
+  },
+  {
+    path: 'draft-class/nhl',
+    title: 'Draft Class NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Draft Class NHL: five players from one NHL draft class. Put them back in the order they were picked, in three tries. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
+    loadComponent: draftClass,
+  },
   { path: 'draft-class/puzzle/:puzzleId', title: 'Draft Class — Know Ball', data: archive, loadComponent: draftClass },
   {
     path: 'born-and-raised',

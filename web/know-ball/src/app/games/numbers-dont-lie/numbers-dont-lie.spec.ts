@@ -86,6 +86,29 @@ describe('Numbers practice filters and coverage', () => {
     expect(game.isPastDaily()).toBe(false);
   });
 
+  it('lists past quizzes and opens one by its day', async () => {
+    const dialog = document.createElement('dialog');
+    game.openArchive(dialog);
+    expect(game.archive()).toBeNull();
+    http.expectOne(ROOT + '/archive').flush([
+      { date: '2026-12-20', status: 'new', answered: 0, correct: 0 },
+      { date: '2026-12-19', status: 'playing', answered: 2, correct: 1 },
+      { date: '2026-12-18', status: 'finished', answered: 5, correct: 4 },
+    ]);
+    expect(game.archive()!.map(e => game.archiveLabel(e))).toEqual(['Not played', '2 of 5 answered', '4 / 5']);
+
+    game.playDay('2026-11-20');
+    http.expectOne(ROOT + '/daily/2026-11-20').flush({ ...daily, id: 'past', date: '2026-11-20', answeredCount: 2 }); await settle();
+    expect(game.state()!.id).toBe('past');
+    expect(game.isPastDaily()).toBe(true);
+  });
+
+  it('says so when the archive cannot be loaded', () => {
+    game.openArchive(document.createElement('dialog'));
+    http.expectOne(ROOT + '/archive').error(new ProgressEvent('error'));
+    expect(game.archiveError()).toBe('The archive could not be loaded.');
+  });
+
   it('blocks invalid year ranges locally and handles damaged preferences', async () => {
     game.fromYear = 2024; game.throughYear = 2023; game.filtersChanged();
     expect(game.canStart()).toBe(false); expect(game.coverageError()).toContain('ordered year');
