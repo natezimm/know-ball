@@ -275,6 +275,24 @@ export const routes: Routes = [
     } satisfies PageMetaData & { league: 'nfl' },
     loadComponent: wrongLocker,
   },
+  {
+    path: 'wrong-locker/mlb',
+    title: 'Wrong Locker MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Wrong Locker MLB: four MLB players to a locker room and one does not belong. Find him in five rooms before your third miss. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: wrongLocker,
+  },
+  {
+    path: 'wrong-locker/nhl',
+    title: 'Wrong Locker NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Wrong Locker NHL: four NHL players to a locker room and one does not belong. Find him in five rooms before your third miss. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
+    loadComponent: wrongLocker,
+  },
   { path: 'wrong-locker/puzzle/:puzzleId', title: 'Wrong Locker — Know Ball', data: archive, loadComponent: wrongLocker },
   {
     path: 'draft-class',
