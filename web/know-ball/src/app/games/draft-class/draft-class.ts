@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { GameState, League } from '../../core/game-api';
+import { GameState, LEAGUE_NAMES, League } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { loadFromRoute } from '../../core/puzzle-route';
 import { Avatar } from '../../shared/avatar/avatar';
@@ -111,6 +111,9 @@ export function markLine(feedback: DraftFeedback): string {
  * tries. Drag a player to his place, tap one player and then another to swap them, or use the arrows. After a try each player shows a mark, and the
  * ones in their real place lock.
  */
+/** The first draft class each edition draws from, as the server has it. */
+const FIRST_CLASS: Record<League, number> = { nba: 1980, nfl: 1999, mlb: 1965, nhl: 1979 };
+
 @Component({
   selector: 'app-draft-class',
   host: {
@@ -123,12 +126,12 @@ export function markLine(feedback: DraftFeedback): string {
   providers: [GameStore],
   template: `
     <app-game-shell
-      name="Draft Class" trim="var(--teal)" ordering practice [leagues]="['nba', 'nfl']"
+      name="Draft Class" trim="var(--teal)" ordering practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
       [shareRows]="rows()" [resultName]="className()" [resultImage]="state()?.answer?.picks?.[0]?.headshotUrl ?? null" [resultImageName]="state()?.answer?.picks?.[0]?.name ?? ''"
     >
       <div help>
         <p>
-          Here are five players from one {{ football() ? 'NFL' : 'NBA' }} draft class, in no particular order. Put them
+          Here are five players from one {{ leagueName() }} draft class, in no particular order. Put them
           back in the order they were picked: the earliest pick on top.
         </p>
         <p>Drag a player to a new place, tap one player and then another to swap them, or move a player with his arrows. Then lock in your order.</p>
@@ -140,7 +143,7 @@ export function markLine(feedback: DraftFeedback): string {
           The five were picked at least three places apart, so knowing the class beats guessing. The answer shows each
           pick number and how the career went.
         </p>
-        <p>Classes come from {{ football() ? '1999' : '1980' }} to last year.</p>
+        <p>Classes come from {{ firstClass() }} to last year.</p>
       </div>
 
       @if (state()?.answer) {
@@ -347,13 +350,14 @@ export function markLine(feedback: DraftFeedback): string {
 export class DraftClass {
   /** From the address: a past or practice puzzle's id; absent for today's. */
   readonly puzzleId = input<string>();
-  /** From the route's data: "nfl" on that edition's addresses. */
+  /** From the route's data: "nfl", "mlb" or "nhl" on that edition's addresses. */
   readonly league = input<League>();
 
   protected readonly store = inject(GameStore);
 
-  protected readonly football = computed(() => this.store.league() === 'nfl');
-  protected readonly leagueName = computed(() => (this.football() ? 'NFL' : 'NBA'));
+  protected readonly leagueName = computed(() => LEAGUE_NAMES[this.store.league()]);
+  /** The first class each edition draws from, as the server has it: MLB's first draft, the NHL's first Entry Draft. */
+  protected readonly firstClass = computed(() => FIRST_CLASS[this.store.league()]);
   protected readonly state = computed(() => this.store.state() as GameState<DraftPayload, null, DraftFeedback, DraftAnswer> | null);
   protected readonly tries = computed(() => (this.state()?.guesses ?? []).map((g) => g.feedback).filter((f): f is DraftFeedback => !!f));
   protected readonly locked = computed(() => lockedIds(this.tries()));

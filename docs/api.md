@@ -34,7 +34,7 @@ A hint is saved as a guess that names no one: `playerId` 0, an empty `name`, `co
 counts: it ends a streak, counts as played but not won in `me/stats`, and shows as `lost` in the archive and history.
 
 The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
-Trophy Room in the NFL, MLB and NHL; Wrong Locker in the NFL, MLB and NHL; Draft Class in the NFL; Born and Raised in the NFL and MLB.
+Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL, MLB and NHL; Born and Raised in the NFL and MLB.
 `daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
 own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
@@ -144,10 +144,12 @@ drafted him, or null when no stint is known. Each try is one guess, saved with `
 off and `far` further away. An order must hold the board's five once each, and the same order twice is refused with
 400; a `requestId` works as for a guess. `maxGuesses` is 3 tries. The answer is `{ "picks": [{ "playerId", "name",
 "headshotUrl", "pick", "career", "team" }] }` in pick order, where `career` is a line such as `22 seasons · 4× MVP · 20× All-Star`.
-NBA classes run from 1980 and NFL classes from 1999 to last year (kickers, punters and long snappers left out); each board's five
+NBA classes run from 1980, NFL classes from 1999 (kickers, punters and long snappers left out), MLB classes from the
+first draft in 1965 and NHL classes from the first Entry Draft in 1979, all to last year. In MLB and the NHL the career
+line names that sport's honors (`16 seasons · MVP · 2× Cy Young`, `19 seasons · Hart Trophy · Conn Smythe`). Each board's five
 are drawn by fame from a class's twelve best-known players who played, at least three picks apart where the class allows.
 A class is not used again while another is fresh, and a player is kept off a board while others in his class are left.
-The site's pages are `/draft-class` and `/draft-class/nfl`.
+The site's pages are `/draft-class`, `/draft-class/nfl`, `/draft-class/mlb` and `/draft-class/nhl`.
 
 ## Born and Raised
 

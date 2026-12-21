@@ -39,7 +39,7 @@ stays in your browser.
 - **Wrong Locker**: five locker rooms of four NBA, NFL, MLB or NHL players a day. Three in each room share a school, a draft
   class, a team in one season or an award; tap the one who does not belong before your third miss. A wrong tap tells
   you what kind of link to look for.
-- **Draft Class**: five NBA or NFL players from one draft class, shuffled; put them back in the order they were picked
+- **Draft Class**: five NBA, NFL, MLB or NHL players from one draft class, shuffled; put them back in the order they were picked
   in three tries. After each try every player shows whether he is in place, one place off or further, and the ones in
   place lock.
 - **Born and Raised**: five US-born players from one league (NBA, NFL or MLB), one at a time; tap the state each was born in. A first-try hit
