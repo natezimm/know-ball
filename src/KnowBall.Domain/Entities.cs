@@ -185,6 +185,8 @@ public enum GameType
     TrophyRoom = 14,
     /// <summary>Tap the state each of five players was born in.</summary>
     BornAndRaised = 15,
+    /// <summary>Pick which of two players had more of a stat, ten matchups a day, until the first miss.</summary>
+    WhoHadMore = 16,
 }
 
 public enum PuzzleStatus

@@ -9,6 +9,7 @@ using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.PassItOn;
 using KnowBall.Application.Games.TeamPhoto;
 using KnowBall.Application.Games.TrophyRoom;
+using KnowBall.Application.Games.WhoHadMore;
 using KnowBall.Application.Games.WrongLocker;
 
 namespace KnowBall.Api.Endpoints;
@@ -23,7 +24,7 @@ public static partial class GameEndpoints
     public const string AnonHeader = "X-Anon-Id";
 
     // Named in the route so "/api/{game}/..." cannot swallow other endpoints.
-    private const string Game = "{game:regex(^(" + LetterJacketDailyGame.GameSlug + "|" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + "|" + PassItOnGame.GameSlug + "|" + TrophyRoomGame.GameSlug + "|" + WrongLockerGame.GameSlug + "|" + DraftClassGame.GameSlug + "|" + BornAndRaisedGame.GameSlug + ")$)}";
+    private const string Game = "{game:regex(^(" + LetterJacketDailyGame.GameSlug + "|" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + "|" + PassItOnGame.GameSlug + "|" + TrophyRoomGame.GameSlug + "|" + WrongLockerGame.GameSlug + "|" + DraftClassGame.GameSlug + "|" + BornAndRaisedGame.GameSlug + "|" + WhoHadMoreGame.GameSlug + ")$)}";
 
     public static IEndpointRouteBuilder MapGames(this IEndpointRouteBuilder api)
     {
@@ -44,12 +45,13 @@ public static partial class GameEndpoints
                 {
                     { State: { } state } => Respond(await service.GuessPlaceAsync(game, puzzleId, state, user, ct, request.RequestId)),
                     { Word: { } word } => Respond(await service.GuessWordAsync(game, puzzleId, word, user, ct, request.RequestId)),
+                    { Pick: { } pick } => Respond(await service.GuessPlaceAsync(game, puzzleId, pick, user, ct, request.RequestId)),
                     { PlayerId: { } playerId } => Respond(await service.GuessAsync(game, puzzleId, playerId, user, ct, request.RequestId)),
                     _ => Error(GameFailure.Invalid, "Pick a player from the list."),
                 }))
             .RequireRateLimiting(RateLimits.GamePlay)
             .WithName("SubmitGuess")
-            .WithSummary("Guess a player, in Born and Raised a state by postal code (\"state\": \"IL\"), or in Letter Jacket a word (\"word\": \"dunks\"). Returns the puzzle with the new guess judged.");
+            .WithSummary("Guess a player; in Born and Raised a state or province by code (\"state\": \"IL\"); in Who Had More a side of the matchup (\"pick\": \"A\" or \"B\"); in Letter Jacket a word (\"word\": \"dunks\"). Returns the puzzle with the new guess judged.");
 
         games.MapPost($"/{Game}/{{puzzleId:int}}/order", (string game, int puzzleId, OrderRequest? request, HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async user => request?.Order is { } order
@@ -71,7 +73,7 @@ public static partial class GameEndpoints
                 WithPlayer(http, async user => Respond(await service.GiveUpAsync(game, puzzleId, user, ct))))
             .RequireRateLimiting(RateLimits.GamePlay)
             .WithName("GiveUp")
-            .WithSummary("End the round as a loss and see the answer. Counts as a loss for streaks and stats. Not in Wrong Locker, Draft Class or Born and Raised.");
+            .WithSummary("End the round as a loss and see the answer. Counts as a loss for streaks and stats. Not in Wrong Locker, Draft Class, Born and Raised or Who Had More.");
 
         games.MapPost($"/{Game}/practice", (string game, string? league, HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async _ => Respond(await service.StartPracticeAsync(game, ct, league))))
@@ -124,7 +126,7 @@ public static partial class GameEndpoints
     [GeneratedRegex("^[A-Za-z0-9-]{8,64}$")]
     private static partial Regex AnonId();
 
-    private sealed record GuessRequest(int? PlayerId, Guid? RequestId = null, string? State = null, string? Word = null);
+    private sealed record GuessRequest(int? PlayerId, Guid? RequestId = null, string? State = null, string? Word = null, string? Pick = null);
 
     private sealed record OrderRequest(int[]? Order, Guid? RequestId = null);
 

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using KnowBall.Application.Games;
 using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.BornAndRaised;
+using KnowBall.Application.Games.WhoHadMore;
 using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.DraftClass;
 using KnowBall.Application.Games.PassItOn;
@@ -170,7 +171,7 @@ public class HintsAndGiveUpTests : IDisposable
     public void Give_up_is_offered_where_a_player_can_be_stuck_and_not_where_every_move_tells_them_something()
     {
         IGame[] offer = [new CareerPathGame(null!), new ScoutingReportGame(null!), new BackOfTheCardGame(null!), new TeamPhotoGame(null!), new TrophyRoomGame(null!), new PassItOnGame(null!)];
-        IGame[] skip = [new WrongLockerGame(null!), new DraftClassGame(null!), new BornAndRaisedGame(null!)];
+        IGame[] skip = [new WrongLockerGame(null!), new DraftClassGame(null!), new BornAndRaisedGame(null!), new WhoHadMoreGame(null!)];
         Assert.All(offer, g => Assert.True(g.OffersGiveUp, g.Name));
         Assert.All(skip, g => Assert.False(g.OffersGiveUp, g.Name));
     }

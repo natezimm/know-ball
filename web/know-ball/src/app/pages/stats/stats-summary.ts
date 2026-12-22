@@ -52,7 +52,7 @@ export interface RecentResult {
 
 
 /** Games scored in points, whose wins are counted by points: index 0 is 1 point. */
-const POINT_GAMES: ReadonlySet<string> = new Set<GameSlug>(['born-and-raised']);
+const POINT_GAMES: ReadonlySet<string> = new Set<GameSlug>(['born-and-raised', 'who-had-more']);
 
 /** Solves weighted by how many guesses (or misses) each took, averaged. */
 export function averageSolve(distribution: number[], countsMisses = false): number | null {

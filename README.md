@@ -46,9 +46,12 @@ stays in your browser.
   The NHL edition plays on a map of Canada and the US: tap the province or state. A first-try hit
   scores 2 and a second-try hit 1, and a miss says how many miles off it is, which way to go and whether it borders
   the right state. Six points of ten win the day.
+- **Who Had More**: ten matchups of two NBA, NFL, MLB or NHL players and one stat, such as career points or passing
+  yards; tap the one who had more. The first wrong pick ends the day, five in a row wins and ten is perfect, and the
+  matchups get closer as you go.
 - **Numbers Don't Lie**: five multiple-choice questions on records, nicknames, famous numbers and history across the
   NBA, NFL, MLB and NHL, with an explanation and source for every answer.
-- The player games and Born and Raised have practice rounds, an archive of past dailies, stats and streaks, and a
+- The player games, Born and Raised and Who Had More have practice rounds, an archive of past dailies, stats and streaks, and a
   spoiler-free share card. Letter Jacket keeps stats and streaks per word length. Numbers Don't Lie has a daily round
   with stats and a streak, filtered practice with a Playoff Moments topic and a share card; it has no archive yet.
 - A stats page shows each player's whole record: an overall line, recent results, and every game by league.

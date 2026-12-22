@@ -6,6 +6,7 @@ using KnowBall.Application.Games.PassItOn;
 using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.TeamPhoto;
 using KnowBall.Application.Games.TrophyRoom;
+using KnowBall.Application.Games.WhoHadMore;
 using KnowBall.Application.Games.WrongLocker;
 using Microsoft.FeatureManagement;
 
@@ -34,6 +35,7 @@ public static class GamePauses
         [WrongLockerGame.GameSlug] = "WrongLocker",
         [DraftClassGame.GameSlug] = "DraftClass",
         [BornAndRaisedGame.GameSlug] = "BornAndRaised",
+        [WhoHadMoreGame.GameSlug] = "WhoHadMore",
         ["numbers-dont-lie"] = "NumbersDontLie",
     };
 
@@ -49,6 +51,7 @@ public static class GamePauses
         [WrongLockerGame.GameSlug] = "Wrong Locker",
         [DraftClassGame.GameSlug] = "Draft Class",
         [BornAndRaisedGame.GameSlug] = "Born and Raised",
+        [WhoHadMoreGame.GameSlug] = "Who Had More",
         ["numbers-dont-lie"] = "Numbers Don't Lie",
     };
 
