@@ -63,7 +63,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
         var client = NewPlayer();
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/letter-jacket/daily")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/numbers-dont-lie/archive")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/numbers-dont-lie/puzzles/1")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/players/daily")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/players/search?q=curry")).StatusCode);
     }
