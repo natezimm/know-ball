@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using KnowBall.Application.Games;
 using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.BornAndRaised;
+using KnowBall.Application.Games.WhoHadMore;
 using KnowBall.Application.Games.HomeField;
 using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.DraftClass;
@@ -52,6 +53,8 @@ public static class DependencyInjection
         services.AddScoped<IGame>(sp => sp.GetRequiredService<DraftClassGame>());
         services.AddScoped<BornAndRaisedGame>();
         services.AddScoped<IGame>(sp => sp.GetRequiredService<BornAndRaisedGame>());
+        services.AddScoped<WhoHadMoreGame>();
+        services.AddScoped<IGame>(sp => sp.GetRequiredService<WhoHadMoreGame>());
         // The venue list is read once, from the assembly.
         services.AddScoped<HomeFieldGame>(_ => new HomeFieldGame());
         services.AddScoped<IGame>(sp => sp.GetRequiredService<HomeFieldGame>());

@@ -354,6 +354,54 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Who_had_more_keeps_the_numbers_back_takes_sides_and_ends_at_the_first_miss()
+    {
+        var client = NewPlayer();
+        var daily = await Json(await client.GetAsync("/api/who-had-more/daily"));
+        var puzzleId = daily.GetProperty("puzzleId").GetInt32();
+        var rounds = daily.GetProperty("payload").GetProperty("rounds");
+        Assert.Equal(("who-had-more", 10, 10), (daily.GetProperty("game").GetString(), daily.GetProperty("maxGuesses").GetInt32(), rounds.GetArrayLength()));
+        Assert.Equal(2, rounds[0].GetProperty("players").GetArrayLength());
+        Assert.DoesNotContain("values", daily.GetProperty("payload").GetRawText());
+        Assert.DoesNotContain("winner", daily.GetProperty("payload").GetRawText());
+        Assert.Equal(JsonValueKind.Null, daily.GetProperty("answer").ValueKind);
+
+        var secret = JsonDocument.Parse(await Db(async db => (await db.Puzzles.AsNoTracking().SingleAsync(p => p.Id == puzzleId)).SecretJson)).RootElement;
+        var winners = secret.GetProperty("rounds").EnumerateArray().Select(r => r.GetProperty("winner").GetInt32() == 0 ? "A" : "B").ToList();
+
+        // A named player, or a side that is not one, is turned away.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { playerId = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = "C" })).StatusCode);
+
+        // A right pick brings back both numbers and keeps the day going; a retry of it is not counted twice.
+        var receipt = Guid.NewGuid();
+        var first = await Json(await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[0], requestId = receipt }));
+        var again = await Json(await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[0], requestId = receipt }));
+        Assert.Equal(("playing", 1), (again.GetProperty("status").GetString(), again.GetProperty("guesses").GetArrayLength()));
+        var pick = first.GetProperty("guesses")[0];
+        Assert.True(pick.GetProperty("correct").GetBoolean());
+        Assert.Equal(2, pick.GetProperty("feedback").GetProperty("values").GetArrayLength());
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("answer").ValueKind);
+
+        JsonElement state = first;
+        for (var round = 1; round < 6; round++)
+            state = await Json(await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[round].ToLowerInvariant() }));
+        Assert.Equal("playing", state.GetProperty("status").GetString());
+
+        // Six right, then a miss: the day is over and won on six points, and every number is shown.
+        state = await Json(await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[6] == "A" ? "B" : "A" }));
+        Assert.Equal("won", state.GetProperty("status").GetString());
+        Assert.Equal(10, state.GetProperty("answer").GetProperty("rounds").GetArrayLength());
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[7] })).StatusCode);
+
+        var stats = await Json(await client.GetAsync("/api/me/stats"));
+        var mine = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "who-had-more" && s.GetProperty("league").GetString() == "nba");
+        Assert.Equal((1, 6), (mine.GetProperty("distribution")[5].GetInt32(), mine.GetProperty("totalPoints").GetInt32()));
+        var today = await Json(await client.GetAsync("/api/me/today"));
+        Assert.Equal(6, today.EnumerateArray().Single(t => t.GetProperty("game").GetString() == "who-had-more" && t.GetProperty("league").GetString() == "nba").GetProperty("guesses").GetInt32());
+    }
+
+    [Fact]
     public async Task Home_field_takes_pins_keeps_the_venues_back_and_scores_the_day_in_points()
     {
         var client = NewPlayer();
@@ -611,6 +659,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
              "wrong-locker nba", "wrong-locker nfl", "wrong-locker mlb", "wrong-locker nhl",
              "draft-class nba", "draft-class nfl", "draft-class mlb", "draft-class nhl",
              "born-and-raised nba", "born-and-raised nfl", "born-and-raised mlb", "born-and-raised nhl",
+             "who-had-more nba", "who-had-more nfl", "who-had-more mlb", "who-had-more nhl",
              "home-field nba", "home-field nfl", "home-field mlb", "home-field nhl"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));
     }

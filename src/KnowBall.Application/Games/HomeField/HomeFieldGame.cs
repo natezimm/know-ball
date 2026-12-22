@@ -72,6 +72,7 @@ public sealed class HomeFieldGame : IPlaceGame
     public string Name => "Home Field";
     /// <summary>The top of the points scale, which the stats count wins on.</summary>
     public int MaxGuesses => MaxPoints;
+    public string Prompt => "Drop a pin on the map.";
     public bool IsGenerated => true;
     public bool IncludesRetired => true;
     public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl, LeagueCodes.Mlb, LeagueCodes.Nhl];

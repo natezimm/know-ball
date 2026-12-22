@@ -95,6 +95,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         </svg>
         <svg class="map-pin" viewBox="0 0 70 70"><ellipse cx="35" cy="63" rx="8" ry="3.5" class="pin-shadow" /><g class="pin-drop"><path d="M35 60S20 40 20 28a15 15 0 0 1 30 0c0 12-15 32-15 32z" class="pin-body" /><circle cx="35" cy="28" r="5.5" class="pin-dot" /></g></svg>
       }
+      @case ('who-had-more') {
+        <span class="bars"><i class="more"></i><b>VS</b><i class="less"></i></span>
+      }
       @case ('home-field') {
         <svg class="park" viewBox="0 0 120 100">
           <path d="M60 94L10 44a71 71 0 0 1 100 0z" class="outfield" />
@@ -217,6 +220,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .pin-body { fill: var(--red); stroke: var(--print-navy); stroke-width: 2; }
     .pin-dot { fill: var(--cream); }
 
+    /* Who Had More: two bars side by side, the taller in red; it grows on hover. */
+    .bars { position: absolute; right: 16px; top: 16px; height: 64px; display: flex; align-items: flex-end; gap: 6px; }
+    .bars i { width: 18px; border: 2px solid var(--navy); border-radius: 3px 3px 0 0; transform-origin: 50% 100%; }
+    .bars .more { height: 64px; background: var(--red); }
+    .bars .less { height: 40px; background: var(--surface-2); }
+    .bars b { align-self: center; font: 400 var(--fs-sm)/1 var(--display); color: var(--navy); }
+    :host-context(.card:hover) .more { transform: scaleY(1.12); }
     /* Home Field: a ballpark from above, with a pennant that flies on hover. */
     .park { position: absolute; right: 10px; top: 10px; width: 112px; }
     .outfield { fill: rgb(47 107 58 / .28); stroke: rgb(47 107 58 / .6); stroke-width: 2; }

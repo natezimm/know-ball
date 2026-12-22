@@ -25,7 +25,7 @@ export function cardStatus(
   if (!today) return loaded ? { label: 'Coming soon', open: false } : { label: 'Play today', open: true };
   if (!today.available) return { label: 'No puzzle today', open: false };
 
-  // A points game (Born and Raised, Home Field) always ends with a score: foil for a win, gold for a perfect one.
+  // A points game (Born and Raised, Who Had More, Home Field) always ends with a score: foil for a win, gold for a perfect one.
   if (card.scoresPoints) {
     switch (today.status) {
       case 'won':
@@ -89,7 +89,7 @@ export interface TodayPlan {
   next: TodayItem | null;
 }
 
-const DAILY: GameSlug[] = ['letter-jacket', 'scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'pass-it-on', 'trophy-room', 'wrong-locker', 'draft-class', 'born-and-raised', 'home-field'];
+const DAILY: GameSlug[] = ['letter-jacket', 'scouting-report', 'career-path', 'back-of-the-card', 'team-photo', 'pass-it-on', 'trophy-room', 'wrong-locker', 'draft-class', 'born-and-raised', 'who-had-more', 'home-field'];
 
 /** Every puzzle a player can play today and how far they are through them. */
 export function todayPlan(entries: TodayEntry[], quiz: NumbersToday | null, paused: readonly string[] = []): TodayPlan {
