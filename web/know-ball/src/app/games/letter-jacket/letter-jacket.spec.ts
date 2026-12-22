@@ -128,7 +128,8 @@ function daily(overrides: Record<string, unknown> = {}) {
   return {
     game: 'letter-jacket', league: 'nba', puzzleId: 3, number: 3, date: '2026-12-20', practice: false, maxGuesses: 6,
     status: 'playing', payload: { wordLength: 5 }, clues: null, guesses: [], answer: null,
-    nextPuzzleAt: '2026-12-21T05:00:00Z', gaveUp: false, ...overrides,
+    // Always ahead of the real clock: a time already gone makes the page roll over and ask for the next daily.
+    nextPuzzleAt: new Date(Date.now() + 3_600_000).toISOString(), gaveUp: false, ...overrides,
   };
 }
 
