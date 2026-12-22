@@ -77,6 +77,7 @@ services:
       FeatureManagement__WrongLocker: ${KNOWBALL_WRONG_LOCKER:-true}
       FeatureManagement__DraftClass: ${KNOWBALL_DRAFT_CLASS:-true}
       FeatureManagement__BornAndRaised: ${KNOWBALL_BORN_AND_RAISED:-true}
+      FeatureManagement__WhoHadMore: ${KNOWBALL_WHO_HAD_MORE:-true}
       FeatureManagement__BothBenches: ${KNOWBALL_BOTH_BENCHES:-true}
       FeatureManagement__NumbersDontLie: ${KNOWBALL_NUMBERS_DONT_LIE:-true}
     ports:

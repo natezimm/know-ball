@@ -39,7 +39,7 @@ interface Edition {
   status: PuzzleStatus;
 }
 
-const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'];
 
 @Component({
   selector: 'app-home',
@@ -334,6 +334,10 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     .grid > .card.g-born-and-raised { background: repeating-radial-gradient(circle at 85% 18%, transparent 0 14px, rgb(31 111 107 / .16) 14px 15.5px), var(--surface); }
     .g-born-and-raised h2, .g-born-and-raised p { padding-right: 60px; }
 
+    /* Who Had More: a tale-of-the-tape split, with the two bars at the top right. */
+    .grid > .card.g-who-had-more { background: linear-gradient(100deg, var(--surface) 0 72%, rgb(185 45 34 / .08) 72%), var(--surface); }
+    .g-who-had-more h2, .g-who-had-more p { padding-right: 76px; }
+
     /* Both Benches: a grid on a bench. */
     .grid > .card.g-both-benches { padding-bottom: 30px; }
     .g-both-benches h2, .g-both-benches p { padding-right: 84px; }
@@ -345,7 +349,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 
     @media (max-width: 500px) {
       .g-letter-jacket h2, .g-letter-jacket p { padding-right: 64px; }
-      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p, .g-both-benches p { padding-right: 0; }
+      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p, .g-who-had-more p, .g-both-benches p { padding-right: 0; }
       .g-trophy-room h2 { padding-right: 80px; }
       .g-pass-it-on h2 { padding-right: 80px; }
       .grid > .card.g-career-path { padding-left: 30px; padding-right: 30px; }
@@ -402,6 +406,10 @@ export class Home {
     {
       name: 'Born and Raised', kind: 'Daily', link: '/born-and-raised', daily: 'born-and-raised', trim: 'var(--teal)', scoresPoints: true,
       blurb: 'Five players, one map. Tap the state each one was born in.',
+    },
+    {
+      name: 'Who Had More', kind: 'Daily', link: '/who-had-more', daily: 'who-had-more', trim: 'var(--red)', scoresPoints: true,
+      blurb: 'Two players, one stat. Tap the one who had more, and keep it going for ten in a row.',
     },
     {
       name: 'Both Benches', kind: 'Daily', link: '/both-benches', daily: 'both-benches', trim: 'var(--red)', scoresPoints: true,

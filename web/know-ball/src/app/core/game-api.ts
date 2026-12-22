@@ -2,9 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type GameSlug = 'letter-jacket' | 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised' | 'both-benches';
+export type GameSlug = 'letter-jacket' | 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised' | 'who-had-more' | 'both-benches';
 /** The dailies scored in points rather than guesses to solve: their lists, cards and stats count points. */
-export const POINT_GAMES: ReadonlySet<string> = new Set<GameSlug>(['born-and-raised', 'both-benches']);
+export const POINT_GAMES: ReadonlySet<string> = new Set<GameSlug>(['born-and-raised', 'who-had-more', 'both-benches']);
 /** The dailies with several answers, which count misses rather than guesses, and what a clean sweep is called in each. */
 export const MISS_GAME_SWEEPS: Readonly<Record<string, string>> = { 'team-photo': 'Full photo', 'pass-it-on': 'Chain complete', 'trophy-room': 'Full shelf', 'wrong-locker': 'All five found' };
 export const MISS_GAMES: ReadonlySet<string> = new Set(Object.keys(MISS_GAME_SWEEPS));
@@ -25,7 +25,7 @@ export interface GuessRecord<TFeedback = unknown> {
   feedback: TFeedback | null;
   /** Only sent as false, for a wrong guess that does not count as a miss (a bench player in Team Photo). */
   miss?: boolean;
-  /** The state guessed, by postal code, in Born and Raised, or the square ("0" to "8") in Both Benches; absent in the player games. */
+  /** The state guessed, by postal code, in Born and Raised, or the side picked ("A" or "B") in Who Had More, or the square ("0" to "8") in Both Benches; absent in the player games. */
   place?: string;
   /** The id the guess was sent with, so a client can tell whether a retried guess was saved. */
   requestId?: string | null;
@@ -103,11 +103,11 @@ export interface GameStats {
   bestStreak: number;
   /** Wins by number of guesses; index 0 is a first-guess win. */
   distribution: number[];
-  /** Born and Raised and Both Benches: points over every finished daily, losses too; null for the other games. */
+  /** Born and Raised, Who Had More and Both Benches: points over every finished daily, losses too; null for the other games. */
   totalPoints?: number | null;
 }
 
-/** One finished daily, for the recent results on the stats page. `guesses` counts misses in Team Photo and points in Born and Raised and Both Benches. */
+/** One finished daily, for the recent results on the stats page. `guesses` counts misses in Team Photo and points in Born and Raised, Who Had More and Both Benches. */
 export interface HistoryEntry {
   game: GameSlug;
   league: League;
@@ -165,6 +165,11 @@ export class GameApi {
   /** Born and Raised: a state by postal code, such as "IL". */
   guessPlace(game: GameSlug, puzzleId: number, state: string, requestId?: string): Observable<GameState> {
     return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { state, requestId });
+  }
+
+  /** Who Had More: a side of the matchup, "A" for the left player or "B" for the right. */
+  guessPick(game: GameSlug, puzzleId: number, pick: string, requestId?: string): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { pick, requestId });
   }
 
   /** Both Benches: a player for one square of the grid, numbered 0 to 8 across the rows. */

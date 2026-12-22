@@ -185,6 +185,8 @@ public enum GameType
     TrophyRoom = 14,
     /// <summary>Tap the state each of five players was born in.</summary>
     BornAndRaised = 15,
+    /// <summary>Pick which of two players had more of a stat, ten matchups a day, until the first miss.</summary>
+    WhoHadMore = 16,
     /// <summary>Fill a 3 by 3 grid of team pairs with players who played for both.</summary>
     BothBenches = 17,
 }
