@@ -70,21 +70,34 @@ test('filling the grid with players who fit wins on points', async ({ page }) =>
   await expect(page.getByRole('combobox', { name: LABEL })).toHaveCount(0);
 });
 
-test('names that fit neither team are misses, and the third ends the grid as a loss', async ({ page }) => {
-  // Players from another square: try each in square 0 until three miss.
-  const others = squares.slice(1).flatMap((s) => s.best.map((p) => p.name));
-  const fits = new Set(squares[0].best.map((p) => p.name));
-  let misses = 0;
-  for (const name of [...new Set(others)].filter((n) => !fits.has(n))) {
+test('names that fit neither team are misses, and the third ends the grid as a loss', async ({ page, request }) => {
+  // Players from other squares who do not fit square 0. The best-known lists stop at five, so a name missing from
+  // square 0's list may still fit it: each one is first tried in square 0 by a throwaway player, and only misses kept.
+  const fits = new Set(squares[0].best.map((p) => p.playerId));
+  const others = [...new Map(squares.slice(1).flatMap((s) => s.best).filter((p) => !fits.has(p.playerId)).map((p) => [p.playerId, p])).values()];
+  const misses: string[] = [];
+  for (const candidate of others) {
+    if (await missesSquareZero(request, candidate.playerId)) misses.push(candidate.name);
+    if (misses.length === 3) break;
+  }
+  expect(misses).toHaveLength(3);
+
+  for (const [i, name] of misses.entries()) {
     await page.locator('.cell').nth(0).click();
     await guessPlayer(page, name, LABEL);
     await expect(page.locator('.cell').nth(0)).not.toHaveClass(/filled/);
-    misses++;
-    if (misses < 3) await expect(page.locator('.strikes i.used')).toHaveCount(misses);
-    if (misses === 3) break;
+    if (i < 2) await expect(page.locator('.strikes i.used')).toHaveCount(i + 1);
   }
-  expect(misses).toBe(3);
 
   await expect(page.locator('.result')).toContainText('0 of 9 points');
   await expect(page.locator('.answers li')).toHaveCount(9);
 });
+
+/** Whether the game judges this player wrong for square 0, asked by a throwaway player so the page's grid is untouched. */
+async function missesSquareZero(request: APIRequestContext, playerId: number): Promise<boolean> {
+  const headers = { 'X-Anon-Id': `e2e-${randomUUID()}` };
+  const daily = await (await request.get('/api/both-benches/daily', { headers })).json();
+  const response = await request.post(`/api/both-benches/${daily.puzzleId}/guess`, { headers, data: { square: 0, playerId, requestId: randomUUID() } });
+  const state = await response.json();
+  return !state.guesses.at(-1).correct;
+}
