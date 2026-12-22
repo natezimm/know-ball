@@ -18,7 +18,7 @@ public sealed class WikidataOptions
 /// Wikidata as the link between sources: for everyone with a Basketball-Reference id it gives
 /// their NBA.com and ESPN ids and where they were born. Two queries, because asking for ids and
 /// place names in one runs past the service's 60 second limit and comes back cut short. For MLB
-/// (by MLB.com id) and the NFL (by Pro-Football-Reference id) it gives only the birthplace.
+/// (by MLB.com id), the NFL (by Pro-Football-Reference id) and the NHL (by NHL.com id) it gives only the birthplace.
 /// </summary>
 public sealed class WikidataCrosswalkSource(
     HttpClient http,
@@ -31,21 +31,23 @@ public sealed class WikidataCrosswalkSource(
     /// <summary>Each league's key: the Wikidata property holding the id, and the id source it is stored under here.</summary>
     internal static readonly IReadOnlyDictionary<string, (string Property, string IdSource)> Keys = new Dictionary<string, (string, string)>
     {
-        // P2685 Basketball-Reference id, P3541 MLB.com id, P3561 Pro-Football-Reference id.
+        // P2685 Basketball-Reference id, P3541 MLB.com id, P3561 Pro-Football-Reference id, P3522 NHL.com id.
         ["nba"] = ("P2685", BrefCsvSource.SourceName),
         ["mlb"] = ("P3541", MlbStatsHistorySource.IdSource),
         ["nfl"] = ("P3561", NflverseHistorySource.PfrIdSource),
+        ["nhl"] = ("P3522", NhlHistorySource.IdSource),
     };
 
     public IReadOnlyCollection<string> Leagues => Keys.Keys.ToList();
 
     /// <summary>
-    /// A birthplace's point, unless the place is a whole country or a US state (P31 instance of Q6256 country, Q3624078
-    /// sovereign state, Q35657 US state). Some players are only born "in the United States", whose point is in Kansas, or
-    /// "in Ohio", whose point is the middle of the state; a pin there would be made up. Their place name is still kept.
+    /// A birthplace's point, unless the place is a whole country, a US state or a Canadian province or territory (P31
+    /// instance of Q6256 country, Q3624078 sovereign state, Q35657 US state, Q11828004 province of Canada, Q9357527
+    /// territory of Canada). Some players are only born "in the United States", whose point is in Kansas, or "in Ohio",
+    /// whose point is the middle of the state; a pin there would be made up. Their place name is still kept.
     /// </summary>
     internal const string PointOfPlace =
-        "OPTIONAL { ?place wdt:P625 ?coord . FILTER NOT EXISTS { ?place wdt:P31 ?broad . VALUES ?broad { wd:Q6256 wd:Q3624078 wd:Q35657 } } }";
+        "OPTIONAL { ?place wdt:P625 ?coord . FILTER NOT EXISTS { ?place wdt:P31 ?broad . VALUES ?broad { wd:Q6256 wd:Q3624078 wd:Q35657 wd:Q11828004 wd:Q9357527 } } }";
 
     // P3647 NBA.com id, P3685 ESPN NBA id, P19 place of birth, P625 coordinates.
     internal const string IdsQuery =

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.FeatureManagement;
+using KnowBall.Api;
 using KnowBall.Api.Endpoints;
 using KnowBall.Application;
 using KnowBall.Infrastructure;
@@ -23,6 +24,11 @@ builder.Services.AddOpenApi();
 #endif
 builder.Services.AddHealthChecks().AddDbContextCheck<TriviaDbContext>("database");
 builder.Services.AddApiRateLimits();
+
+// Keeps the first visitor after a deploy or a quiet spell from waiting on a cold site (WarmupWorker).
+builder.Services.Configure<WarmupOptions>(builder.Configuration.GetSection("Warmup"));
+builder.Services.AddSingleton<WarmupWorker>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<WarmupWorker>());
 
 // Traces, metrics and logs over OTLP, only when an endpoint is configured (docs/observability.md).
 // Health checks are left out of traces: the uptime checks would otherwise be most of them.

@@ -21,8 +21,8 @@ stays in your browser.
 
 ## What it does
 
-- **Letter Jacket**: find a sports word of 4, 5 or 6 letters in six tries, with category and letter hints. Play as many
-  rounds as you like; there is no daily word.
+- **Letter Jacket**: find the daily sports word of 4, 5 or 6 letters in six tries, with free category and letter hints,
+  a streak and an archive. Practice rounds give a random word of the length you pick, as many as you like.
 - **Scouting Report**: guess today's NBA, NFL or MLB player in eight tries; each guess is graded on team, conference,
   division, position, height, age and jersey number.
 - **Career Path**: name the NBA, NFL or MLB player from every team they played for, in order; each miss unlocks a hint.
@@ -36,13 +36,14 @@ stays in your browser.
   link at a time. Six links at most, three misses lose, and par is the shortest chain.
 - **Trophy Room**: one season's NBA, NFL, MLB or NHL award winners on a shelf, from MVP down; name every winner
   before your fourth miss. Each miss shows a hint on every empty trophy: team, then position, then stat line.
-- **Wrong Locker**: five locker rooms of four NBA or NFL players a day. Three in each room share a school, a draft
+- **Wrong Locker**: five locker rooms of four NBA, NFL, MLB or NHL players a day. Three in each room share a school, a draft
   class, a team in one season or an award; tap the one who does not belong before your third miss. A wrong tap tells
   you what kind of link to look for.
-- **Draft Class**: five NBA or NFL players from one draft class, shuffled; put them back in the order they were picked
+- **Draft Class**: five NBA, NFL, MLB or NHL players from one draft class, shuffled; put them back in the order they were picked
   in three tries. After each try every player shows whether he is in place, one place off or further, and the ones in
   place lock.
-- **Born and Raised**: five US-born players from one league (NBA, NFL or MLB), one at a time; tap the state each was born in. A first-try hit
+- **Born and Raised**: five US-born players from one league (NBA, NFL or MLB), one at a time; tap the state each was born in.
+  The NHL edition plays on a map of Canada and the US: tap the province or state. A first-try hit
   scores 2 and a second-try hit 1, and a miss says how many miles off it is, which way to go and whether it borders
   the right state. Six points of ten win the day.
 - **Both Benches**: a 3 by 3 grid with an NBA, NFL, MLB or NHL team over each column and beside each row; fill each

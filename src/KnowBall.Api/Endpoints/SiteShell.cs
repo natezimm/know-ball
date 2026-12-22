@@ -35,16 +35,16 @@ public static partial class SiteShell
     /// </summary>
     public static readonly IReadOnlyDictionary<string, SharePreview> Previews = new Dictionary<string, SharePreview>(StringComparer.OrdinalIgnoreCase)
     {
-        ["letter-jacket"] = new("Letter Jacket — Know Ball", "Six guesses to find a sports word of 4, 5 or 6 letters. Play as often as you like.", "letter-jacket"),
+        ["letter-jacket"] = new("Letter Jacket — Know Ball", "Six guesses to find the daily sports word of 4, 5 or 6 letters. A new word every day, and practice as often as you like.", "letter-jacket"),
         ["scouting-report"] = new("Scouting Report — Know Ball", "Guess the player in 8 tries with team, position, height, age and number clues. A new NBA, NFL, MLB and NHL puzzle every day.", "scouting-report"),
         ["career-path"] = new("Career Path — Know Ball", "Every team they played for, in order. Who is it? A new NBA, NFL, MLB and NHL puzzle every day.", "career-path"),
         ["back-of-the-card"] = new("Back of the Card — Know Ball", "Every season's stats from a player's card, name blacked out. Who is it? A new puzzle every day.", "back-of-the-card"),
         ["team-photo"] = new("Team Photo — Know Ball", "A blank photo of a champion. Name the starters before your fourth miss. A new puzzle every day.", "team-photo"),
         ["pass-it-on"] = new("Pass It On — Know Ball", "Get from one player to another by naming teammates, one link at a time. A new NBA, NFL, MLB and NHL puzzle every day.", "pass-it-on"),
         ["trophy-room"] = new("Trophy Room — Know Ball", "One season's trophy shelf. Name every award winner before your fourth miss. A new puzzle every day.", "trophy-room"),
-        ["wrong-locker"] = new("Wrong Locker — Know Ball", "Four players, one locker room, and one who does not belong. Find him in five rooms before your third miss. A new NBA and NFL puzzle every day.", "wrong-locker"),
-        ["draft-class"] = new("Draft Class — Know Ball", "Five players from one draft class. Put them back in the order they were picked, in three tries. A new NBA and NFL puzzle every day.", "draft-class"),
-        ["born-and-raised"] = new("Born and Raised — Know Ball", "Five players, one map. Tap the state each one was born in. A new NBA, NFL and MLB puzzle every day.", "born-and-raised"),
+        ["wrong-locker"] = new("Wrong Locker — Know Ball", "Four players, one locker room, and one who does not belong. Find him in five rooms before your third miss. A new NBA, NFL, MLB and NHL puzzle every day.", "wrong-locker"),
+        ["draft-class"] = new("Draft Class — Know Ball", "Five players from one draft class. Put them back in the order they were picked, in three tries. A new NBA, NFL, MLB and NHL puzzle every day.", "draft-class"),
+        ["born-and-raised"] = new("Born and Raised — Know Ball", "Five players, one map. Tap the state or province each one was born in. A new NBA, NFL, MLB and NHL puzzle every day.", "born-and-raised"),
         ["both-benches"] = new("Both Benches — Know Ball", "Three teams across, three down. Fill each square with a player who played for both, and see how rare your picks were. A new NBA, NFL, MLB and NHL grid every day.", "both-benches"),
         ["numbers-dont-lie"] = new("Numbers Don't Lie — Know Ball", "Five questions about sports records, nicknames, famous numbers and history. A new quiz every day.", "numbers-dont-lie"),
     };

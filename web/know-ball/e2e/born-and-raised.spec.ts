@@ -96,5 +96,7 @@ test('the home page lists Born and Raised and the stats page keeps its record', 
   await page.goto('/');
   const card = page.locator('.card', { has: page.getByRole('heading', { name: 'Born and Raised' }) });
   await expect(card).toContainText('Tap the state each one was born in');
-  await expect(card.getByRole('link')).toHaveAttribute('href', '/born-and-raised');
+  await expect(card.getByRole('link', { name: /Born and Raised NBA/ })).toHaveAttribute('href', '/born-and-raised');
+  // The fixtures give the NHL edition players to place too, on its own map.
+  await expect(card.getByRole('link', { name: /Born and Raised NHL/ })).toHaveAttribute('href', '/born-and-raised/nhl');
 });

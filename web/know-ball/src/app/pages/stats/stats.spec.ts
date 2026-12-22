@@ -128,7 +128,7 @@ describe('Stats page', () => {
     const scouting = [...el.querySelectorAll('.game')][1];
     expect([...scouting.querySelectorAll('tbody tr')].map((r) => [...r.children].map((c) => c.textContent?.trim()).join(' ')))
       .toEqual(['NBA 2 50% 0 2.0', 'NFL 0 – 0 –']);
-    expect(el.querySelector('.game')?.textContent).toContain('Fastest solve 1:30');
+    expect(el.querySelector('.game')?.textContent).toContain('Fastest practice solve 1:30');
     const quizCard = [...el.querySelectorAll('.game')][2];
     expect([...quizCard.querySelectorAll('.line dd')].map((d) => d.textContent)).toEqual(['1', '5.0', '1', '1']);
   });

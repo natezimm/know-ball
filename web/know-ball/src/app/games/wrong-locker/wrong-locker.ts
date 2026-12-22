@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
-import { GameState, GuessRecord, League } from '../../core/game-api';
+import { GameState, GuessRecord, LEAGUE_NAMES, League } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { noticeOnMiss } from '../../core/miss-notice';
 import { loadFromRoute } from '../../core/puzzle-route';
@@ -67,6 +67,14 @@ export function lockerRooms(payload: LockerPayload, guesses: GuessRecord[], answ
 }
 
 /** The share line: a filled dot for a room cleared on the first tap, a half dot after a wrong tap, an empty one for a room not cleared. */
+/**
+ * The team in a team-season link ("All three played for the 2015–16 Golden State Warriors."), so a logo that will not
+ * load falls back to the team's initials rather than the sentence's.
+ */
+export function teamOf(link: string | null): string {
+  return /played for the (?:\d{4}(?:[–-]\d{2})? )?(.+?)\.?$/u.exec(link ?? '')?.[1] ?? '';
+}
+
 export function shareMarks(rooms: LockerRoom[]): string {
   return rooms.map((r) => (!r.found ? '○' : r.wrong.size ? '◐' : '●')).join(' ');
 }
@@ -81,12 +89,12 @@ export function shareMarks(rooms: LockerRoom[]): string {
   providers: [GameStore],
   template: `
     <app-game-shell
-      name="Wrong Locker" trim="var(--teal)" limitsMisses taps includeInactive practice [leagues]="['nba', 'nfl']"
+      name="Wrong Locker" trim="var(--teal)" limitsMisses taps includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
       [shareRows]="share()" resultName="Wrong Locker" [resultArt]="false"
     >
       <div help>
         <p>
-          Each locker room has four {{ football() ? 'NFL' : 'NBA' }} players. Three of them share something, and one does
+          Each locker room has four {{ leagueName() }} players. Three of them share something, and one does
           not belong. Tap the one who is in the wrong locker.
         </p>
         <p>
@@ -161,7 +169,7 @@ export function shareMarks(rooms: LockerRoom[]): string {
                     </span>
                   </div>
                   @if (r.logo) {
-                    <app-avatar class="logo" [src]="r.logo" [name]="r.link ?? ''" />
+                    <app-avatar class="logo" [src]="r.logo" [name]="teamOf(r.link)" />
                   }
                 }
               </li>
@@ -241,12 +249,12 @@ export function shareMarks(rooms: LockerRoom[]): string {
 export class WrongLocker {
   /** From the address: a past or practice puzzle's id; absent for today's. */
   readonly puzzleId = input<string>();
-  /** From the route's data: "nfl" on that edition's address. */
+  /** From the route's data: "nfl", "mlb" or "nhl" on that edition's address. */
   readonly league = input<League>();
 
   private readonly store = inject(GameStore);
 
-  protected readonly football = computed(() => this.store.league() === 'nfl');
+  protected readonly leagueName = computed(() => LEAGUE_NAMES[this.store.league()]);
   protected readonly busy = this.store.busy;
   protected readonly state = computed(
     () => this.store.state() as GameState<LockerPayload, null, LockerFeedback, LockerAnswer> | null,
@@ -267,6 +275,8 @@ export class WrongLocker {
     // On a small phone the note under the lockers is below the fold, so the hint is also said at the top.
     noticeOnMiss(this.store, this.state, (now) => (now.guesses.at(-1)?.feedback as { hint?: string } | null)?.hint ?? null);
   }
+
+  protected readonly teamOf = teamOf;
 
   protected tap(playerId: number): void {
     if (!this.store.busy()) this.store.guess(playerId);

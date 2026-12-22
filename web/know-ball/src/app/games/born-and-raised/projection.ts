@@ -1,15 +1,16 @@
 // Puts a longitude and latitude on Born and Raised's 975 x 610 map. us-atlas drew that map with the standard
 // Albers USA projection at scale 1300, centred on the map: the lower 48 on one equal-area conic, and Alaska and Hawaii
 // on their own conics, shrunk or moved into boxes at the bottom left. This is the same arithmetic, so a birthplace lands
-// where its town is on the drawn outlines.
+// where its town is on the drawn outlines. The NHL edition's map of Canada and the US is one conic, set in na-map.ts.
+import { NA_PROJECTION } from './na-map';
 
 const SCALE = 1300;
 const X = 487.5;
 const Y = 305;
 const RAD = Math.PI / 180;
 
-/** An equal-area conic for one part of the map, set up the way the published projection sets it up. */
-function conic(rotate: number, center: [number, number], parallels: [number, number], scale: number, translate: [number, number]) {
+/** An equal-area conic for one part of a map, set up the way the published projection sets it up. */
+export function conic(rotate: number, center: [number, number], parallels: [number, number], scale: number, translate: [number, number]) {
   const sin0 = Math.sin(parallels[0] * RAD);
   const n = (sin0 + Math.sin(parallels[1] * RAD)) / 2;
   const c = 1 + sin0 * (2 * n - sin0);
@@ -45,6 +46,17 @@ export function mapPoint(latitude: number, longitude: number): { x: number; y: n
 
 /** Map units in one mile, near enough across the lower 48 for drawing how far off a guess was. */
 export const UNITS_PER_MILE = SCALE / 3958.8;
+
+const northAmerica = conic(NA_PROJECTION.rotate, NA_PROJECTION.center, NA_PROJECTION.parallels, NA_PROJECTION.scale, NA_PROJECTION.translate);
+
+/** A point's place on the NHL edition's map of Canada and the US, which is one conic with nothing moved. */
+export function naMapPoint(latitude: number, longitude: number): { x: number; y: number } {
+  const [x, y] = northAmerica(longitude, latitude);
+  return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+}
+
+/** Map units in one mile on the map of Canada and the US, near enough in the south of Canada and across the states. */
+export const NA_UNITS_PER_MILE = NA_PROJECTION.scale / 3958.8;
 
 const COMPASS: Record<string, [number, number]> = {
   north: [0, -1], northeast: [Math.SQRT1_2, -Math.SQRT1_2], east: [1, 0], southeast: [Math.SQRT1_2, Math.SQRT1_2],

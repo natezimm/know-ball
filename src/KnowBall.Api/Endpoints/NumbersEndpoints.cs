@@ -9,6 +9,10 @@ public static class NumbersEndpoints
         var group = api.MapGroup("/numbers-dont-lie").RequireRateLimiting(RateLimits.GamePlay).PausedWhenOff("numbers-dont-lie");
         group.MapGet("/daily", (HttpContext http, NumbersPlayService service, CancellationToken ct) =>
             Handle(http, user => service.Daily(user, ct)));
+        group.MapGet("/daily/{date}", (string date, HttpContext http, NumbersPlayService service, CancellationToken ct) =>
+            Handle(http, user => service.Daily(user, ct, Day(date))));
+        group.MapGet("/archive", (HttpContext http, NumbersPlayService service, CancellationToken ct) =>
+            Handle(http, async user => (object)await service.Archive(user, ct)));
         group.MapGet("/stats", (HttpContext http, NumbersPlayService service, CancellationToken ct) =>
             Handle(http, async user => (object)await service.Stats(user, ct)));
         group.MapGet("/quizzes/{id:guid}", (Guid id, HttpContext http, NumbersPlayService service, CancellationToken ct) =>
@@ -23,6 +27,11 @@ public static class NumbersEndpoints
             Handle(http, user => service.Move(user, id, request, true, ct)));
         return api;
     }
+    /// <summary>A day in the address, as YYYY-MM-DD. Anything else is a day the archive does not have.</summary>
+    private static DateOnly Day(string date) =>
+        DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day)
+            ? day : throw new NumbersFailure(404, "That day's quiz is not in the archive.");
+
     private static async Task<IResult> Handle(HttpContext http, Func<string, Task<object>> action)
     {
         http.Response.Headers.CacheControl = "no-store";

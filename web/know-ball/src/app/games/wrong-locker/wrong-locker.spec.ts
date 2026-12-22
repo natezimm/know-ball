@@ -106,6 +106,16 @@ describe('Wrong Locker', () => {
     expect(lockers()[0].querySelector('app-avatar')).not.toBeNull();
   });
 
+  it("falls back to the team's initials, not the link sentence's, when a logo will not load", async () => {
+    const team = guess('Player 2', true, { round: 0, link: 'All three played for the 2015–16 Golden State Warriors.', logo: 'https://logos/GSW.svg' }, 2);
+    await open({ guesses: [team] });
+
+    el.querySelector('.cleared .logo img')!.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+
+    expect(el.querySelector('.cleared .logo span')?.textContent).toBe('GS');
+  });
+
   it('lists every room with its link after a loss', async () => {
     await open({ status: 'lost', guesses: [right(0), wrong(1, 1), wrong(1, 3), wrong(1, 4)], answer });
 

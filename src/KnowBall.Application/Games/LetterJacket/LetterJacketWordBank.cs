@@ -58,6 +58,11 @@ public sealed class LetterJacketWordBank
 
     public IReadOnlyList<string> Answers(int length) => _answersByLength[NormalizeLength(length)];
 
+    /// <summary>Every answer of every length, in a fixed order.</summary>
+    public IReadOnlyList<string> AllAnswers => _allAnswers ??= SupportedLengths.SelectMany(l => _answersByLength[l]).ToArray();
+
+    private string[]? _allAnswers;
+
     public string CategoryOf(string answer) => _categoryByAnswer[answer];
 
     /// <summary>True for any answer or dictionary word. Expects lower case.</summary>
