@@ -37,6 +37,16 @@ public class NhlApiSourceTests
     }
 
     [Fact]
+    public async Task History_keeps_the_town_and_province_a_player_was_born_in()
+    {
+        var snapshot = await History(MidSeason);
+
+        var born = snapshot.Players.Single(p => p.ExternalId == "8000001");
+        Assert.Equal(("Kingston, ON", "Canada"), (born.BirthPlace, born.Country));
+        Assert.Null(snapshot.Players.Single(p => p.ExternalId == "8000002").BirthPlace);
+    }
+
+    [Fact]
     public async Task History_keeps_a_traded_players_teams_in_the_order_played_with_a_line_for_the_whole_season()
     {
         var alpha = (await History(MidSeason)).Players.Single(p => p.ExternalId == "8000001");

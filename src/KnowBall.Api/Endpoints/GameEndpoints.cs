@@ -4,6 +4,7 @@ using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.BornAndRaised;
 using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.DraftClass;
+using KnowBall.Application.Games.LetterJacket;
 using KnowBall.Application.Games.ScoutingReport;
 using KnowBall.Application.Games.PassItOn;
 using KnowBall.Application.Games.TeamPhoto;
@@ -23,7 +24,7 @@ public static partial class GameEndpoints
     public const string AnonHeader = "X-Anon-Id";
 
     // Named in the route so "/api/{game}/..." cannot swallow other endpoints.
-    private const string Game = "{game:regex(^(" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + "|" + PassItOnGame.GameSlug + "|" + TrophyRoomGame.GameSlug + "|" + WrongLockerGame.GameSlug + "|" + DraftClassGame.GameSlug + "|" + BornAndRaisedGame.GameSlug + "|" + WhoHadMoreGame.GameSlug + ")$)}";
+    private const string Game = "{game:regex(^(" + LetterJacketDailyGame.GameSlug + "|" + ScoutingReportGame.GameSlug + "|" + CareerPathGame.GameSlug + "|" + BackOfTheCardGame.GameSlug + "|" + TeamPhotoGame.GameSlug + "|" + PassItOnGame.GameSlug + "|" + TrophyRoomGame.GameSlug + "|" + WrongLockerGame.GameSlug + "|" + DraftClassGame.GameSlug + "|" + BornAndRaisedGame.GameSlug + "|" + WhoHadMoreGame.GameSlug + ")$)}";
 
     public static IEndpointRouteBuilder MapGames(this IEndpointRouteBuilder api)
     {
@@ -43,13 +44,14 @@ public static partial class GameEndpoints
                 WithPlayer(http, async user => request switch
                 {
                     { State: { } state } => Respond(await service.GuessPlaceAsync(game, puzzleId, state, user, ct, request.RequestId)),
+                    { Word: { } word } => Respond(await service.GuessWordAsync(game, puzzleId, word, user, ct, request.RequestId)),
                     { Pick: { } pick } => Respond(await service.GuessPlaceAsync(game, puzzleId, pick, user, ct, request.RequestId)),
                     { PlayerId: { } playerId } => Respond(await service.GuessAsync(game, puzzleId, playerId, user, ct, request.RequestId)),
                     _ => Error(GameFailure.Invalid, "Pick a player from the list."),
                 }))
             .RequireRateLimiting(RateLimits.GamePlay)
             .WithName("SubmitGuess")
-            .WithSummary("Guess a player; in Born and Raised a state by postal code (\"state\": \"IL\"); in Who Had More a side of the matchup (\"pick\": \"A\" or \"B\"). Returns the puzzle with the new guess judged.");
+            .WithSummary("Guess a player; in Born and Raised a state or province by code (\"state\": \"IL\"); in Who Had More a side of the matchup (\"pick\": \"A\" or \"B\"); in Letter Jacket a word (\"word\": \"dunks\"). Returns the puzzle with the new guess judged.");
 
         games.MapPost($"/{Game}/{{puzzleId:int}}/order", (string game, int puzzleId, OrderRequest? request, HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async user => request?.Order is { } order
@@ -60,10 +62,12 @@ public static partial class GameEndpoints
             .WithSummary("Submit an order of the puzzle's players, in a game played that way (Draft Class). Returns the puzzle with the try judged.");
 
         games.MapPost($"/{Game}/{{puzzleId:int}}/hint", (string game, int puzzleId, HintRequest? request, HttpContext http, GameService service, CancellationToken ct) =>
-                WithPlayer(http, async user => Respond(await service.HintAsync(game, puzzleId, user, ct, request?.RequestId))))
+                WithPlayer(http, async user => request?.Type is { } type
+                    ? Respond(await service.WordHintAsync(game, puzzleId, type, user, ct, request.RequestId))
+                    : Respond(await service.HintAsync(game, puzzleId, user, ct, request?.RequestId))))
             .RequireRateLimiting(RateLimits.GamePlay)
             .WithName("TakeHint")
-            .WithSummary("Spend one guess (one miss in Team Photo and Trophy Room) on a hint, in Career Path, Back of the Card, Trophy Room and Team Photo. Never on the last guess.");
+            .WithSummary("Spend one guess (one miss in Team Photo and Trophy Room) on a hint, in Career Path, Back of the Card, Trophy Room and Team Photo. Never on the last guess. In Letter Jacket, name the hint (\"type\": \"category\" or \"letter\"); those are free.");
 
         games.MapPost($"/{Game}/{{puzzleId:int}}/give-up", (string game, int puzzleId, HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async user => Respond(await service.GiveUpAsync(game, puzzleId, user, ct))))
@@ -122,9 +126,9 @@ public static partial class GameEndpoints
     [GeneratedRegex("^[A-Za-z0-9-]{8,64}$")]
     private static partial Regex AnonId();
 
-    private sealed record GuessRequest(int? PlayerId, Guid? RequestId = null, string? State = null, string? Pick = null);
+    private sealed record GuessRequest(int? PlayerId, Guid? RequestId = null, string? State = null, string? Word = null, string? Pick = null);
 
     private sealed record OrderRequest(int[]? Order, Guid? RequestId = null);
 
-    private sealed record HintRequest(Guid? RequestId = null);
+    private sealed record HintRequest(Guid? RequestId = null, string? Type = null);
 }

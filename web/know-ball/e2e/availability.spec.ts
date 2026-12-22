@@ -14,7 +14,7 @@ test('daily cards wait for availability and explain a day without a puzzle', asy
     await route.fulfill({ json: today });
   });
   await page.goto('/');
-  await expect(page.getByText('Checking today…', { exact: true })).toHaveCount(10);
+  await expect(page.getByText('Checking today…', { exact: true })).toHaveCount(11);
   await expect(page.getByRole('link', { name: /^Career Path/ })).toHaveCount(0);
   release();
   await expect(page.getByText('No puzzle today', { exact: true })).toBeVisible();

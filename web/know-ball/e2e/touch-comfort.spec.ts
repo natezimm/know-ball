@@ -55,9 +55,9 @@ test('small controls in a player game take a full-size tap, and nothing is set b
 });
 
 test('Letter Jacket word lengths and hints, and the home page, take a full-size tap', async ({ page }) => {
-  await page.goto('/letter-jacket');
+  await page.goto('/letter-jacket/practice');
   await expect(page.getByRole('status').filter({ hasText: 'Guess 1 of 6' })).toBeVisible();
-  for (const name of ['4 letters', '5 letters', '6 letters', 'Category', 'Letter', 'How to play', 'Stats', 'New game']) {
+  for (const name of ['4 letters', '5 letters', '6 letters', 'Category', 'Letter', 'How to play', 'Stats', 'Past puzzles', 'New game']) {
     expect(await takesTaps(page.getByRole('button', { name, exact: true })), name).toBe(true);
   }
   expect(await smallestText(page)).toBeGreaterThanOrEqual(13);

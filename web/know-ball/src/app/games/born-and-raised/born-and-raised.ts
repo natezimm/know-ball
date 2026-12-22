@@ -4,8 +4,9 @@ import { GameStore } from '../../core/game-store';
 import { loadFromRoute } from '../../core/puzzle-route';
 import { Avatar } from '../../shared/avatar/avatar';
 import { GameShell } from '../../shared/game-shell/game-shell';
-import { UNITS_PER_MILE, compassStep, mapPoint } from './projection';
-import { MAP_HEIGHT, MAP_WIDTH, US_STATES } from './us-map';
+import { NA_MAP_HEIGHT, NA_MAP_WIDTH, NA_PLACES } from './na-map';
+import { NA_UNITS_PER_MILE, UNITS_PER_MILE, compassStep, mapPoint, naMapPoint } from './projection';
+import { MAP_HEIGHT, MAP_WIDTH, MapState, US_STATES } from './us-map';
 
 /** One player to place: what the card shows. */
 export interface BornPlayer {
@@ -63,7 +64,37 @@ export const WIN_AT = 6;
 /** The small states, which are hard to hit on a phone map, as buttons under it. */
 export const SMALL_STATES = ['VT', 'NH', 'MA', 'RI', 'CT', 'NJ', 'DE', 'MD', 'DC'];
 
-const STATE_NAMES = new Map(US_STATES.map((s) => [s.code, s.name]));
+/** One edition's map: the places to tap, how a birthplace lands on it, and the words for its places. */
+export interface BornMap {
+  places: readonly MapState[];
+  width: number;
+  height: number;
+  point: (latitude: number, longitude: number) => { x: number; y: number };
+  unitsPerMile: number;
+  /** Places too small to tap on a phone, as buttons under the map. */
+  small: readonly string[];
+  /** Places drawn in boxes away from where they are, whose heading would point off the map. */
+  boxed: readonly string[];
+  /** "state", or "province or state". */
+  word: string;
+  label: string;
+}
+
+/** The NBA, NFL and MLB editions' map of the fifty states and DC. */
+export const US_MAP: BornMap = {
+  places: US_STATES, width: MAP_WIDTH, height: MAP_HEIGHT, point: mapPoint, unitsPerMile: UNITS_PER_MILE,
+  small: SMALL_STATES, boxed: ['AK', 'HI'], word: 'state', label: 'Map of the United States',
+};
+
+/** The NHL edition's map: Canada's provinces and territories beside the states. */
+export const NA_MAP: BornMap = {
+  places: NA_PLACES, width: NA_MAP_WIDTH, height: NA_MAP_HEIGHT, point: naMapPoint, unitsPerMile: NA_UNITS_PER_MILE,
+  small: ['PE', 'NS', 'NB', ...SMALL_STATES], boxed: [], word: 'province or state', label: 'Map of Canada and the United States',
+};
+
+export function mapFor(league: League | undefined): BornMap {
+  return league === 'nhl' ? NA_MAP : US_MAP;
+}
 
 /** The rounds so far, each with its guesses and, once over, where he was born. */
 export function bornRounds(payload: BornPayload, guesses: GuessRecord<BornFeedback>[], answer: BornAnswer | null): BornRound[] {
@@ -89,9 +120,9 @@ export function placeName(answer: BornPlace): string {
 
 /** One share mark per player: ● first try, ◐ second try, ○ missed. */
 /** Where a birthplace goes on the map: its town when the point is known, else its state's middle. */
-export function pinPoint(answer: BornPlace): { x: number; y: number } | null {
-  if (answer.latitude != null && answer.longitude != null) return mapPoint(answer.latitude, answer.longitude);
-  const state = US_STATES.find((s) => s.code === answer.state);
+export function pinPoint(answer: BornPlace, map: BornMap = US_MAP): { x: number; y: number } | null {
+  if (answer.latitude != null && answer.longitude != null) return map.point(answer.latitude, answer.longitude);
+  const state = map.places.find((s) => s.code === answer.state);
   return state ? { x: state.x, y: state.y } : null;
 }
 
@@ -103,13 +134,13 @@ const ARROW_MAX = 260;
  * A miss drawn on the map: from the middle of the guessed state, the way the server said to go, as long as the miles
  * it said. It shows no more than the note does.
  */
-export function missArrow(guess: GuessRecord<BornFeedback>): { x1: number; y1: number; x2: number; y2: number } | null {
-  // Alaska and Hawaii are drawn in boxes away from where they are, so a heading from them would point off the map.
-  if (guess.place === 'AK' || guess.place === 'HI') return null;
-  const from = US_STATES.find((s) => s.code === guess.place);
+export function missArrow(guess: GuessRecord<BornFeedback>, map: BornMap = US_MAP): { x1: number; y1: number; x2: number; y2: number } | null {
+  // On the US map Alaska and Hawaii are drawn in boxes away from where they are, so a heading from them would point off the map.
+  if (map.boxed.includes(guess.place ?? '')) return null;
+  const from = map.places.find((s) => s.code === guess.place);
   const step = compassStep(guess.feedback?.direction);
   if (!from || !step || guess.correct || guess.feedback?.miles == null) return null;
-  const length = Math.min(ARROW_MAX, Math.max(ARROW_MIN, guess.feedback.miles * UNITS_PER_MILE));
+  const length = Math.min(ARROW_MAX, Math.max(ARROW_MIN, guess.feedback.miles * map.unitsPerMile));
   const round = (n: number) => Math.round(n * 10) / 10;
   return { x1: from.x, y1: from.y, x2: round(from.x + step[0] * length), y2: round(from.y + step[1] * length) };
 }
@@ -125,7 +156,7 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
 );
 
 /**
- * Born and Raised: five players, one at a time. Tap the state each was born in. A first-try hit scores 2 and a
+ * Born and Raised: five players, one at a time. Tap the state (in the NHL edition, the province or state) each was born in. A first-try hit scores 2 and a
  * second-try hit 1; a miss says how far off it is and which way to go. Six of ten wins the day.
  */
 @Component({
@@ -134,20 +165,28 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
   providers: [GameStore],
   template: `
     <app-game-shell
-      name="Born and Raised" trim="var(--teal)" includeInactive practice [leagues]="['nba', 'nfl', 'mlb']"
+      name="Born and Raised" trim="var(--teal)" includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
       [points]="points()" [winAt]="winAt" [marks]="marks()" [shareRows]="[share()]"
       [resultName]="placedLabel()" [resultImage]="pin"
     >
       <div help>
-        <p>Five players from one league, all born in the United States, one at a time. Tap the state each one was born in, then press Guess.</p>
+        @if (hockey()) {
+          <p>Five NHL players, all born in Canada or the United States, one at a time. Tap the province or state each one was born in, then press Guess.</p>
+        } @else {
+          <p>Five players from one league, all born in the United States, one at a time. Tap the state each one was born in, then press Guess.</p>
+        }
         <p>
           Right on the first try scores 2 points and on the second try 1. A miss tells you how many miles the middle of
-          your state is from his birthplace and which way to go, and says so when your state borders the right one.
+          your {{ map().word }} is from his birthplace and which way to go, and says so when it borders the right one.
           The arrow on the map points the way, and the farther off you are, the longer it is. After two misses the
           answer is shown, with a pin on the town he was born in, and the next player comes up.
         </p>
         <p>The day is out of 10 points. Score {{ winAt }} or more to win and keep your streak going.</p>
-        <p>Washington, D.C. counts as a state. The small states also have buttons under the map, and every state is in the list below it.</p>
+        @if (hockey()) {
+          <p>Washington, D.C. counts as a state. The small provinces and states also have buttons under the map, and every one is in the list below it.</p>
+        } @else {
+          <p>Washington, D.C. counts as a state. The small states also have buttons under the map, and every state is in the list below it.</p>
+        }
       </div>
 
       @if (state(); as s) {
@@ -170,8 +209,8 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
         }
 
         <figure class="map" [class.busy]="store.busy()" [class.over]="!r">
-          <svg [attr.viewBox]="viewBox" role="group" aria-label="Map of the United States">
-            @for (st of states; track st.code) {
+          <svg [attr.viewBox]="viewBox()" role="group" [attr.aria-label]="map().label">
+            @for (st of map().places; track st.code) {
               <path
                 [attr.d]="st.d" [class]="shade(st.code)"
                 [attr.aria-label]="st.name" (click)="pick(st.code)"
@@ -204,17 +243,17 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
         </figure>
 
         @if (r) {
-          <div class="small" role="group" aria-label="Small states">
-            @for (code of smallStates; track code) {
+          <div class="small" role="group" [attr.aria-label]="hockey() ? 'Small provinces and states' : 'Small states'">
+            @for (code of map().small; track code) {
               <button type="button" class="kb-tap chip" [class.on]="picked() === code" [disabled]="tried().has(code) || store.busy()" (click)="pick(code)">{{ code }}</button>
             }
           </div>
 
           <div class="pick">
-            <label class="visually-hidden" for="bar-state">Choose a state</label>
+            <label class="visually-hidden" for="bar-state">Choose a {{ map().word }}</label>
             <select id="bar-state" [value]="picked() ?? ''" (change)="choose($event)" [disabled]="store.busy()">
-              <option value="">Choose a state…</option>
-              @for (st of byName; track st.code) {
+              <option value="">Choose a {{ map().word }}…</option>
+              @for (st of byName(); track st.code) {
                 <option [value]="st.code" [disabled]="tried().has(st.code)">{{ st.name }}</option>
               }
             </select>
@@ -315,15 +354,16 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
 export class BornAndRaised {
   /** From the address: a past or practice puzzle's id; absent for today's. */
   readonly puzzleId = input<string>();
-  /** The edition from the route: "nfl" or "mlb", or none for the NBA. */
+  /** The edition from the route: "nfl", "mlb" or "nhl", or none for the NBA. */
   readonly league = input<League>();
 
   protected readonly store = inject(GameStore);
 
-  protected readonly states = US_STATES;
-  protected readonly byName = [...US_STATES].sort((a, b) => a.name.localeCompare(b.name));
-  protected readonly smallStates = SMALL_STATES;
-  protected readonly viewBox = `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;
+  /** The NHL edition plays on a map of Canada and the US; the others on the US map. */
+  protected readonly hockey = computed(() => this.store.league() === 'nhl');
+  protected readonly map = computed(() => mapFor(this.store.league()));
+  protected readonly byName = computed(() => [...this.map().places].sort((a, b) => a.name.localeCompare(b.name)));
+  protected readonly viewBox = computed(() => `0 0 ${this.map().width} ${this.map().height}`);
   protected readonly winAt = WIN_AT;
   protected readonly pin = PIN;
   protected readonly placeName = placeName;
@@ -351,14 +391,14 @@ export class BornAndRaised {
     const rounds = this.rounds();
     const shown = !r ? rounds : r.guesses.length ? [] : rounds.slice(Math.max(0, r.index - 1), r.index);
     return shown.flatMap((round) => {
-      const at = round.answer && pinPoint(round.answer);
+      const at = round.answer && pinPoint(round.answer, this.map());
       return at ? [{ index: round.index, x: at.x, y: at.y, label: `${round.player.name}: ${placeName(round.answer!)}` }] : [];
     });
   });
   /** The miss to draw for the player now up: his first try, until his second. */
   protected readonly arrow = computed(() => {
     const miss = this.current()?.guesses[0];
-    return miss ? missArrow(miss) : null;
+    return miss ? missArrow(miss, this.map()) : null;
   });
   /** States already tried for this player. */
   protected readonly tried = computed(() => new Set((this.current()?.guesses ?? []).map((g) => g.place ?? '')));
@@ -418,7 +458,7 @@ export class BornAndRaised {
   }
 
   protected nameOf(code: string): string {
-    return STATE_NAMES.get(code) ?? code;
+    return this.map().places.find((s) => s.code === code)?.name ?? code;
   }
 
   protected facts(player: BornPlayer): string {

@@ -10,8 +10,9 @@ const bank: Record<string, string> = JSON.parse(
   readFileSync(resolve(repoRoot, 'src/KnowBall.Application/Games/LetterJacket/Data/sports-words.json'), 'utf8'),
 );
 
+test.describe('practice', () => {
 test.beforeEach(async ({ page }) => {
-  await page.goto('/letter-jacket');
+  await page.goto('/letter-jacket/practice');
   await expect(page.getByRole('status').filter({ hasText: 'Guess 1 of 6' })).toBeVisible();
 });
 
@@ -163,6 +164,7 @@ for (const [width, height] of [[375, 553], [320, 568], [390, 664], [412, 780]]) 
       const title = (await page.getByRole('heading', { name: 'Letter Jacket' }).boundingBox())!;
       expect(title.y).toBeGreaterThanOrEqual(0);
       expect(await page.evaluate(() => scrollY)).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
   });
 }
@@ -177,6 +179,97 @@ test('a game that cannot start says so and starts from the retry button', async 
   await expect(page.getByRole('status').filter({ hasText: 'Guess 1 of 6' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+});
+
+test.describe('daily', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/letter-jacket');
+    await expect(page.getByRole('status').filter({ hasText: 'Guess 1 of 6' })).toBeVisible();
+  });
+
+  test("today's word is won with the hints, keeps its streak and shows in the archive", async ({ page }) => {
+    const label = page.locator('.daily-label');
+    await expect(label).toContainText('No. 1');
+    const length = await page.getByRole('group', { name: 'Guess 1: empty' }).locator('.tile').count();
+    expect(length).toBeGreaterThanOrEqual(4);
+    await expect(page.getByRole('button', { name: '4 letters' })).toHaveCount(0);
+
+    const category = await revealHint(page, 'Category', 'Reveal category');
+    const letter = (await revealHint(page, 'Letter', 'Reveal letter')).match(/^Letter (\d) is ([A-Z])$/)!;
+    const [position, placed] = [Number(letter[1]) - 1, letter[2].toLowerCase()];
+    let candidates = bank[category].split(' ').filter((w) => w.length === length && w[position] === placed);
+    expect(candidates.length).toBeGreaterThan(0);
+
+    let guesses = 1;
+    for (; ; guesses++) {
+      const guess = candidates[0];
+      const score = await submitDaily(page, guess);
+      if (score.every((s) => s === 'correct')) break;
+      candidates = candidates.filter((w) => scoreOf(w, guess).join() === score.join());
+      expect(guesses).toBeLessThan(6);
+    }
+    const outcome = page.locator('.outcome');
+    await expect(outcome).toContainText(`Solved in ${guesses}`);
+    await expect(outcome).toContainText(category);
+    await expect(outcome).toContainText('Next word in');
+
+    // The round is the server's: a reload shows it finished, hints and all.
+    await page.reload();
+    await expect(page.getByRole('status').filter({ hasText: 'Solved' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Stats' }).click();
+    const stats = page.getByRole('dialog', { name: /Statistics/ });
+    await expect(stats.locator('.stats div', { hasText: 'Streak' }).locator('dd')).toHaveText('1');
+    await expect(stats.locator('.stats div', { hasText: 'Played' }).locator('dd')).toHaveText('1');
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Past puzzles' }).click();
+    const archive = page.getByRole('dialog', { name: 'Past puzzles' });
+    await expect(archive.locator('.archive li').first()).toContainText('No. 1');
+    await expect(archive.locator('.archive li').first()).toContainText(`Solved in ${guesses}`);
+    await archive.getByRole('link', { name: 'Practice round' }).click();
+    await expect(page).toHaveURL(/\/letter-jacket\/practice$/);
+    await expect(page.getByRole('button', { name: '4 letters' })).toBeVisible();
+  });
+
+  test('a made-up word is turned away, and showing the word ends the day as a loss', async ({ page }) => {
+    const length = await page.getByRole('group', { name: 'Guess 1: empty' }).locator('.tile').count();
+    await page.keyboard.type('z'.repeat(length));
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Not in the word list. Try again.')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Guess 1 of 6' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Show word' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Show the word?' });
+    await expect(confirm).toContainText('ends your streak');
+    await confirm.getByRole('button', { name: 'Show the word' }).click();
+    const outcome = page.locator('.outcome');
+    await expect(outcome).toContainText('The word was');
+    const answer = (await outcome.locator('strong').textContent())!.trim().toLowerCase();
+    expect(answer).toHaveLength(length);
+    expect(Object.values(bank).join(' ').split(' ')).toContain(answer);
+  });
+
+  test("the daily's board and keyboard fit a 320 by 568 screen", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const keyboard = (await page.getByRole('group', { name: 'Keyboard' }).boundingBox())!;
+    expect(keyboard.y + keyboard.height).toBeLessThanOrEqual(568);
+    expect(keyboard.x + keyboard.width).toBeLessThanOrEqual(320);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
+
+/** Types a word on the daily, submits it and returns its score from the saved round. */
+async function submitDaily(page: Page, word: string): Promise<Status[]> {
+  await page.keyboard.type(word);
+  const response = page.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/letter-jacket\/\d+\/guess$/.test(r.url()));
+  await page.keyboard.press('Enter');
+  const body = await (await response).json();
+  const last = body.guesses.filter((g: { feedback: { hint?: unknown } }) => !g.feedback.hint).at(-1);
+  expect(last.feedback.word).toBe(word);
+  return last.feedback.score;
+}
 
 /** Opens a hint, reveals it and returns its text as the hint button then shows it. */
 async function revealHint(page: Page, button: string, reveal: string): Promise<string> {
@@ -211,7 +304,8 @@ function scoreOf(answer: string, guess: string): Status[] {
   return score;
 }
 
-test('showing the word ends the game as a loss', async ({ page }) => {
+test('showing the word ends a practice game as a loss', async ({ page }) => {
+  await page.goto('/letter-jacket/practice');
   await page.getByRole('button', { name: 'Show word', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Show the word?' });
   await dialog.getByRole('button', { name: 'Show the word' }).click();

@@ -88,7 +88,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
     public bool ReadsRecentSecrets => true;
     public bool IsGenerated => true;
     public bool IncludesRetired => true;
-    public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl];
+    public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl, LeagueCodes.Mlb, LeagueCodes.Nhl];
 
     public int AnswersIn(Puzzle puzzle) => GameJson.Read<LockerSecret>(puzzle.SecretJson).Rounds.Count;
 
@@ -429,16 +429,20 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
         (AwardTypes.Vezina, _) => "the Vezina Trophy",
         (AwardTypes.ConnSmythe, _) => "the Conn Smythe Trophy",
         (AwardTypes.Selke, _) => "the Selke Trophy",
+        (AwardTypes.TedLindsay, _) => "the Ted Lindsay Award",
+        (AwardTypes.LadyByng, _) => "the Lady Byng Trophy",
         _ => null,
     };
 
     /// <summary>
     /// Honours too common to build a room on that a fan would still notice three players share, so the clarity check
-    /// counts them: an All-Star, All-League or All-Pro pick, a Pro Bowl, a Stanley Cup.
+    /// counts them: an All-Star, All-League or All-Pro pick, a Pro Bowl, a Stanley Cup, a Gold Glove or a Silver Slugger.
     /// </summary>
     private static string? SoftAward(string type) => type switch
     {
         AwardTypes.AllStar or AwardTypes.ProBowl => "all-star",
+        AwardTypes.GoldGlove => "gold-glove",
+        AwardTypes.SilverSlugger => "silver-slugger",
         _ when type.StartsWith(AwardTypes.AllLeague, StringComparison.Ordinal) || type.StartsWith(AwardTypes.AllPro, StringComparison.Ordinal) => "all-league",
         AwardTypes.StanleyCup => "champion",
         _ => null,

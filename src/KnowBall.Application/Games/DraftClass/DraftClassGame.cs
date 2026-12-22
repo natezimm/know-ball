@@ -35,7 +35,8 @@ public static class DraftMarks
 /// <summary>
 /// Five players from one draft class, shuffled: put them back in the order they were picked. Three tries; after each,
 /// every player shows whether he stands in his real place, one place off, or further away. The reveal gives each pick
-/// number and a line on the career that followed. NBA classes since 1980 and NFL classes since 1999.
+/// number and a line on the career that followed. NBA classes since 1980, NFL classes since 1999, MLB classes since
+/// the first draft in 1965 and NHL classes since the first Entry Draft in 1979.
 /// </summary>
 public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
 {
@@ -48,6 +49,10 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
     public const int NbaFirstClass = 1980;
     /// <summary>The first NFL class whose players have season stats, as in the other NFL editions.</summary>
     public const int NflFirstClass = 1999;
+    /// <summary>The first MLB draft.</summary>
+    public const int MlbFirstClass = 1965;
+    /// <summary>The first NHL Entry Draft; the Amateur Drafts before it took few players, most of whom never played.</summary>
+    public const int NhlFirstClass = 1979;
 
     public GameType Type => GameType.DraftClass;
     public string Slug => GameSlug;
@@ -58,7 +63,7 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
     public bool IncludesRetired => true;
     /// <summary>Repeats are by draft class and by player, which only the secret records.</summary>
     public bool ReadsRecentSecrets => true;
-    public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl];
+    public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl, LeagueCodes.Mlb, LeagueCodes.Nhl];
 
     public async Task<GeneratedPuzzle?> GenerateAsync(GenerationContext context, CancellationToken cancellationToken)
     {
@@ -92,7 +97,7 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
             var pool = classes[year];
             var unseen = pool.Where(p => !recentPlayers.Contains(p.Id)).ToList();
             var five = Board(unseen.Count >= Size ? unseen : pool, context.Random);
-            if (five is not null) return await BuildAsync(year, five, context.Random, context.League.Code == LeagueCodes.Nfl, cancellationToken);
+            if (five is not null) return await BuildAsync(year, five, context.Random, context.League.Code, cancellationToken);
         }
         return null;
     }
@@ -157,7 +162,7 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
     private async Task<Dictionary<int, List<Prospect>>> ClassesAsync(GenerationContext context, CancellationToken ct)
     {
         var football = context.League.Code == LeagueCodes.Nfl;
-        var first = football ? NflFirstClass : NbaFirstClass;
+        var first = FirstClass(context.League.Code);
         var last = context.AsOf.Year - 1;
         var never = ScoutingReport.ScoutingReportGame.NeverAnswers;
         var rows = await db.Players.AsNoTracking()
@@ -174,7 +179,16 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
             .ToDictionary(c => c.Key, c => c.Pool);
     }
 
-    private async Task<GeneratedPuzzle> BuildAsync(int year, List<Prospect> five, Random random, bool football, CancellationToken ct)
+    /// <summary>The first draft class a league's boards are drawn from.</summary>
+    public static int FirstClass(string league) => league switch
+    {
+        LeagueCodes.Nfl => NflFirstClass,
+        LeagueCodes.Mlb => MlbFirstClass,
+        LeagueCodes.Nhl => NhlFirstClass,
+        _ => NbaFirstClass,
+    };
+
+    private async Task<GeneratedPuzzle> BuildAsync(int year, List<Prospect> five, Random random, string league, CancellationToken ct)
     {
         var ids = five.Select(p => p.Id).ToList();
         var players = await db.Players.AsNoTracking()
@@ -195,7 +209,7 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
             inOrder.Select(p =>
             {
                 var player = players[p.Id];
-                return new DraftPick(p.Id, player.FullName, player.HeadshotUrl, p.Pick, Career(player, seasons.GetValueOrDefault(p.Id), football), FirstTeam(player));
+                return new DraftPick(p.Id, player.FullName, player.HeadshotUrl, p.Pick, Career(player, seasons.GetValueOrDefault(p.Id), league), FirstTeam(player));
             }).ToList());
 
         // Shuffled until no longer in pick order.
@@ -216,10 +230,11 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
     }
 
     /// <summary>
-    /// "15 seasons · 4× MVP · 19× All-Star", "9 seasons · 6× Pro Bowl · 2× All-Pro", "1 season". The seasons come from his
-    /// stat lines, or his first and last years when there are none; then his biggest honors, at most two, and the Hall of Fame.
+    /// "15 seasons · 4× MVP · 19× All-Star", "9 seasons · 6× Pro Bowl · 2× All-Pro", "16 seasons · MVP · 2× Cy Young",
+    /// "19 seasons · Hart Trophy · Conn Smythe", "1 season". The seasons come from his stat lines, or his first and last
+    /// years when there are none; then his biggest honors, at most two, and the Hall of Fame.
     /// </summary>
-    internal static string Career(Player player, int statSeasons, bool football)
+    internal static string Career(Player player, int statSeasons, string league)
     {
         var count = statSeasons > 0 ? statSeasons
             : player.FromYear is { } from ? Math.Max(1, (player.ToYear ?? from) - from + 1) : 0;
@@ -229,18 +244,36 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
         var awards = player.Awards.Select(a => a.Type).ToList();
         int Times(Func<string, bool> match) => awards.Count(match);
         string Honor(int n, string name) => n == 1 ? name : $"{n}× {name}";
-        var honors = new List<(int N, string Name)>
+        var honors = new List<(int N, string Name)>();
+        if (league == LeagueCodes.Nhl)
         {
-            (Times(a => a == AwardTypes.Mvp), "MVP"),
-        };
-        if (football)
+            honors.Add((Times(a => a == AwardTypes.Mvp), "Hart Trophy"));
+            honors.Add((Times(a => a == AwardTypes.ConnSmythe), "Conn Smythe"));
+            honors.Add((Times(a => a == AwardTypes.Norris), "Norris Trophy"));
+            honors.Add((Times(a => a == AwardTypes.Vezina), "Vezina Trophy"));
+            honors.Add((Times(a => a == AwardTypes.ArtRoss), "Art Ross"));
+            honors.Add((Times(a => a == AwardTypes.RocketRichard), "Rocket Richard"));
+            honors.Add((Times(a => a == AwardTypes.Selke), "Selke Trophy"));
+            honors.Add((Times(a => a == AwardTypes.StanleyCup), "Stanley Cup"));
+            honors.Add((Times(a => a == AwardTypes.Rookie), "Calder Trophy"));
+        }
+        else if (league == LeagueCodes.Mlb)
         {
+            honors.Add((Times(a => a == AwardTypes.Mvp), "MVP"));
+            honors.Add((Times(a => a == AwardTypes.CyYoung), "Cy Young"));
+            honors.Add((Times(a => a == AwardTypes.AllStar), "All-Star"));
+            honors.Add((Times(a => a == AwardTypes.Rookie), "Rookie of the Year"));
+        }
+        else if (league == LeagueCodes.Nfl)
+        {
+            honors.Add((Times(a => a == AwardTypes.Mvp), "MVP"));
             honors.Add((Times(a => a == AwardTypes.AllPro + "1"), "All-Pro"));
             honors.Add((Times(a => a == AwardTypes.ProBowl), "Pro Bowl"));
             honors.Add((Times(a => a is AwardTypes.OffensiveRookie or AwardTypes.DefensiveRookie), "Rookie of the Year"));
         }
         else
         {
+            honors.Add((Times(a => a == AwardTypes.Mvp), "MVP"));
             honors.Add((Times(a => a == AwardTypes.AllStar), "All-Star"));
             honors.Add((Times(a => a.StartsWith(AwardTypes.AllLeague, StringComparison.Ordinal)), "All-NBA"));
             honors.Add((Times(a => a == AwardTypes.Rookie), "Rookie of the Year"));

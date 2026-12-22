@@ -315,8 +315,10 @@ public class WikidataCrosswalkSourceTests
         Assert.Contains("wdt:P3561", WikidataCrosswalkSource.PlacesQuery(WikidataCrosswalkSource.Keys["nfl"].Property));
         // A birthplace that is a whole country or a US state gets no point, in every league's query.
         foreach (var query in new[] { WikidataCrosswalkSource.IdsQuery, WikidataCrosswalkSource.BirthQuery("P3541") })
-            Assert.Contains("FILTER NOT EXISTS { ?place wdt:P31 ?broad . VALUES ?broad { wd:Q6256 wd:Q3624078 wd:Q35657 } }", query);
-        Assert.Equal(["mlb", "nba", "nfl"], WikidataCrosswalkSource.Keys.Keys.Order());
+            Assert.Contains("FILTER NOT EXISTS { ?place wdt:P31 ?broad . VALUES ?broad { wd:Q6256 wd:Q3624078 wd:Q35657 wd:Q11828004 wd:Q9357527 } }", query);
+        Assert.Equal(["mlb", "nba", "nfl", "nhl"], WikidataCrosswalkSource.Keys.Keys.Order());
+        // The NHL is keyed by NHL.com id, which the NHL history stores its players under.
+        Assert.Equal(("P3522", "nhl"), WikidataCrosswalkSource.Keys["nhl"]);
         Assert.Equal(("pfr", "mlbam"), (WikidataCrosswalkSource.Keys["nfl"].IdSource, WikidataCrosswalkSource.Keys["mlb"].IdSource));
     }
 

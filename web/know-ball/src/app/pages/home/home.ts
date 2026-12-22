@@ -48,7 +48,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     <section class="hero">
       <p class="kicker">Daily sports trivia</p>
       <h1>{{ countWord() }} ways to prove you <span class="script">know ball.</span></h1>
-      <p class="lede">A new puzzle in every daily game at midnight Eastern, and Letter Jacket whenever you want it.</p>
+      <p class="lede">A new puzzle in every game at midnight Eastern, the same for everyone.</p>
     </section>
 
     <!-- Today at a glance: how many of today's puzzles are done, and the one to play next. -->
@@ -366,7 +366,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 export class Home {
   /** The games, in the order the home page shows them. */
   private readonly games: GameCard[] = [
-    { name: 'Letter Jacket', kind: 'Word game', link: '/letter-jacket', trim: 'var(--red)', blurb: 'Six guesses to find a sports word of 4, 5 or 6 letters.' },
+    { name: 'Letter Jacket', kind: 'Daily word', link: '/letter-jacket', daily: 'letter-jacket', trim: 'var(--red)', blurb: 'Six guesses to find the sports word of the day.' },
     {
       name: 'Scouting Report', kind: 'Daily', link: '/scouting-report', daily: 'scouting-report', trim: 'var(--teal)',
       blurb: 'Guess the player in 8 tries with team, position, height, age and number clues.',

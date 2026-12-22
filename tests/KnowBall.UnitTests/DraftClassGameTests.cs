@@ -24,6 +24,8 @@ public class DraftClassGameTests : IDisposable
         using var ctx = _db.NewContext();
         var nba = new League { Code = "nba", Name = "NBA", Sport = "Basketball" };
         var nfl = new League { Code = "nfl", Name = "NFL", Sport = "Football" };
+        var mlb = new League { Code = "mlb", Name = "MLB", Sport = "Baseball" };
+        var nhl = new League { Code = "nhl", Name = "NHL", Sport = "Hockey" };
 
         // 2003: eight drafted players, enough for a board spread three picks apart.
         Add(ctx, nba, "LeBron James", 2003, 1, 99, from: 2003);
@@ -54,6 +56,17 @@ public class DraftClassGameTests : IDisposable
         Add(ctx, nfl, "Wide Out", 2017, 21, 60, from: 2017, position: "WR");
         Add(ctx, nfl, "Tight End", 2017, 40, 50, from: 2017, position: "TE");
         Add(ctx, nfl, "Big Leg", 2017, 60, 100, from: 2017, position: "K");
+
+        // An MLB class, and one from before the draft's first year that never makes a board.
+        foreach (var (name, pick) in new[] { ("Cole Arm", 1), ("Lindor Glove", 8), ("Springer Bat", 11), ("Bradley Field", 23), ("Gray Hurler", 18), ("Mookie Late", 172) })
+            Add(ctx, mlb, name, 2011, pick, 60, from: 2013, position: "SS");
+        foreach (var (name, pick) in new[] { ("Old Timer A", 1), ("Old Timer B", 5), ("Old Timer C", 10), ("Old Timer D", 15), ("Old Timer E", 20) })
+            Add(ctx, mlb, name, DraftClassGame.MlbFirstClass - 1, pick, 99, from: 1966, to: 1975, position: "P");
+        // An NHL class, and one from the Amateur Draft years before the Entry Draft.
+        foreach (var (name, pick) in new[] { ("Puck Mover", 1), ("Two Way", 2), ("Net Front", 9), ("Stay Home", 16), ("Late Bloomer", 45) })
+            Add(ctx, nhl, name, 2015, pick, 70, from: 2015, position: "C");
+        foreach (var (name, pick) in new[] { ("Amateur A", 1), ("Amateur B", 4), ("Amateur C", 8), ("Amateur D", 12), ("Amateur E", 16) })
+            Add(ctx, nhl, name, DraftClassGame.NhlFirstClass - 1, pick, 99, from: 1979, to: 1990, position: "D");
 
         var lebron = _players["LeBron James"];
         lebron.Awards.AddRange(Enumerable.Range(2008, 4).Select(s => new Award { Season = s, Type = "MVP" }));
@@ -89,7 +102,7 @@ public class DraftClassGameTests : IDisposable
     {
         var ctx = _db.NewContext();
         var calendar = new PuzzleCalendar(_clock);
-        var registry = new GameRegistry([new DraftClassGame(ctx), new TeamPhotoGame(ctx)], Options.Create(new GameLeagueOptions { Leagues = "nba,nfl" }));
+        var registry = new GameRegistry([new DraftClassGame(ctx), new TeamPhotoGame(ctx)], Options.Create(new GameLeagueOptions { Leagues = "nba,nfl,mlb,nhl" }));
         var scheduler = new PuzzleScheduler(ctx, calendar, _clock, NullLogger<PuzzleScheduler>.Instance) { Random = new Random(seed) };
         return (new GameService(ctx, registry, scheduler, calendar, _clock), scheduler, ctx);
     }
@@ -305,18 +318,42 @@ public class DraftClassGameTests : IDisposable
         Assert.Equal(["DE", "QB", "RB", "TE", "WR"], names);
     }
 
+    [Theory]
+    [InlineData("mlb", 2011, "Mookie Late")]
+    [InlineData("nhl", 2015, "Late Bloomer")]
+    public async Task Mlb_and_nhl_editions_draw_from_their_own_classes_since_their_first_draft(string league, int year, string member)
+    {
+        for (var seed = 1; seed <= 4; seed++)
+        {
+            var state = await Daily(league, seed);
+            Assert.Equal((league, year), (state.League, state.Payload["year"]!.GetValue<int>()));
+            Assert.All(Board(state), id => Assert.Equal(league, _players.Values.Single(p => p.Id == id).League.Code));
+        }
+        Assert.Contains(_players[member].League.Code, new DraftClassGame(null!).Leagues);
+    }
+
     [Fact]
     public void The_career_line_counts_seasons_and_the_biggest_honors()
     {
         var lebron = new Player { FromYear = 2003, Awards = [.. Enumerable.Range(0, 4).Select(_ => new Award { Type = "MVP" }), .. Enumerable.Range(0, 20).Select(_ => new Award { Type = "AllStar" }), new Award { Type = "ROY" }] };
-        Assert.Equal("22 seasons · 4× MVP · 20× All-Star", DraftClassGame.Career(lebron, 22, football: false));
+        Assert.Equal("22 seasons · 4× MVP · 20× All-Star", DraftClassGame.Career(lebron, 22, league: "nba"));
 
         var rookie = new Player { FromYear = 2025, ToYear = 2025, Awards = [new Award { Type = "ROY" }] };
-        Assert.Equal("1 season · Rookie of the Year", DraftClassGame.Career(rookie, 0, football: false));
+        Assert.Equal("1 season · Rookie of the Year", DraftClassGame.Career(rookie, 0, league: "nba"));
 
         var passer = new Player { FromYear = 2017, ToYear = 2025, IsHallOfFame = true, Awards = [new Award { Type = "AllPro1" }, new Award { Type = "ProBowl" }, new Award { Type = "ProBowl" }] };
-        Assert.Equal("9 seasons · All-Pro · 2× Pro Bowl · Hall of Fame", DraftClassGame.Career(passer, 0, football: true));
+        Assert.Equal("9 seasons · All-Pro · 2× Pro Bowl · Hall of Fame", DraftClassGame.Career(passer, 0, league: "nfl"));
 
-        Assert.Equal("Never played a season", DraftClassGame.Career(new Player(), 0, football: false));
+        var ace = new Player { FromYear = 2008, Awards = [new Award { Type = "CyYoung" }, new Award { Type = "CyYoung" }, new Award { Type = "MVP" }, .. Enumerable.Range(0, 6).Select(_ => new Award { Type = "AllStar" }), new Award { Type = "GoldGlove" }] };
+        Assert.Equal("16 seasons · MVP · 2× Cy Young", DraftClassGame.Career(ace, 16, league: "mlb"));
+        var slugger = new Player { FromYear = 2015, Awards = [new Award { Type = "ROY" }, .. Enumerable.Range(0, 3).Select(_ => new Award { Type = "AllStar" })] };
+        Assert.Equal("10 seasons · 3× All-Star · Rookie of the Year", DraftClassGame.Career(slugger, 10, league: "mlb"));
+
+        var captain = new Player { FromYear = 2005, Awards = [new Award { Type = "MVP" }, new Award { Type = "ConnSmythe" }, new Award { Type = "StanleyCup" }, new Award { Type = "StanleyCup" }, new Award { Type = "ArtRoss" }] };
+        Assert.Equal("19 seasons · Hart Trophy · Conn Smythe", DraftClassGame.Career(captain, 19, league: "nhl"));
+        var blueliner = new Player { FromYear = 2015, Awards = [new Award { Type = "Norris" }, new Award { Type = "StanleyCup" }, new Award { Type = "ROY" }] };
+        Assert.Equal("10 seasons · Norris Trophy · Stanley Cup", DraftClassGame.Career(blueliner, 10, league: "nhl"));
+
+        Assert.Equal("Never played a season", DraftClassGame.Career(new Player(), 0, league: "nba"));
     }
 }

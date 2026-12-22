@@ -17,6 +17,8 @@ interface Question { id: string; prompt: string; league: string; topic: string; 
 interface Filters { leagues: string[]; topics: string[]; fromYear: number | null; throughYear: number | null; }
 interface Coverage { eligibleFacts: number; freshFacts: number; canStartFresh: boolean; canStartWithRepeats: boolean; leagues: { league: string; eligible: number; fresh: number }[]; }
 interface Answer { question: Question; optionId: string; correct: boolean; }
+/** One day in the archive and how this browser stands in its quiz. */
+export interface ArchiveDay { date: string; status: 'new' | 'playing' | 'finished'; answered: number; correct: number; }
 interface State { filters?: Filters | null; id: string; mode: string; date: string | null; position: number; revision: number; answeredCount: number; correctCount: number; dailyStreak?: number | null; complete: boolean; current: Question | null; review: Answer[]; }
 
 import { TodayRail } from '../../shared/today-rail/today-rail';
@@ -31,6 +33,11 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
         <button type="button" class="kb-icon" aria-label="How to play" title="How to play" (click)="openHelp(helpDialog)">?</button>
         <button type="button" class="kb-icon" aria-label="Practice" title="Practice" (click)="customize()" [disabled]="busy()">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h7.2a2 2 0 0 1 3.6 0H14v2h-1.2a2 2 0 0 1-3.6 0H2zm0 8h1.2a2 2 0 0 1 3.6 0H14v2H6.8a2 2 0 0 1-3.6 0H2z" /></svg>
+        </button>
+        <button type="button" class="kb-icon" aria-label="Past quizzes" title="Past quizzes" (click)="openArchive(archiveDialog)">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 1h2v2h4V1h2v2h2v12H2V3h2zm8 6H4v6h8zM5.5 8.5h2v2h-2z" fill-rule="evenodd" />
+          </svg>
         </button>
       </div>
     </header>
@@ -167,8 +174,33 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
       <p>Five questions a day about records, nicknames, famous numbers and history across the NBA, NFL, MLB and NHL.</p>
       <p>Pick an answer and lock it in. The reveal shows the real numbers behind every choice.</p>
       <p>Finish the daily quiz on consecutive days to build a streak. A new quiz arrives at midnight Eastern.</p>
+      <p>Missed a day? The calendar button lists past quizzes. They count toward your stats, but only a quiz played on its own day keeps a streak going.</p>
       <p>Practice (the sliders button) includes Playoff Moments and lets you filter by league, topic and year, and never touches your streak.</p>
       <p class="muted">Your progress is saved in this browser. Practice rounds are kept for 30 days.</p>
+    </dialog>
+
+    <dialog #archiveDialog class="kb-dialog" aria-labelledby="nd-archive-title" (click)="closeOnBackdrop($event)">
+      <div class="kb-dialog-head">
+        <h2 id="nd-archive-title">Past quizzes</h2>
+        <button type="button" class="kb-close" aria-label="Close" (click)="archiveDialog.close()">×</button>
+      </div>
+      @if (archive(); as days) {
+        <p class="muted">A past quiz counts toward your stats, but only quizzes played on their own day keep a streak going.</p>
+        <ol class="archive">
+          @for (day of days; track day.date) {
+            <li>
+              <button type="button" (click)="archiveDialog.close(); playDay(day.date)" [disabled]="busy()">
+                <b>{{ day.date === today() ? 'Today' : (day.date | date: 'EEE, MMM d') }}</b>
+                <em [class]="day.status">{{ archiveLabel(day) }}</em>
+              </button>
+            </li>
+          } @empty {
+            <li>No quizzes yet.</li>
+          }
+        </ol>
+      } @else {
+        <p role="status">{{ archiveError() || 'Loading…' }}</p>
+      }
     </dialog>
   `,
   styles: `
@@ -253,6 +285,13 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     .years input {width:120px;padding:6px 8px;border:2px solid var(--navy);border-radius:var(--radius-sm);background:var(--cream);color:var(--navy);font:700 var(--fs-sm)/1.2 var(--font);}
     .filter-summary {font-weight:700;}
     .check {display:flex;gap:8px;align-items:center;} .check input {width:18px;height:18px;accent-color:var(--navy);}
+    .archive {list-style:none;margin:0;padding:0;max-height:55dvh;overflow-y:auto;}
+    .archive button {display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 4px;border:0;
+      border-bottom:1px dashed var(--miss-line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;}
+    .archive button:hover:not(:disabled) {background:var(--surface-2);}
+    .archive em {font-style:normal;font-weight:700;font-size:var(--fs-sm);}
+    .archive .finished {color:var(--ok);}
+    .archive .new {color:var(--muted);font-weight:500;}
     [role=alert] {color:var(--red);} @media(max-width:400px){.panel{padding:14px;}}
   `
 })
@@ -270,6 +309,9 @@ export class NumbersDontLie {
   state = signal<State | null>(null); setup = signal(false); busy = signal(false); error = signal(''); shareStatus = signal(''); choice = '';
   /** Each answer moves the side rail's count on. */
   protected readonly railRefresh = computed(() => this.state()?.answeredCount);
+  /** The archive's days once loaded, newest first; null while loading. */
+  readonly archive = signal<ArchiveDay[] | null>(null); readonly archiveError = signal('');
+  protected readonly today = easternDate;
   readonly coverage = signal<Coverage | null>(null); readonly coverageBusy = signal(false); readonly coverageError = signal('');
   allowRepeats = false;
   private coverageVersion = 0;
@@ -352,6 +394,22 @@ export class NumbersDontLie {
     this.practiceRequestId = crypto.randomUUID(); void this.checkCoverage();
   }
   daily() { this.run(() => this.fetch(this.http.get<State>('/api/numbers-dont-lie/daily'))); }
+  /** Opens the list of past quizzes and loads how this browser stands in each. */
+  openArchive(dialog: HTMLDialogElement) {
+    this.archive.set(null); this.archiveError.set('');
+    this.openHelp(dialog);
+    this.http.get<ArchiveDay[]>('/api/numbers-dont-lie/archive').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (days) => this.archive.set(days),
+      error: () => this.archiveError.set('The archive could not be loaded.'),
+    });
+  }
+  /** Opens the daily quiz of one day, YYYY-MM-DD, resuming it if this browser started it already. */
+  playDay(date: string) { this.run(() => this.fetch(this.http.get<State>('/api/numbers-dont-lie/daily/' + encodeURIComponent(date)))); }
+  archiveLabel(day: ArchiveDay): string {
+    if (day.status === 'finished') return `${day.correct} / 5`;
+    if (day.status === 'playing') return `${day.answered} of 5 answered`;
+    return 'Not played';
+  }
   practice() {
     const body = {...this.filters(), requestId: this.setup() ? this.practiceRequestId : crypto.randomUUID(), allowRepeats: this.setup() && this.allowRepeats};
     this.saveFilters();

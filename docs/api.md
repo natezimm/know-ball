@@ -34,7 +34,7 @@ A hint is saved as a guess that names no one: `playerId` 0, an empty `name`, `co
 counts: it ends a streak, counts as played but not won in `me/stats`, and shows as `lost` in the archive and history.
 
 The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
-Trophy Room in the NFL, MLB and NHL; Wrong Locker and Draft Class in the NFL; Born and Raised in the NFL and MLB; Who Had More in the NFL, MLB and NHL.
+Trophy Room in the NFL, MLB and NHL; Wrong Locker, Draft Class and Born and Raised in the NFL, MLB and NHL; Who Had More in the NFL, MLB and NHL.
 `daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
 own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
@@ -131,10 +131,10 @@ with feedback `{ "round": 0, "link": "All three went to Duke." }`, plus `logo` (
 feedback `{ "round": 0, "hint": "Three of them went to the same school." }`, which names the kind of link but not
 the link. A player is in only one room a day, so the tap names its room. `maxGuesses` (3) is a limit on misses, and
 the game is won once all five odd ones are found. The answer is `{ "rounds": [{ "odd": { "id", "name", "headshotUrl" },
-"link", "logo" }] }` in room order. It has NBA and NFL editions. The generator builds a room only when it can prove the link. All of these must hold: the
+"link", "logo" }] }` in room order. It has NBA, NFL, MLB and NHL editions. The generator builds a room only when it can prove the link. All of these must hold: the
 odd player's school or draft year is on record and differs, for a team link he never played for that franchise, and
 no other three of the four share any link it has on record (including softer ones: a franchise, an All-Star, All-League or
-Pro Bowl pick, a title, the Hall of Fame). A link rests for 30 puzzles before it comes back.
+Pro Bowl pick, a Gold Glove or Silver Slugger, a title, the Hall of Fame). A link rests for 30 puzzles before it comes back.
 
 Draft Class is played by order, not by name: `guess` answers 400 for it, and `order` answers 400 for every other game.
 Its payload is a draft `year` and five `players` (`playerId`, `name`, `headshotUrl`, `position`, `college`, `team`), shuffled so
@@ -144,16 +144,19 @@ drafted him, or null when no stint is known. Each try is one guess, saved with `
 off and `far` further away. An order must hold the board's five once each, and the same order twice is refused with
 400; a `requestId` works as for a guess. `maxGuesses` is 3 tries. The answer is `{ "picks": [{ "playerId", "name",
 "headshotUrl", "pick", "career", "team" }] }` in pick order, where `career` is a line such as `22 seasons · 4× MVP · 20× All-Star`.
-NBA classes run from 1980 and NFL classes from 1999 to last year (kickers, punters and long snappers left out); each board's five
+NBA classes run from 1980, NFL classes from 1999 (kickers, punters and long snappers left out), MLB classes from the
+first draft in 1965 and NHL classes from the first Entry Draft in 1979, all to last year. In MLB and the NHL the career
+line names that sport's honors (`16 seasons · MVP · 2× Cy Young`, `19 seasons · Hart Trophy · Conn Smythe`). Each board's five
 are drawn by fame from a class's twelve best-known players who played, at least three picks apart where the class allows.
 A class is not used again while another is fresh, and a player is kept off a board while others in his class are left.
-The site's pages are `/draft-class` and `/draft-class/nfl`.
+The site's pages are `/draft-class`, `/draft-class/nfl`, `/draft-class/mlb` and `/draft-class/nhl`.
 
 ## Born and Raised
 
-Born and Raised (`born-and-raised`, NBA, NFL and MLB editions) runs on the same endpoints as the player games, but a guess is a state:
+Born and Raised (`born-and-raised`, NBA, NFL, MLB and NHL editions) runs on the same endpoints as the player games, but a guess is a state:
 `POST /api/born-and-raised/{puzzleId}/guess` takes `{ "state": "IL", "requestId": "<uuid>" }`, a postal code with
-DC counted as one, instead of `playerId`. The payload is five players (`players`: `playerId`, `name`, `headshotUrl`,
+DC counted as one, instead of `playerId`. The NHL edition also takes Canada's provinces and territories by their
+postal codes (`"ON"`, `"QC"`), and the US editions answer 400 for them. The payload is five players (`players`: `playerId`, `name`, `headshotUrl`,
 `position`, `fromYear`, `toYear`, `college`) in the order they are played; their birthplaces stay in the secret.
 Each round allows two tries. A guess's `feedback` carries `round` and `state`, then `points` (2 on the first try, 1
 on the second) for a hit, or `miles` from the guessed state's middle to the birthplace, `direction` (one of eight
@@ -167,9 +170,16 @@ every finished daily, losses included, for the average; other games leave `total
 Birthplaces are Wikidata's coordinates, placed in a state by the Census Bureau's cartographic boundaries (public
 domain, simplified by `web/know-ball/scripts/build-born-and-raised-map.mjs` into
 `src/KnowBall.Application/Games/BornAndRaised/Data/states.json`). A coastal birthplace within 15 miles of a state's
-outline counts as in it. `place` is the town alone (MLB records add the state). Dailies draw from the 300
+outline counts as in it. `place` is the town alone (MLB and NHL records add the state or province). Dailies draw from the 300
 best-known players with a US birthplace in the edition's league, practice from 1,200, and a day takes at most two
 states from each Census region, so the five spread over at least three regions.
+
+The NHL edition draws players born in Canada or the US, and places a birthplace only among its own country's
+provinces or states, as the NHL's record names the country. The provinces are Natural Earth's 1:50m boundaries
+(public domain), turned by `web/know-ball/scripts/build-born-and-raised-nhl-map.mjs` into `Data/provinces.json` and
+the page's `na-map.ts`. A province borders the states its outline comes within 12 miles of, so Montana is next door to
+Alberta. Canada counts as three regions (Western Canada, Ontario, Eastern Canada) under the same two-a-region rule,
+and a day takes at most three players from either country, so every day has both.
 
 ## Who Had More
 
@@ -199,6 +209,20 @@ players in the edition's league, practice from 1,200.
 
 ## Letter Jacket
 
+The daily word (`letter-jacket`) runs on the same endpoints as the player games, so it has a number, `me/stats`,
+`me/today`, `me/history` and an archive like them; there is one edition. Its payload is `{ "wordLength" }`, and the
+word and its category stay in the secret. `POST /api/letter-jacket/{puzzleId}/guess` takes
+`{ "word": "dunks", "requestId": "<uuid>" }` instead of `playerId`. A word of the wrong length, or one that is not in
+the word list, answers 400 and saves nothing. A guess is saved with `playerId` 0, the word as `name` and feedback
+`{ "word", "score": ["correct", "present", "absent", ...] }`. `POST /api/letter-jacket/{puzzleId}/hint` takes
+`{ "type": "category" }` or `{ "type": "letter" }`; the hint is saved as a guess whose feedback is
+`{ "hint": { "type", "category" } }` or `{ "hint": { "type", "position", "letter" } }` with `"miss": false`, and it
+never uses a guess. Asking for an open hint again returns it unchanged. `maxGuesses` (6) counts words only. Give up
+works as in the player games. The answer is `{ "word", "category" }`. A daily word is 4, 5 or 6 letters, drawn from
+the sports answers, and is not used again for 120 days while unused words are left.
+
+The practice rounds keep their own endpoints, with a random word of the length asked for:
+
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /api/letter-jacket/games` | Start a round (`wordLength` 4, 5 or 6) |
@@ -210,13 +234,16 @@ players in the edition's league, practice from 1,200.
 Rounds are stored in the database, so attempts and hints survive API restarts. A guess that is not a real word
 is reported as invalid and costs nothing. Retrying the same word with the same `requestId` returns its original
 result; reusing the id for a different word returns 409. Rounds expire after six idle hours; new rounds and the
-nightly importer delete expired rows, and an expired round offers a fresh game without recording a loss.
+nightly importer delete expired rows, and an expired round offers a fresh game without recording a loss. Practice
+stats are kept in the browser, one set per word length.
 
 ## Numbers Don't Lie
 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/numbers-dont-lie/daily` | The shared five-question round for today (Eastern date) |
+| `GET /api/numbers-dont-lie/daily/{date}` | The shared round for an earlier day (`YYYY-MM-DD`) in the archive; 404 for a future day or one outside the archive. A round started after its own day counts toward stats but never a streak |
+| `GET /api/numbers-dont-lie/archive` | Each day from today back to the first daily quiz (November 15, 2026), at most 120 days, newest first, with this player's `status` (`new`, `playing` or `finished`), `answered` and `correct`. Read-only |
 | `GET /api/numbers-dont-lie/stats` | This player's finished daily rounds: `played`, `perfect`, total `correct`, `currentStreak`, `bestStreak`, a `distribution` of scores 0 to 5 and the last 10 rounds in `recent`. Read-only: unlike `daily`, it never starts today's round |
 | `GET /api/numbers-dont-lie/quizzes/{id}` | A saved daily or practice round |
 | `POST /api/numbers-dont-lie/practice` | A practice round filtered by leagues, topics and season years |
@@ -242,6 +269,16 @@ draws only questions marked daily-eligible. See
 Traces, metrics and logs go out over OpenTelemetry when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; see
 [observability.md](observability.md). `Telemetry:TraceSampleRatio` (default 0.25) is the share of requests
 traced. Console logs are JSON lines except in Development.
+
+### Warm-up
+
+On the small shared VM an idle site goes cold: after a quiet spell the first home page could take 15-30 s while the
+next took half a second. So the API warms itself up (`WarmupWorker`): as soon as it starts, and then every
+`Warmup:IntervalMinutes` (10; 0 turns it off, the run at start included), it reads today's home page list, every live
+edition's daily and a guess-box search in each live league, as a visitor would. It reads under a player id no
+browser can send, so it never saves a result, and a daily that does not exist yet is made as the first visitor would
+make it. Each run logs how many reads it made and how long they took (`Warm-up made {Steps} reads in {Ms} ms`). After each
+deploy, CI times a first home page and NFL search through the public site and prints the VM's memory.
 
 ## Rate limits
 

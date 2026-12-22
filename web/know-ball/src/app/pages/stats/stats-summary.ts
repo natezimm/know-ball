@@ -83,9 +83,10 @@ export function totalOf(label: string, lines: StatLine[], byPlayed = false): Sta
   };
 }
 
-/** The four daily player games, each with a line per league the API lists, in the site's order. */
+/** The daily player games, each with a line per league the API lists, in the site's order. Letter Jacket has its own summary. */
 export function playerGames(stats: GameStats[]): GameSummary[] {
   return GAMES.flatMap(({ slug, name }) => {
+    if (slug === 'letter-jacket') return [];
     const rows = stats.filter((s) => s.game === slug);
     if (!rows.length) return [];
     const misses = MISS_GAMES.has(slug);
@@ -103,12 +104,22 @@ export function playerGames(stats: GameStats[]): GameSummary[] {
   });
 }
 
-/** Letter Jacket keeps its record in this browser, one per word length. */
-export function letterJacket(byLength: Record<WordLength, LengthStats>): GameSummary {
+/** Letter Jacket: the daily word's record from the API, then practice, which this browser keeps per word length. */
+export function letterJacket(byLength: Record<WordLength, LengthStats>, daily?: GameStats): GameSummary {
+  const dailyLine: StatLine[] = daily
+    ? [{
+        label: 'Daily',
+        played: daily.played,
+        wins: daily.wins,
+        currentStreak: daily.currentStreak,
+        bestStreak: daily.bestStreak,
+        average: averageSolve(daily.distribution),
+      }]
+    : [];
   const lines = WORD_LENGTHS.map((length) => {
     const s = byLength[length];
     return {
-      label: `${length} letters`,
+      label: `Practice, ${length}`,
       played: s.totalGames,
       wins: s.wins,
       currentStreak: s.currentStreak,
@@ -116,7 +127,8 @@ export function letterJacket(byLength: Record<WordLength, LengthStats>): GameSum
       average: averageSolve(s.distribution),
     };
   });
-  return { slug: 'letter-jacket', name: 'Letter Jacket', total: totalOf('Letter Jacket', lines), lines, averageOf: 'guesses' };
+  const all = [...dailyLine, ...lines];
+  return { slug: 'letter-jacket', name: 'Letter Jacket', total: totalOf('Letter Jacket', all), lines: all, averageOf: 'guesses' };
 }
 
 /** The whole record in a few numbers. */
@@ -148,7 +160,8 @@ export function recentResults(history: HistoryEntry[], numbers: NumbersStats | n
   const games: RecentResult[] = history.map((h) => ({
     date: h.date,
     game: h.name,
-    league: LEAGUE_NAMES[h.league ?? 'nba'],
+    // Letter Jacket's word is the same in every sport, so it shows no league.
+    league: h.game === 'letter-jacket' ? '' : LEAGUE_NAMES[h.league ?? 'nba'],
     number: h.number,
     outcome: outcomeOf(h),
     won: h.status === 'won',

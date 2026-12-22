@@ -12,4 +12,6 @@ public sealed class NumbersPlay
     public string AnswersJson { get; set; } = "[]";
     public int Position { get; set; }
     public int Revision { get; set; }
+    /// <summary>A daily round started after its own Eastern day, from the archive. It never counts toward a streak.</summary>
+    public bool FromArchive { get; set; }
 }
