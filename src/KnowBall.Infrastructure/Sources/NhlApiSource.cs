@@ -548,7 +548,15 @@ public sealed class NhlHistorySource(HttpClient http, IOptions<NhlApiOptions> op
             JerseyNumber: p.Str("sweaterNumber"),
             HeadshotUrl: p.Str("headshot"),
             Popularity: popularity,
-            Country: NhlApiFiles.Country(p.Str("birthCountry")));
+            Country: NhlApiFiles.Country(p.Str("birthCountry")),
+            BirthPlace: BirthPlace(p));
+    }
+
+    /// <summary>"Kingston, ON", "Stockholm": the town, with the province or state when the record names one; null when it has no town.</summary>
+    internal static string? BirthPlace(JsonElement p)
+    {
+        if (p.Str("birthCity") is not { } town) return null;
+        return p.Str("birthStateProvince") is { } region ? $"{town}, {region}" : town;
     }
 
     /// <summary>Points a game for a skater; for a goalie, a win rate on about the same scale.</summary>

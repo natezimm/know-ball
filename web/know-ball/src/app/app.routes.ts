@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { PageMetaData } from './core/page-meta';
 
+const letterJacket = () => import('./games/letter-jacket/letter-jacket').then((m) => m.LetterJacket);
 const scoutingReport = () => import('./games/scouting-report/scouting-report').then((m) => m.ScoutingReport);
 const careerPath = () => import('./games/career-path/career-path').then((m) => m.CareerPath);
 const backOfTheCard = () => import('./games/back-of-the-card/back-of-the-card').then((m) => m.BackOfTheCard);
@@ -40,9 +41,12 @@ export const routes: Routes = [
   {
     path: 'letter-jacket',
     title: 'Letter Jacket — Know Ball',
-    data: { description: 'Letter Jacket: six guesses to find a sports word of 4, 5 or 6 letters.' } satisfies PageMetaData,
-    loadComponent: () => import('./games/letter-jacket/letter-jacket').then((m) => m.LetterJacket),
+    data: { description: 'Letter Jacket: six guesses to find the daily sports word of 4, 5 or 6 letters. A new word every day, and practice whenever you like.' } satisfies PageMetaData,
+    loadComponent: letterJacket,
   },
+  // Random practice words, as often as you like; the daily above is the page to index.
+  { path: 'letter-jacket/practice', title: 'Letter Jacket Practice — Know Ball', data: { ...archive, mode: 'practice' }, loadComponent: letterJacket },
+  { path: 'letter-jacket/puzzle/:puzzleId', title: 'Letter Jacket — Know Ball', data: archive, loadComponent: letterJacket },
   {
     path: 'scouting-report',
     title: 'Scouting Report — Know Ball',
@@ -276,6 +280,24 @@ export const routes: Routes = [
     } satisfies PageMetaData & { league: 'nfl' },
     loadComponent: wrongLocker,
   },
+  {
+    path: 'wrong-locker/mlb',
+    title: 'Wrong Locker MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Wrong Locker MLB: four MLB players to a locker room and one does not belong. Find him in five rooms before your third miss. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: wrongLocker,
+  },
+  {
+    path: 'wrong-locker/nhl',
+    title: 'Wrong Locker NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Wrong Locker NHL: four NHL players to a locker room and one does not belong. Find him in five rooms before your third miss. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
+    loadComponent: wrongLocker,
+  },
   { path: 'wrong-locker/puzzle/:puzzleId', title: 'Wrong Locker — Know Ball', data: archive, loadComponent: wrongLocker },
   {
     path: 'draft-class',
@@ -292,6 +314,24 @@ export const routes: Routes = [
       league: 'nfl',
       description: 'Draft Class NFL: five players from one NFL draft class. Put them back in the order they were picked, in three tries. A new puzzle every day.',
     } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: draftClass,
+  },
+  {
+    path: 'draft-class/mlb',
+    title: 'Draft Class MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Draft Class MLB: five players from one MLB draft class. Put them back in the order they were picked, in three tries. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: draftClass,
+  },
+  {
+    path: 'draft-class/nhl',
+    title: 'Draft Class NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Draft Class NHL: five players from one NHL draft class. Put them back in the order they were picked, in three tries. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
     loadComponent: draftClass,
   },
   { path: 'draft-class/puzzle/:puzzleId', title: 'Draft Class — Know Ball', data: archive, loadComponent: draftClass },
@@ -319,6 +359,15 @@ export const routes: Routes = [
       league: 'mlb',
       description: 'Born and Raised MLB: five MLB players, one map. Tap the state each one was born in. A new puzzle every day.',
     } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: bornAndRaised,
+  },
+  {
+    path: 'born-and-raised/nhl',
+    title: 'Born and Raised NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Born and Raised NHL: five NHL players, one map of Canada and the US. Tap the province or state each one was born in. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
     loadComponent: bornAndRaised,
   },
   { path: 'born-and-raised/puzzle/:puzzleId', title: 'Born and Raised — Know Ball', data: archive, loadComponent: bornAndRaised },

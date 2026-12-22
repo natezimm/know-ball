@@ -22,6 +22,19 @@ class OperationsTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "did not become healthy"):
                 ops.wait_for_health("http://127.0.0.1:1234", attempts=2)
 
+    def test_memory_reports_host_megabytes_and_only_know_balls_containers(self):
+        meminfo = "MemTotal:        2014000 kB\nMemFree:  100000 kB\nMemAvailable:     512000 kB\nSwapTotal:  1048576 kB\nSwapFree:  524288 kB\n"
+        stats = b'{"Name":"knowball-site-1","MemUsage":"150MiB / 320MiB","MemPerc":"46.88%","CPUPerc":"0.10%"}\n'
+        with patch.object(Path, "read_text", return_value=meminfo), \
+                patch.object(ops, "compose", return_value=subprocess.CompletedProcess([], 0, b"abc123\n", b"")), \
+                patch.object(ops, "run", return_value=subprocess.CompletedProcess([], 0, stats, b"")) as run:
+            memory = ops.memory(Path("/srv/know-ball"))
+        self.assertEqual({"totalMb": 1966, "availableMb": 500, "swapTotalMb": 1024, "swapUsedMb": 512}, memory["host"])
+        self.assertEqual([{"name": "knowball-site-1", "memUsage": "150MiB / 320MiB", "memPercent": "46.88%", "cpuPercent": "0.10%"}],
+                         memory["containers"])
+        # docker stats is asked about Know Ball's own containers only, never the other apps on the VM.
+        self.assertEqual(["docker", "stats", "--no-stream", "--format", "{{json .}}", "abc123"], run.call_args.args[0])
+
     def test_missing_crontab_is_reportable_and_installed_for_backup_action(self):
         with patch.object(ops.shutil, "which", return_value=None):
             with self.assertRaisesRegex(RuntimeError, "crontab is not installed"):

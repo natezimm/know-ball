@@ -121,7 +121,7 @@ test('unaccented searches find accented player names in every player game', asyn
 
 for (const action of ['4 letters', 'New game']) {
   test(`Letter Jacket confirms abandonment before ${action} and records the loss only when accepted`, async ({ page }) => {
-    await page.goto('/letter-jacket');
+    await page.goto('/letter-jacket/practice');
     await expect(page.locator('.status')).toHaveText('Guess 1 of 6');
     await page.keyboard.type('about');
     await page.keyboard.press('Enter');
@@ -141,7 +141,7 @@ for (const action of ['4 letters', 'New game']) {
 
 for (const endpoint of ['guesses', 'hint']) {
   test(`an expired Letter Jacket ${endpoint} offers recovery without recording a loss`, async ({ page }) => {
-    await page.goto('/letter-jacket');
+    await page.goto('/letter-jacket/practice');
     await expect(page.locator('.status')).toHaveText('Guess 1 of 6');
     await page.route(`**/api/letter-jacket/games/*/${endpoint}`, (route) => route.fulfill({ status: 404, json: { error: 'Game not found or expired' } }));
     if (endpoint === 'guesses') {

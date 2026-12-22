@@ -13,6 +13,7 @@
     <EmbeddedResource Include="Games\TeamPhoto\Data\world-series-teams.json" />
     <EmbeddedResource Include="Games\TeamPhoto\Data\stanley-cup-teams.json" />
     <EmbeddedResource Include="Games\BornAndRaised\Data\states.json" />
+    <EmbeddedResource Include="Games\BornAndRaised\Data\provinces.json" />
     <EmbeddedResource Include="Games\HomeField\Data\venues.json" />
   </ItemGroup>
   <ItemGroup>

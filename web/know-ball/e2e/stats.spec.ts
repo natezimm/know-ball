@@ -67,8 +67,8 @@ test('totals, recent results and each game add up what this browser played', asy
   await expect(careerCard.getByRole('row', { name: /^NFL/ }).getByRole('cell')).toHaveText(['0', '–', '0', '–']);
 
   const jacket = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Letter Jacket' }) });
-  await expect(jacket.getByRole('row', { name: /^5 letters/ }).getByRole('cell')).toHaveText(['1', '100%', '1', '3.0']);
-  await expect(jacket).toContainText('Fastest solve 1:23');
+  await expect(jacket.getByRole('row', { name: /^Practice, 5/ }).getByRole('cell')).toHaveText(['1', '100%', '1', '3.0']);
+  await expect(jacket).toContainText('Fastest practice solve 1:23');
 
   const quiz = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: "Numbers Don't Lie" }) });
   await expect(quiz.locator('.line dd').first()).toHaveText('0');
