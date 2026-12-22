@@ -7,7 +7,7 @@
   "default": "Sniper"
  },
  "position": "C",
- "birthDate": "1997-03-04",
+ "birthDate": "1997-03-04", "birthCity": { "default": "Kingston" }, "birthStateProvince": { "default": "ON" },
  "birthCountry": "CAN",
  "heightInInches": 73,
  "weightInPounds": 200,

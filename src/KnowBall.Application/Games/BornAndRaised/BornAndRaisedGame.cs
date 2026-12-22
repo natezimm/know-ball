@@ -10,18 +10,20 @@ public sealed record BornPlayer(int PlayerId, string Name, string? HeadshotUrl, 
 
 public sealed record BornPayload(IReadOnlyList<BornPlayer> Players);
 
-/// <param name="State">Postal code of the birth state, "IL"; DC counts as one.</param>
+/// <param name="State">Postal code of the birth state, "IL", or province, "ON"; DC counts as a state.</param>
 /// <param name="Place">The birthplace as the data has it, "Chicago"; null when only the point is known.</param>
 public sealed record BornAnswer(int PlayerId, string Name, string? HeadshotUrl, string State, string StateName, string? Place, double Latitude, double Longitude);
 
-public sealed record BornSecret(IReadOnlyList<BornAnswer> Players);
+/// <param name="Map">"north-america" for the NHL edition's map of Canada and the US; null for the US map.</param>
+public sealed record BornSecret(IReadOnlyList<BornAnswer> Players, string? Map = null);
 
 /// <summary>
 /// Born and Raised: five US-born players, one at a time; tap the state each was born in. A first-try hit scores 2 and a
 /// second-try hit 1, so a day is out of 10. A miss says how far the guessed state's middle is from the birthplace, which
 /// way to go and whether the guess borders the right state. Six points or more wins the day. NBA, NFL and MLB: their
-/// birthplaces have coordinates (from Wikidata), which the map turns into a state. NHL players are mostly born in
-/// Canada, which the map does not have.
+/// birthplaces have coordinates (from Wikidata), which the map turns into a state. The NHL edition plays on a map of
+/// Canada's provinces and territories beside the states, with Canadian- and American-born players, at most
+/// <see cref="MaxPerCountry"/> from either country a day.
 /// </summary>
 public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
 {
@@ -37,8 +39,12 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
     public const int DailyPool = 300;
     public const int PracticePool = 1200;
 
-    /// <summary>The most states a day takes from one of the Census Bureau's four regions.</summary>
+    /// <summary>The most states a day takes from one of the Census Bureau's four regions, or one of Canada's three.</summary>
     public const int MaxPerRegion = 2;
+    /// <summary>On the NHL edition's map, the most players a day born in one country, so every day has both.</summary>
+    public const int MaxPerCountry = 3;
+    /// <summary>The name a secret gives the NHL edition's map.</summary>
+    public const string NorthAmericaMap = "north-america";
 
     private static readonly Dictionary<string, string> Regions = new[]
     {
@@ -46,12 +52,15 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
         ("Midwest", "IL IN MI OH WI IA KS MN MO NE ND SD"),
         ("South", "DE DC FL GA MD NC SC VA WV AL KY MS TN AR LA OK TX"),
         ("West", "AZ CO ID MT NV NM UT WY AK CA HI OR WA"),
+        // Canada: Ontario alone holds as many NHL birthplaces as the rest of the country, so it is a region of its own.
+        ("Western Canada", "BC AB SK MB YT NT NU"),
+        ("Ontario", "ON"),
+        ("Eastern Canada", "QC NB NS PE NL"),
     }.SelectMany(r => r.Item2.Split(' ').Select(code => (code, region: r.Item1))).ToDictionary(x => x.code, x => x.region);
 
-    /// <summary>The Census region a state is in: Northeast, Midwest, South or West.</summary>
+    /// <summary>The Census region a state is in (Northeast, Midwest, South or West), or a province's part of Canada.</summary>
     public static string RegionOf(string code) => Regions.GetValueOrDefault(code, "");
 
-    private readonly StateMap _map = StateMap.Instance;
 
     public GameType Type => GameType.BornAndRaised;
     public string Slug => GameSlug;
@@ -60,16 +69,18 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
     public int MaxGuesses => Rounds * TriesPerRound;
     public bool IsGenerated => true;
     public bool IncludesRetired => true;
-    public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl, LeagueCodes.Mlb];
+    public IReadOnlyList<string> Leagues => [LeagueCodes.Nba, LeagueCodes.Nfl, LeagueCodes.Mlb, LeagueCodes.Nhl];
     /// <summary>Five players a puzzle, so repeats are read from the secrets.</summary>
     public bool ReadsRecentSecrets => true;
 
     public async Task<GeneratedPuzzle?> GenerateAsync(GenerationContext context, CancellationToken cancellationToken)
     {
         var size = context.Practice ? PracticePool : DailyPool;
+        var hockey = context.League.Code == LeagueCodes.Nhl;
+        var map = hockey ? StateMap.NorthAmerica : StateMap.Instance;
         var candidates = await db.Players.AsNoTracking()
             .Where(p => p.LeagueId == context.League.Id && p.BirthLatitude != null && p.BirthLongitude != null
-                        && (p.Country == null || p.Country == "USA"))
+                        && (hockey ? p.Country == "Canada" || p.Country == "USA" : p.Country == null || p.Country == "USA"))
             .OrderByDescending(p => p.Popularity).ThenBy(p => p.Id)
             .Take(size * 2)
             .ToListAsync(cancellationToken);
@@ -81,13 +92,17 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
         }
 
         var placed = candidates
-            .Select(p => (Player: p, State: _map.Find(p.BirthLatitude!.Value, p.BirthLongitude!.Value)))
+            .Select(p => (Player: p, State: map.Find(p.BirthLatitude!.Value, p.BirthLongitude!.Value, hockey ? p.Country : null)))
             .Where(c => c.State is not null)
             .Take(size)
             .ToList();
         var fresh = placed.Where(c => !recent.Contains(c.Player.Id)).ToList();
-        // Repeats only once the fresh players cannot fill five states.
-        if (fresh.Select(c => c.State!.Code).Distinct().Count() < Rounds) fresh = placed;
+        // Repeats only once the fresh players cannot fill five states, or on the NHL map cannot give each country its share.
+        int States(IEnumerable<(Player Player, MapState? State)> pool) => pool.Select(c => c.State!.Code).Distinct().Count();
+        var share = Rounds - MaxPerCountry;
+        if (States(fresh) < Rounds
+            || hockey && (States(fresh.Where(c => StateMap.IsProvince(c.State!.Code))) < share || States(fresh.Where(c => !StateMap.IsProvince(c.State!.Code))) < share))
+            fresh = placed;
 
         var picked = new List<(Player Player, MapState State)>();
         while (picked.Count < Rounds)
@@ -97,6 +112,9 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
             // At most two from one region, so a day reaches at least three of the four; any state once none is left.
             var spread = open.Where(c => picked.Count(p => RegionOf(p.State.Code) == RegionOf(c.State!.Code)) < MaxPerRegion).ToList();
             if (spread.Count > 0) open = spread;
+            // On the NHL map, both countries every day.
+            var mixed = open.Where(c => picked.Count(p => StateMap.IsProvince(p.State.Code) == StateMap.IsProvince(c.State!.Code)) < MaxPerCountry).ToList();
+            if (hockey && mixed.Count > 0) open = mixed;
             var choice = WeightedPick.From(open, c => c.Player.Popularity + 5, context.Random);
             picked.Add((choice.Player, choice.State!));
         }
@@ -107,18 +125,22 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
             p.Player.Id, p.Player.FullName, p.Player.HeadshotUrl, p.Player.Position, p.Player.FromYear, p.Player.ToYear, p.Player.College)).ToList());
         var secret = new BornSecret(picked.Select(p => new BornAnswer(
             p.Player.Id, p.Player.FullName, p.Player.HeadshotUrl, p.State.Code, p.State.Name, Town(p.Player.BirthPlace),
-            p.Player.BirthLatitude!.Value, p.Player.BirthLongitude!.Value)).ToList());
+            p.Player.BirthLatitude!.Value, p.Player.BirthLongitude!.Value)).ToList(), hockey ? NorthAmericaMap : null);
         return new GeneratedPuzzle(null, GameJson.Write(payload), GameJson.Write(secret));
     }
 
     public PlaceJudgement Judge(Puzzle puzzle, IReadOnlyList<GuessRecord> guesses, string place, Guid? requestId)
     {
-        if (_map[place.Trim()] is not { } state) return new PlaceJudgement(null, "Pick a state on the map.");
+        var secret = GameJson.Read<BornSecret>(puzzle.SecretJson);
+        var continent = secret.Map == NorthAmericaMap;
+        var map = continent ? StateMap.NorthAmerica : StateMap.Instance;
+        if (map[place.Trim()] is not { } state)
+            return new PlaceJudgement(null, continent ? "Pick a province or state on the map." : "Pick a state on the map.");
         var (round, tried) = Progress(guesses);
         if (round >= Rounds) return new PlaceJudgement(null, "This puzzle is finished.");
         if (tried.Contains(state.Code)) return new PlaceJudgement(null, $"You already tried {state.Name}.");
 
-        var answer = GameJson.Read<BornSecret>(puzzle.SecretJson).Players[round];
+        var answer = secret.Players[round];
         var correct = state.Code == answer.State;
         var feedback = new JsonObject { ["round"] = round, ["state"] = state.Code };
         if (correct)
@@ -150,7 +172,7 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
     }
 
     public Task<GuessEvaluation> EvaluateAsync(Puzzle puzzle, Player guess, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("Born and Raised is played with states, not players.");
+        throw new NotSupportedException("Born and Raised is played with places on a map, not players.");
 
     /// <summary>The card shows everything from the start; each round's answer comes with the guess that ends it.</summary>
     public JsonNode? Clues(Puzzle puzzle, int misses, bool complete) => null;
@@ -173,7 +195,7 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
         return (round, tried);
     }
 
-    /// <summary>The town alone: MLB's records say "Vineland, NJ" and the page adds the state's own name.</summary>
+    /// <summary>The town alone: MLB's and the NHL's records say "Vineland, NJ" or "Kingston, ON", and the page adds the state's own name.</summary>
     internal static string? Town(string? place) => place?.Split(',')[0].Trim() is { Length: > 0 } town ? town : null;
 
     private static BornSecret? TryRead(string json)

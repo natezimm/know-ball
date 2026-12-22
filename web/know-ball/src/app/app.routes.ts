@@ -360,6 +360,15 @@ export const routes: Routes = [
     } satisfies PageMetaData & { league: 'mlb' },
     loadComponent: bornAndRaised,
   },
+  {
+    path: 'born-and-raised/nhl',
+    title: 'Born and Raised NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Born and Raised NHL: five NHL players, one map of Canada and the US. Tap the province or state each one was born in. A new puzzle every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
+    loadComponent: bornAndRaised,
+  },
   { path: 'born-and-raised/puzzle/:puzzleId', title: 'Born and Raised — Know Ball', data: archive, loadComponent: bornAndRaised },
   {
     path: 'mockups',

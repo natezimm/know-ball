@@ -34,16 +34,34 @@ const BIRTHPLACES = [
   ['iguodan01', 'Springfield', 'United States of America', -89.6501, 39.7817],
 ];
 
+// NHL.com id (as nhl-fixtures.mjs numbers them), birthplace, country and point, for the NHL edition's map of Canada and
+// the US. Sunrise Pivot is born in Finland, which that map leaves out.
+const NHL_BIRTHPLACES = [
+  ['8100001', 'Detroit', 'United States of America', -83.0458, 42.3314],
+  ['8100002', 'Turku', 'Finland', 22.2666, 60.4518],
+  ['8100003', 'Toronto', 'Canada', -79.3832, 43.6532],
+  ['8100005', 'Regina', 'Canada', -104.6189, 50.4452],
+  ['8100007', 'Edmonton', 'Canada', -113.4938, 53.5461],
+  ['8100009', 'Boston', 'United States of America', -71.0589, 42.3601],
+  ['8100010', 'Minneapolis', 'United States of America', -93.265, 44.9778],
+  ['8100012', 'Buffalo', 'United States of America', -78.8784, 42.8864],
+  ['8100016', 'Halifax', 'Canada', -63.5752, 44.6488],
+];
+
 const placeId = (i) => `http://www.wikidata.org/entity/Qfixture${i}`;
 const cell = (value) => ({ type: 'literal', value });
 
 function answer(query) {
+  // Queries keyed by NHL.com id (P3522) get the hockey players; every other league's ids match none of these.
+  const hockey = query.includes('wdt:P3522');
+  const rows = hockey ? NHL_BIRTHPLACES : BIRTHPLACES;
+  const id = (i) => placeId(hockey ? `nhl${i}` : i);
   if (query.includes('placeLabel')) {
-    return BIRTHPLACES.map(([, place, country], i) => ({ place: cell(placeId(i)), placeLabel: cell(place), countryLabel: cell(country) }));
+    return rows.map(([, place, country], i) => ({ place: cell(id(i)), placeLabel: cell(place), countryLabel: cell(country) }));
   }
-  return BIRTHPLACES.map(([bref, , , lon, lat], i) => ({
-    bref: cell(`${bref[0]}/${bref}`),
-    place: cell(placeId(i)),
+  return rows.map(([key, , , lon, lat], i) => ({
+    bref: cell(hockey ? key : `${key[0]}/${key}`),
+    place: cell(id(i)),
     coord: cell(`Point(${lon} ${lat})`),
   }));
 }
