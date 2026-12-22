@@ -21,8 +21,8 @@ stays in your browser.
 
 ## What it does
 
-- **Letter Jacket**: find a sports word of 4, 5 or 6 letters in six tries, with category and letter hints. Play as many
-  rounds as you like; there is no daily word.
+- **Letter Jacket**: find the daily sports word of 4, 5 or 6 letters in six tries, with free category and letter hints,
+  a streak and an archive. Practice rounds give a random word of the length you pick, as many as you like.
 - **Scouting Report**: guess today's NBA, NFL or MLB player in eight tries; each guess is graded on team, conference,
   division, position, height, age and jersey number.
 - **Career Path**: name the NBA, NFL or MLB player from every team they played for, in order; each miss unlocks a hint.

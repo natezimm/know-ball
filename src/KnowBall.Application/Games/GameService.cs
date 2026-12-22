@@ -55,6 +55,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
 
         if (game is IPlaceGame) return GameOutcome<GameState>.Invalid("Pick a state on the map.");
+        if (game is IWordGame) return GameOutcome<GameState>.Invalid("Type a word.");
 
         var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId && p.LeagueId == puzzle.LeagueId, ct);
         if (player is null) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
@@ -110,6 +111,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (games.Find(slug) is not { } game) return UnknownGame<GameState>();
         if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
         if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
+        if (game is IWordGame) return GameOutcome<GameState>.Invalid("Name the hint you want: category or letter.");
         if (game.Hint(puzzle, []) is null) return GameOutcome<GameState>.Invalid($"{game.Name} has no hints.");
 
         return await SaveGuessAsync(game, puzzle, userKey, requestId, ct,
@@ -251,6 +253,106 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
     }
 
     /// <summary>
+    /// A typed word, in a game played with words (<see cref="IWordGame"/>). A word the game turns away (not a real word,
+    /// the wrong length) saves nothing. Idempotent by request id, as player guesses are. Hints saved with the guesses
+    /// never count toward the limit.
+    /// </summary>
+    public async Task<GameOutcome<GameState>> GuessWordAsync(string slug, int puzzleId, string word, string userKey, CancellationToken ct, Guid? requestId = null)
+    {
+        if (games.Find(slug) is not { } found) return UnknownGame<GameState>();
+        if (found is not IWordGame game) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
+        if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
+        if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
+        if (word.Length > 20) return GameOutcome<GameState>.Invalid("Type a word using letters only.");
+        word = word.Trim().ToLowerInvariant();
+
+        return await SaveWordAsync(game, puzzle, userKey, requestId, ct,
+            sameRequest: previous => !previous.IsHint && previous.Name == word,
+            reused: "Request ID already used for another word.",
+            judge: guesses =>
+            {
+                var judged = game.Judge(puzzle, word);
+                if (judged.Error is { } error) return GameOutcome<GuessRecord>.Invalid(error);
+                return GameOutcome<GuessRecord>.Success(new GuessRecord(0, word, null, judged.Correct, judged.Feedback, requestId));
+            });
+    }
+
+    /// <summary>
+    /// Opens a hint by kind ("category" or "letter") in a game played with words. Free: it is saved with the guesses so it
+    /// comes back on a reload and keeps the request-id guard, but it never uses up a guess. A hint already open is
+    /// returned as it was.
+    /// </summary>
+    public async Task<GameOutcome<GameState>> WordHintAsync(string slug, int puzzleId, string type, string userKey, CancellationToken ct, Guid? requestId = null)
+    {
+        if (games.Find(slug) is not { } found) return UnknownGame<GameState>();
+        if (found is not IWordGame game) return GameOutcome<GameState>.Invalid($"{found.Name} has no hints of that kind.");
+        if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
+        if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
+
+        static bool OfType(GuessRecord guess, string type) => guess.IsHint && guess.Feedback!["hint"]?["type"]?.GetValue<string>() == type;
+
+        // A hint of a kind already open changes nothing, so it is answered from the saved state.
+        var saved = await FindResultAsync(puzzle.Id, userKey, ct);
+        var before = saved is null ? [] : ReadGuesses(saved);
+        if (before.Any(g => OfType(g, type)))
+            return GameOutcome<GameState>.Success(BuildState(game, puzzle, saved));
+
+        return await SaveWordAsync(game, puzzle, userKey, requestId, ct,
+            // A request id already spent on the other kind of hint is a different request, not a retry.
+            sameRequest: previous => OfType(previous, type),
+            reused: "Request ID already used for a guess.",
+            judge: guesses =>
+            {
+                var hint = game.OpenHint(puzzle, guesses, type);
+                if (hint.Detail is not { } detail) return GameOutcome<GuessRecord>.Invalid(hint.Error ?? "There is no hint left to open.");
+                return GameOutcome<GuessRecord>.Success(GuessRecord.ForHint(detail, requestId) with { Miss = false });
+            });
+    }
+
+    /// <summary>
+    /// Adds one word or free hint to the player's saved result, compare-and-swap like <see cref="SaveGuessAsync"/>. Only
+    /// words count: the round is won by the right word and lost when the words reach the limit.
+    /// </summary>
+    private async Task<GameOutcome<GameState>> SaveWordAsync(
+        IWordGame game, Puzzle puzzle, string userKey, Guid? requestId, CancellationToken ct,
+        Func<GuessRecord, bool> sameRequest, string reused, Func<List<GuessRecord>, GameOutcome<GuessRecord>> judge)
+    {
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            db.ClearTracked();
+            var result = await db.UserResults.AsNoTracking().FirstOrDefaultAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct);
+            var guesses = result is null ? [] : ReadGuesses(result);
+            if (requestId is { } receipt && guesses.FirstOrDefault(g => g.RequestId == receipt) is { } previous)
+                return sameRequest(previous)
+                    ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
+                    : GameOutcome<GameState>.Conflict(reused);
+            if (result?.CompletedAt is not null) return GameOutcome<GameState>.Conflict("This puzzle is finished.");
+
+            var judged = judge(guesses);
+            if (!judged.Ok) return new GameOutcome<GameState>(null, judged.Failure, judged.Error);
+            var guess = judged.Result!;
+            guesses.Add(guess);
+            var original = result?.GuessesJson;
+            var isNew = result is null;
+            result ??= new UserResult { UserKey = userKey, PuzzleId = puzzle.Id, StartedAt = clock.GetUtcNow() };
+            var words = Words(guesses);
+            var solved = !guess.IsHint && guess.Correct;
+            result.GuessesJson = GameJson.Write(guesses);
+            result.HintsUsed = guesses.Count(g => g.IsHint);
+            result.Solved = solved;
+            result.Score = solved ? words : 0;
+            result.CompletedAt = solved || words >= game.MaxGuesses ? clock.GetUtcNow() : null;
+            if (!await SaveAsync(result, isNew, original, ct)) continue;
+            if (!guess.IsHint) Record(game, puzzle, guess.Correct, result);
+            return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
+        }
+        return GameOutcome<GameState>.Conflict("Progress changed. Reload your saved puzzle and retry.");
+    }
+
+    /// <summary>The words guessed, leaving out free hints.</summary>
+    private static int Words(IEnumerable<GuessRecord> guesses) => guesses.Count(g => !g.IsHint);
+
+    /// <summary>
     /// Saves a guess list over the one it was read from (<paramref name="original"/>), compare-and-swap, so separate API
     /// instances share the same guard. False when another request got there first and the caller should read again.
     /// </summary>
@@ -287,6 +389,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
     private static int Used(IGame game, List<GuessRecord> guesses) => game switch
     {
         IPlaceGame place => place.Score(guesses).Points,
+        IWordGame => Words(guesses),
         { LimitsMisses: true } => guesses.Count(g => g.IsMiss),
         _ => guesses.Count,
     };
@@ -314,7 +417,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             .Select(p =>
             {
                 results.TryGetValue(p.Id, out var result);
-                return new ArchiveEntry(p.Id, p.Number, p.Date!.Value, StatusOf(result), result is null ? 0 : game is IPlaceGame place ? place.Score(ReadGuesses(result)).Points : ReadGuesses(result).Count);
+                return new ArchiveEntry(p.Id, p.Number, p.Date!.Value, StatusOf(result), result is null ? 0 : game is IPlaceGame or IWordGame ? Used(game, ReadGuesses(result)) : ReadGuesses(result).Count);
             })
             .ToList();
         return GameOutcome<IReadOnlyList<ArchiveEntry>>.Success(entries);

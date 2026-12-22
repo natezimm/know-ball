@@ -35,7 +35,7 @@ public static partial class SiteShell
     /// </summary>
     public static readonly IReadOnlyDictionary<string, SharePreview> Previews = new Dictionary<string, SharePreview>(StringComparer.OrdinalIgnoreCase)
     {
-        ["letter-jacket"] = new("Letter Jacket — Know Ball", "Six guesses to find a sports word of 4, 5 or 6 letters. Play as often as you like.", "letter-jacket"),
+        ["letter-jacket"] = new("Letter Jacket — Know Ball", "Six guesses to find the daily sports word of 4, 5 or 6 letters. A new word every day, and practice as often as you like.", "letter-jacket"),
         ["scouting-report"] = new("Scouting Report — Know Ball", "Guess the player in 8 tries with team, position, height, age and number clues. A new NBA, NFL, MLB and NHL puzzle every day.", "scouting-report"),
         ["career-path"] = new("Career Path — Know Ball", "Every team they played for, in order. Who is it? A new NBA, NFL, MLB and NHL puzzle every day.", "career-path"),
         ["back-of-the-card"] = new("Back of the Card — Know Ball", "Every season's stats from a player's card, name blacked out. Who is it? A new puzzle every day.", "back-of-the-card"),

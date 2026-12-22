@@ -15,7 +15,7 @@ import { RouterLink } from '@angular/router';
     <div class="sections">
       <section aria-labelledby="how">
         <h2 id="how">How it works</h2>
-        <p>Each daily game has a new puzzle in every league at midnight Eastern, the same for everyone. Missed a day? Every game keeps an archive of past puzzles, and most offer practice rounds. Letter Jacket has no daily puzzle: play it as often as you like.</p>
+        <p>Each daily game has a new puzzle in every league at midnight Eastern, the same for everyone. Missed a day? Every game keeps an archive of past puzzles, and most offer practice rounds. Letter Jacket's practice gives a random word as often as you like.</p>
         <p>Your results, streaks and win rates are on <a routerLink="/stats">your stats page</a>.</p>
       </section>
 

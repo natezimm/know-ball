@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { PageMetaData } from './core/page-meta';
 
+const letterJacket = () => import('./games/letter-jacket/letter-jacket').then((m) => m.LetterJacket);
 const scoutingReport = () => import('./games/scouting-report/scouting-report').then((m) => m.ScoutingReport);
 const careerPath = () => import('./games/career-path/career-path').then((m) => m.CareerPath);
 const backOfTheCard = () => import('./games/back-of-the-card/back-of-the-card').then((m) => m.BackOfTheCard);
@@ -39,9 +40,12 @@ export const routes: Routes = [
   {
     path: 'letter-jacket',
     title: 'Letter Jacket — Know Ball',
-    data: { description: 'Letter Jacket: six guesses to find a sports word of 4, 5 or 6 letters.' } satisfies PageMetaData,
-    loadComponent: () => import('./games/letter-jacket/letter-jacket').then((m) => m.LetterJacket),
+    data: { description: 'Letter Jacket: six guesses to find the daily sports word of 4, 5 or 6 letters. A new word every day, and practice whenever you like.' } satisfies PageMetaData,
+    loadComponent: letterJacket,
   },
+  // Random practice words, as often as you like; the daily above is the page to index.
+  { path: 'letter-jacket/practice', title: 'Letter Jacket Practice — Know Ball', data: { ...archive, mode: 'practice' }, loadComponent: letterJacket },
+  { path: 'letter-jacket/puzzle/:puzzleId', title: 'Letter Jacket — Know Ball', data: archive, loadComponent: letterJacket },
   {
     path: 'scouting-report',
     title: 'Scouting Report — Know Ball',

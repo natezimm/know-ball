@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<LetterJacketGameService>();
 
         // The daily games, in the order the home page shows them.
+        services.AddScoped<LetterJacketDailyGame>();
+        services.AddScoped<IGame>(sp => sp.GetRequiredService<LetterJacketDailyGame>());
         services.AddScoped<ScoutingReportGame>();
         services.AddScoped<CareerPathGame>();
         services.AddScoped<BackOfTheCardGame>();
