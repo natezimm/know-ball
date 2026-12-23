@@ -63,6 +63,13 @@ export const RINGS: readonly { miles: number; points: number }[] = [
 ];
 /** How far an arrow key moves the pin, in map units; with Shift, four times as far. */
 const NUDGE = 4;
+/**
+ * How much closer the map comes once a pin is placed. On a phone the whole country is under 340 pixels wide, so 40 miles is
+ * about 5 of them; three times closer, a fingertip can hit it.
+ */
+export const ZOOM = 3;
+/** A venue this close to the top of the map (Seattle) hangs its number below its dot, or a phone's larger marks would run off the edge. */
+const TAG_ROOM = 80;
 
 const STATE_NAMES = new Map(US_STATES.map((s) => [s.code, s.name]));
 
@@ -131,7 +138,7 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
       [resultName]="pinnedLabel()" [resultImage]="pin"
     >
       <div help>
-        <p>Five arenas, stadiums or ballparks from one league, one at a time. Each shows its name, the teams that played there and its years. Tap the map where it stands, or stood, then press Drop pin.</p>
+        <p>Five arenas, stadiums or ballparks from one league, one at a time. Each shows its name, the teams that played there and its years. Tap the map where it stands, or stood. The map moves in closer, so you can tap again to fine-tune, then press Drop pin.</p>
         <p>
           A pin within 40 miles scores 3 points, within 120 miles 2 and within 300 miles 1. Every pin shows where the
           venue really is and how far off you were, then the next one comes up. The day is out of 15 points. Score
@@ -159,13 +166,9 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
           </article>
         }
 
-        @if (note(); as n) {
-          <p class="note" [class.hit]="n.points >= 3" [class.warm]="n.points === 1 || n.points === 2" role="status">{{ n.text }}</p>
-        }
-
-        <figure class="map" [class.busy]="store.busy()" [class.over]="!r">
+        <figure class="map" [class.busy]="store.busy()" [class.over]="!r" [style.--zoom]="zoomed() ? zoom : 1">
           <svg
-            [attr.viewBox]="viewBox" role="application" [attr.tabindex]="r ? 0 : -1"
+            [attr.viewBox]="viewBox()" role="application" [attr.tabindex]="r ? 0 : -1"
             [attr.aria-label]="r ? 'Map of the United States. Tap to place your pin, or use the arrow keys.' : 'Map of the United States'"
             (keydown)="key($event)" (click)="tap($event)"
           >
@@ -176,27 +179,35 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
               <line class="link" [attr.x1]="l.x1" [attr.y1]="l.y1" [attr.x2]="l.x2" [attr.y2]="l.y2" aria-hidden="true" />
             }
             @for (g of mine(); track g.index) {
-              <circle class="mine" [attr.cx]="g.x" [attr.cy]="g.y" r="6"><title>Your pin for {{ g.label }}</title></circle>
+              <g class="mine" [attr.transform]="'translate(' + g.x + ' ' + g.y + ')'"><circle class="mark" r="6"><title>Your pin for {{ g.label }}</title></circle></g>
             }
             @for (p of pins(); track p.index) {
               <g class="pin" [attr.transform]="'translate(' + p.x + ' ' + p.y + ')'">
                 <title>{{ p.label }}</title>
-                <g class="drop">
-                  <line y2="-16" />
+                <g class="mark"><g class="drop">
+                  <line [attr.y2]="p.side * 16" />
                   <circle class="dot" r="4" />
-                  <g class="tag" transform="translate(0 -26)">
+                  <g class="tag" [attr.transform]="'translate(0 ' + p.side * 26 + ')'">
                     <circle r="12" /><text dy="5">{{ p.index + 1 }}</text>
                   </g>
-                </g>
+                </g></g>
               </g>
             }
             @if (aim(); as a) {
               <g class="aim" [attr.transform]="'translate(' + a.x + ' ' + a.y + ')'" aria-hidden="true">
-                <circle r="9" /><line x1="-15" x2="15" /><line y1="-15" y2="15" />
+                <g class="mark"><circle r="9" /><line x1="-15" x2="15" /><line y1="-15" y2="15" /></g>
               </g>
             }
           </svg>
+          @if (zoomed()) {
+            <button type="button" class="kb-btn whole" (click)="zoomAt.set(null)">Whole map</button>
+          }
         </figure>
+
+        <!-- Under the map, so the map stays where the player's finger is from one venue to the next. -->
+        @if (note(); as n) {
+          <p class="note" [class.hit]="n.points >= 3" [class.warm]="n.points === 1 || n.points === 2" role="status">{{ n.text }}</p>
+        }
 
         @if (r) {
           <div class="drop-row">
@@ -242,10 +253,14 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
     .note.warm { border-left-color: var(--mustard); }
     .note.hit { border-left-color: var(--teal); }
 
-    .map { margin: 0; padding: var(--space-1); border-radius: var(--radius-md); background: var(--surface); border: 2px solid var(--navy); }
+    /* Marks keep their size as the map zooms, and are drawn larger on a phone, where the map is small. */
+    .mark { transform: scale(calc(var(--mark, 1) / var(--zoom, 1))); }
+    @media (max-width: 480px) { .map { --mark: 1.8; } }
+    .whole { position: absolute; top: var(--space-2); right: var(--space-2); }
+    .map { position: relative; margin: 0; padding: var(--space-1); border-radius: var(--radius-md); background: var(--surface); border: 2px solid var(--navy); }
     .map svg { display: block; width: 100%; height: auto; cursor: crosshair; }
     .map svg:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
-    .map path { fill: var(--tan); stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; }
+    .map path { fill: var(--tan); stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
     .map path.away { opacity: .45; cursor: not-allowed; }
     .map.busy svg, .map.over svg { pointer-events: none; }
     .link { stroke: var(--navy); stroke-width: 2.5; stroke-dasharray: 8 6; stroke-linecap: round; pointer-events: none; }
@@ -290,7 +305,7 @@ export class HomeField {
   protected readonly store = inject(GameStore);
 
   protected readonly states = US_STATES;
-  protected readonly viewBox = `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;
+  protected readonly zoom = ZOOM;
   protected readonly winAt = WIN_AT;
   protected readonly pin = PIN;
   protected readonly placeName = placeName;
@@ -322,7 +337,7 @@ export class HomeField {
     this.shown().flatMap((round) => {
       if (!round.answer) return [];
       const at = mapPoint(round.answer.latitude, round.answer.longitude);
-      return [{ index: round.index, x: at.x, y: at.y, label: `${round.venue.name}: ${placeName(round.answer)}` }];
+      return [{ index: round.index, x: at.x, y: at.y, side: at.y < TAG_ROOM ? 1 : -1, label: `${round.venue.name}: ${placeName(round.answer)}` }];
     }),
   );
   /** The player's own pins for the shown venues. */
@@ -345,6 +360,24 @@ export class HomeField {
   /** The pin being aimed for the venue now up, in map units; null until the map is tapped. */
   protected readonly aim = signal<{ x: number; y: number } | null>(null);
   protected readonly aimLabel = computed(() => (this.aim() ? 'Pin placed. Tap again to move it.' : 'Tap the map to place your pin.'));
+  /** Where the map is zoomed in on, in map units; null for the whole country. */
+  protected readonly zoomAt = signal<{ x: number; y: number } | null>(null);
+  protected readonly zoomed = computed(() => this.zoomAt() !== null);
+  /** The part of the map on screen. Zoomed in, it stays inside the map's edges. */
+  private readonly view = computed(() => {
+    const at = this.zoomAt();
+    if (!at) return { x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT };
+    const [width, height] = [MAP_WIDTH / ZOOM, MAP_HEIGHT / ZOOM];
+    return {
+      x: Math.min(MAP_WIDTH - width, Math.max(0, at.x - width / 2)),
+      y: Math.min(MAP_HEIGHT - height, Math.max(0, at.y - height / 2)),
+      width, height,
+    };
+  });
+  protected readonly viewBox = computed(() => {
+    const v = this.view();
+    return `${v.x} ${v.y} ${v.width} ${v.height}`;
+  });
 
   /** What the last pin was told: where the venue is, how far off and the points. */
   protected readonly note = computed(() => {
@@ -363,7 +396,10 @@ export class HomeField {
     const round = computed(() => `${this.state()?.puzzleId}:${this.current()?.index}`);
     effect(() => {
       round();
-      untracked(() => this.aim.set(null));
+      untracked(() => {
+        this.aim.set(null);
+        this.zoomAt.set(null);
+      });
     });
   }
 
@@ -379,7 +415,14 @@ export class HomeField {
     const box = svg.getBoundingClientRect();
     if (!box.width || !box.height) return;
     const round = (n: number) => Math.round(n * 10) / 10;
-    this.aim.set({ x: round(((event.clientX - box.left) / box.width) * MAP_WIDTH), y: round(((event.clientY - box.top) / box.height) * MAP_HEIGHT) });
+    const view = this.view();
+    const at = {
+      x: round(view.x + ((event.clientX - box.left) / box.width) * view.width),
+      y: round(view.y + ((event.clientY - box.top) / box.height) * view.height),
+    };
+    // The first tap for a venue brings the map in closer; later ones only move the pin, so the map holds still under them.
+    if (!this.aim()) this.zoomAt.set(at);
+    this.aim.set(at);
   }
 
   /** Arrow keys move the pin, from the middle of the map at first; Enter or Space drops it. */
@@ -398,7 +441,10 @@ export class HomeField {
     if (!by) return;
     event.preventDefault();
     const from = this.aim() ?? { x: 560, y: 260 };
-    this.aim.set({ x: Math.min(MAP_WIDTH, Math.max(0, from.x + by[0])), y: Math.min(MAP_HEIGHT, Math.max(0, from.y + by[1])) });
+    const at = { x: Math.min(MAP_WIDTH, Math.max(0, from.x + by[0])), y: Math.min(MAP_HEIGHT, Math.max(0, from.y + by[1])) };
+    this.aim.set(at);
+    // Zoomed in, the map follows the pin.
+    if (this.zoomed()) this.zoomAt.set(at);
   }
 
   protected drop(): void {

@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { careerYears } from '../../core/career-years';
 import { GameState, GuessRecord, League } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { loadFromRoute } from '../../core/puzzle-route';
@@ -462,15 +463,16 @@ export class BornAndRaised {
   }
 
   protected facts(player: BornPlayer): string {
-    return playerFacts(player);
+    const s = this.state();
+    return playerFacts(player, s?.league ?? 'nba', s?.date ?? null);
   }
 }
 
 /**
- * "PG · 2004–2026 · College: Kentucky". The college is labelled: on a map game a bare "Indiana" or "California" reads as
+ * "PG · 2004–2024 · College: Kentucky". The college is labelled: on a map game a bare "Indiana" or "California" reads as
  * a birth state, a hint the round never meant to give.
  */
-export function playerFacts(player: BornPlayer): string {
-  const years = player.fromYear ? (player.toYear && player.toYear !== player.fromYear ? `${player.fromYear}–${player.toYear}` : `${player.fromYear}`) : null;
+export function playerFacts(player: BornPlayer, league: League = 'nba', day: string | null = null): string {
+  const years = careerYears(player.fromYear, player.toYear, league, day);
   return [player.position, years, player.college ? `College: ${player.college}` : null].filter(Boolean).join(' · ');
 }

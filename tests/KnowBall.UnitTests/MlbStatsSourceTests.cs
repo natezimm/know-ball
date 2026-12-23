@@ -65,6 +65,22 @@ public class MlbStatsSourceTests
     }
 
     [Fact]
+    public void The_draft_a_player_signed_from_is_his_last_one_and_only_a_June_pick_keeps_its_number()
+    {
+        static MlbStatsHistorySource.DraftPick? Signed(string drafts, MlbStatsHistorySource.DraftPick? june) =>
+            MlbStatsHistorySource.SignedPick(System.Text.Json.JsonDocument.Parse(drafts).RootElement, june);
+
+        // Picked 758th out of high school in June 1965 and never signed; the Red Sox took him in January 1967.
+        var catcher = Signed("""{"drafts":[{"year":"1967","pickNumber":4,"draftType":{"code":"NR"}},{"year":"1965","pickNumber":758,"draftType":{"code":"JR"}}]}""", new(1965, 758, null));
+        Assert.Equal(new MlbStatsHistorySource.DraftPick(1967, null, null), catcher);
+        // Two June drafts: the later is already the one on record.
+        var slugger = new MlbStatsHistorySource.DraftPick(1985, 6, "Arizona State");
+        Assert.Equal(slugger, Signed("""{"drafts":[{"year":"1982","pickNumber":39,"draftType":{"code":"JR"}},{"year":"1985","pickNumber":6,"draftType":{"code":"JR"}}]}""", slugger));
+        // Nothing known of his drafts: the record stands.
+        Assert.Equal(slugger, Signed("{}", slugger));
+    }
+
+    [Fact]
     public async Task A_traded_pitchers_season_is_split_by_team_in_the_order_played()
     {
         var snapshot = await History(MidSeason);

@@ -60,6 +60,13 @@ internal static class MlbStatsFiles
     /// <summary>One player's year-by-year lines, which split a traded season by team; asked for in batches on the web.</summary>
     public static string CareerPath(string personId) => $"careers/{personId}.json";
 
+    /// <summary>One player's drafts of every kind; asked for in batches on the web.</summary>
+    public static string PersonDraftsPath(string personId) => $"drafts/{personId}.json";
+
+    /// <summary>Every draft several players were picked in, the January and secondary ones included.</summary>
+    public static string PersonDraftsUrl(IEnumerable<string> personIds) =>
+        $"people?personIds={string.Join(',', personIds)}&hydrate=draft&fields=people,id,drafts,year,pickNumber,draftType,code";
+
     /// <summary>Several players' year-by-year lines in one request: the hitting, pitching and fielding lists of each.</summary>
     public static string CareersUrl(IEnumerable<string> personIds) =>
         $"people?personIds={string.Join(',', personIds)}&hydrate=stats(group=[hitting,pitching,fielding],type=[yearByYear],sportId=1)";
@@ -327,7 +334,8 @@ public sealed class MlbStatsHistorySource(HttpClient http, IOptions<MlbStatsOpti
         public int Games => Math.Max(HitGames, PitchGames);
     }
 
-    internal sealed record DraftPick(int Year, int Pick, string? College);
+    /// <param name="Pick">The overall pick in the June draft; null for a January or secondary draft, whose numbers start over at one.</param>
+    internal sealed record DraftPick(int Year, int? Pick, string? College);
 
     public async Task<HistorySnapshot> FetchAsync(CancellationToken cancellationToken)
     {
@@ -375,6 +383,7 @@ public sealed class MlbStatsHistorySource(HttpClient http, IOptions<MlbStatsOpti
 
         await SplitTradesAsync(lines, cancellationToken);
         var draft = await ReadDraftAsync(opts.FirstDraft, newest, cancellationToken);
+        await ReadSignedDraftsAsync(people, lines.Keys, draft, cancellationToken);
         var (awards, hallOfFame) = await ReadAwardsAsync(cancellationToken);
         // Records are filed under team keys only now that every season's names are known.
         var filed = records
@@ -727,6 +736,71 @@ public sealed class MlbStatsHistorySource(HttpClient http, IOptions<MlbStatsOpti
         logger.LogInformation("MLB drafts give {Picks} picks", picks.Count);
         return picks;
     }
+
+    /// <summary>The last year with a January or secondary draft beside June's.</summary>
+    private const int LastSecondaryDraft = 1986;
+    private const int DraftBatchSize = 100;
+
+    /// <summary>
+    /// The draft files hold the June drafts alone. Until 1986 a player who did not sign in June could be drafted again in
+    /// January or a secondary draft, and that is the draft he came out of: Carlton Fisk is a 1967 pick, not a 1965 one.
+    /// Asks for every draft of the players from those years and puts the right one in <paramref name="picks"/>.
+    /// </summary>
+    private async Task ReadSignedDraftsAsync(IReadOnlyDictionary<string, MlbPerson> people, IEnumerable<string> played, Dictionary<string, DraftPick> picks, CancellationToken ct)
+    {
+        var opts = options.Value;
+        var ids = played
+            .Where(id => (picks.GetValueOrDefault(id)?.Year ?? people.GetValueOrDefault(id)?.DraftYear) <= LastSecondaryDraft)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        var moved = 0;
+        void Apply(JsonElement person, string id)
+        {
+            var june = picks.GetValueOrDefault(id);
+            if (SignedPick(person, june) is not { } signed || signed == june) return;
+            picks[id] = signed;
+            moved++;
+        }
+
+        if (!string.IsNullOrWhiteSpace(opts.Directory))
+        {
+            foreach (var id in ids)
+            {
+                using var doc = await MlbStatsFiles.ReadAsync(http, opts, MlbStatsFiles.PersonDraftsPath(id), ct);
+                if (doc is not null) Apply(doc.RootElement, id);
+            }
+        }
+        else
+        {
+            foreach (var batch in ids.Chunk(DraftBatchSize))
+            {
+                using var response = await http.GetAsync(new Uri(new Uri(opts.BaseUrl), MlbStatsFiles.PersonDraftsUrl(batch)), HttpCompletionOption.ResponseHeadersRead, ct);
+                response.EnsureSuccessStatusCode();
+                await using var stream = await response.Content.ReadAsStreamAsync(ct);
+                using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+                foreach (var person in MlbStatsFiles.Array(doc.RootElement, "people"))
+                    if (MlbStatsFiles.Str(person, "id") is { } id) Apply(person, id);
+            }
+        }
+        logger.LogInformation("MLB January and secondary drafts replace the June pick of {Moved} of {Asked} players", moved, ids.Count);
+    }
+
+    /// <summary>
+    /// The draft a player came out of: his last. When that is not a June draft, its year with no pick number, since those
+    /// drafts count from one again; otherwise <paramref name="june"/>, the pick already on record.
+    /// </summary>
+    internal static DraftPick? SignedPick(JsonElement person, DraftPick? june)
+    {
+        var last = MlbStatsFiles.Array(person, "drafts")
+            .Select(d => (Year: MlbStatsFiles.Int(d, "year"), Code: MlbStatsFiles.Str(MlbStatsFiles.Obj(d, "draftType"), "code")))
+            .Where(d => d.Code == JuneDraft || d.Code is not null && d.Year <= LastSecondaryDraft)
+            .OrderBy(d => d.Year).ThenBy(d => d.Code == JuneDraft ? 1 : 0)
+            .LastOrDefault();
+        return last.Year is not { } year || last.Code == JuneDraft || year < june?.Year ? june : new DraftPick(year, null, june?.College);
+    }
+
+    /// <summary>The API's code for the main June draft ("Rule 4").</summary>
+    private const string JuneDraft = "JR";
 
     internal static IEnumerable<(string Id, DraftPick Pick)> DraftPicks(JsonElement root, int year)
     {

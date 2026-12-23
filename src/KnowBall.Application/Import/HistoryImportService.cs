@@ -221,8 +221,10 @@ public sealed class HistoryImportService(ITriviaDb db, TimeProvider clock, ILogg
         Set(p.Country, hp.Country ?? p.Country, v => p.Country = v);
         Set(p.FromYear, hp.FromYear ?? p.FromYear, v => p.FromYear = v);
         Set(p.ToYear, hp.ToYear ?? p.ToYear, v => p.ToYear = v);
+        // A pick number belongs to its draft: when the record moves him to another year without one, the old number goes.
+        var sameDraft = hp.DraftYear is null || hp.DraftYear == p.DraftYear;
+        Set(p.DraftNumber, hp.DraftNumber ?? (sameDraft ? p.DraftNumber : null), v => p.DraftNumber = v);
         Set(p.DraftYear, hp.DraftYear ?? p.DraftYear, v => p.DraftYear = v);
-        Set(p.DraftNumber, hp.DraftNumber ?? p.DraftNumber, v => p.DraftNumber = v);
         Set(p.IsHallOfFame, hp.HallOfFame, v => p.IsHallOfFame = v);
         // The nightly roster sets the number a current player wears; the record only fills a gap.
         Set(p.JerseyNumber, p.JerseyNumber ?? hp.JerseyNumber, v => p.JerseyNumber = v);

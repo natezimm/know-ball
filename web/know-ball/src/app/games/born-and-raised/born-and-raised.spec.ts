@@ -19,9 +19,9 @@ const akron = { state: 'OH', stateName: 'Ohio', place: 'Akron' };
 
 describe('Born and Raised', () => {
   it('labels the college, so a school named for a state does not read as a birthplace', () => {
-    expect(playerFacts({ ...player(1, 'Tom Van Arsdale'), position: 'G-F', fromYear: 1965, toYear: 1976, college: 'Indiana' }))
-      .toBe('G-F · 1965–1976 · College: Indiana');
-    expect(playerFacts(player(2, 'Kevin Garnett'))).toBe('G · 2004–2026');
+    expect(playerFacts({ ...player(1, 'Tom Van Arsdale'), position: 'G-F', fromYear: 1965, toYear: 1976, college: 'Indiana' }, 'nba', '2026-12-22'))
+      .toBe('G-F · 1965–1977 · College: Indiana');
+    expect(playerFacts(player(2, 'Kevin Garnett'), 'nfl', '2026-12-22')).toBe('G · 2004–2026');
   });
 
   describe('rounds', () => {

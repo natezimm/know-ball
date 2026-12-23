@@ -41,6 +41,11 @@ const ROWS = [[...'qwertyuiop'], [...'asdfghjkl'], ['Enter', ...'zxcvbnm', 'Back
     .key:hover { filter: brightness(.96); }
     .key:active { transform: translateY(1px); }
     .key.wide { flex-grow: 1.6; max-width: 70px; font-size: var(--fs-xs); letter-spacing: 0; }
+    /* "ENTER" in full needs more of the row on the narrowest phones. */
+    @media (max-width: 400px) {
+      .keys { gap: 4px; }
+      .key.wide { flex-grow: 2.3; letter-spacing: -.03em; }
+    }
     .key.correct { background: var(--ok); color: var(--ok-ink); }
     .key.present { background: var(--close) var(--clue-stripes); color: var(--close-ink); }
     .key.absent { background: var(--miss); border-color: var(--miss-line); color: var(--miss-ink); }

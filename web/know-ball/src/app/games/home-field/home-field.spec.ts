@@ -6,7 +6,7 @@ import { GuessRecord } from '../../core/game-api';
 import { gameState } from '../../core/testing';
 import { mapLatLon, mapPoint } from '../born-and-raised/projection';
 import { MAP_HEIGHT, MAP_WIDTH } from '../born-and-raised/us-map';
-import { HomeField, HomeFieldFeedback, HomeFieldPayload, homeFieldRounds, pinPlace, pinPoint, placeName, shareMarks, venueFacts } from './home-field';
+import { HomeField, ZOOM, HomeFieldFeedback, HomeFieldPayload, homeFieldRounds, pinPlace, pinPoint, placeName, shareMarks, venueFacts } from './home-field';
 
 const payload: HomeFieldPayload = {
   venues: [
@@ -110,6 +110,29 @@ describe('Home Field', () => {
       // The last venue's pin and the player's stay up until the next pin is aimed.
       expect(el.querySelectorAll('.map .tag').length).toBe(1);
       expect(el.querySelectorAll('.map .mine').length).toBe(1);
+    });
+
+    it('zooms in on the first tap, so a second one can fine-tune the pin, and out again', async () => {
+      await open();
+      const at = mapPoint(41.9, -87.6);
+      await tapAt(at.x, at.y);
+      const [x, y, width] = svg().getAttribute('viewBox')!.split(' ').map(Number);
+      expect(width).toBeCloseTo(MAP_WIDTH / ZOOM, 5);
+
+      // Thirty pixels to the right is now ten map units, and the map holds still.
+      const box = svg().getAttribute('viewBox');
+      await tapAt((at.x - x) * ZOOM + 30, (at.y - y) * ZOOM);
+      expect(svg().getAttribute('viewBox')).toBe(box);
+      el.querySelector<HTMLButtonElement>('.drop-row .kb-btn')!.click();
+      const request = http.expectOne('/api/home-field/7/guess');
+      expect(pinPoint(request.request.body.place)!.x).toBeCloseTo(at.x + 10, 0);
+      request.flush({ error: 'no' }, { status: 400, statusText: 'Bad Request' });
+      await fixture.whenStable();
+
+      el.querySelector<HTMLButtonElement>('.whole')!.click();
+      await fixture.whenStable();
+      expect(svg().getAttribute('viewBox')).toBe(`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`);
+      expect(el.querySelector('.aim')).not.toBeNull();
     });
 
     it('moves the pin with the arrow keys and drops it with Enter', async () => {

@@ -45,7 +45,7 @@ public static partial class SiteShell
         ["wrong-locker"] = new("Wrong Locker — Know Ball", "Four players, one locker room, and one who does not belong. Find him in five rooms before your third miss. A new NBA, NFL, MLB and NHL puzzle every day.", "wrong-locker"),
         ["draft-class"] = new("Draft Class — Know Ball", "Five players from one draft class. Put them back in the order they were picked, in three tries. A new NBA, NFL, MLB and NHL puzzle every day.", "draft-class"),
         ["born-and-raised"] = new("Born and Raised — Know Ball", "Five players, one map. Tap the state or province each one was born in. A new NBA, NFL, MLB and NHL puzzle every day.", "born-and-raised"),
-        ["who-had-more"] = new("Who Had More — Know Ball", "Two players, one stat. Tap the one who had more, ten times in a row if you can. A new NBA, NFL, MLB and NHL puzzle every day.", "who-had-more"),
+        ["who-had-more"] = new("Who Had More — Know Ball", "Two players, one stat. Tap the one who had more, ten out of ten if you can. A new NBA, NFL, MLB and NHL puzzle every day.", "who-had-more"),
         ["home-field"] = new("Home Field — Know Ball", "Five arenas, stadiums and ballparks. Drop a pin where each one stands. A new NBA, NFL, MLB and NHL puzzle every day.", "home-field"),
         ["numbers-dont-lie"] = new("Numbers Don't Lie — Know Ball", "Five questions about sports records, nicknames, famous numbers and history. A new quiz every day.", "numbers-dont-lie"),
     };

@@ -155,13 +155,18 @@ public class WhoHadMoreGameTests : IDisposable
     }
 
     [Fact]
-    public async Task Right_picks_score_until_the_first_miss_ends_the_day_and_five_win_it()
+    public async Task Right_picks_score_until_the_second_miss_ends_the_day_and_five_win_it()
     {
         var (service, _) = Engine();
         var state = (await service.GetDailyAsync(Slug, Me, CancellationToken.None)).Result!;
         var secret = Secret(state.PuzzleId);
 
-        for (var round = 0; round < 5; round++)
+        // The first miss costs a life, not the day.
+        var slip = (await service.GuessPlaceAsync(Slug, state.PuzzleId, Loser(secret.Rounds[0]), Me, CancellationToken.None)).Result!;
+        Assert.Equal(GameStatus.Playing, slip.Status);
+        Assert.Null(slip.Answer);
+
+        for (var round = 1; round < 6; round++)
         {
             state = (await service.GuessPlaceAsync(Slug, state.PuzzleId, Winner(secret.Rounds[round]), Me, CancellationToken.None)).Result!;
             Assert.Equal(GameStatus.Playing, state.Status);
@@ -173,12 +178,12 @@ public class WhoHadMoreGameTests : IDisposable
         }
         Assert.Null(state.Answer);
 
-        var missed = await service.GuessPlaceAsync(Slug, state.PuzzleId, Loser(secret.Rounds[5]), Me, CancellationToken.None);
+        var missed = await service.GuessPlaceAsync(Slug, state.PuzzleId, Loser(secret.Rounds[6]), Me, CancellationToken.None);
         Assert.Equal(GameStatus.Won, missed.Result!.Status);
         Assert.False(missed.Result.Guesses[^1].Correct);
         Assert.Equal(10, missed.Result.Answer!["rounds"]!.AsArray().Count);
 
-        var after = await service.GuessPlaceAsync(Slug, state.PuzzleId, Winner(secret.Rounds[6]), Me, CancellationToken.None);
+        var after = await service.GuessPlaceAsync(Slug, state.PuzzleId, Winner(secret.Rounds[7]), Me, CancellationToken.None);
         Assert.Equal(GameFailure.Conflict, after.Failure);
 
         var stats = (await service.GetStatsAsync(Me, CancellationToken.None)).Single(s => s.Game == Slug && s.League == "nba");
@@ -187,7 +192,7 @@ public class WhoHadMoreGameTests : IDisposable
     }
 
     [Fact]
-    public async Task A_miss_before_five_loses_and_ten_right_is_perfect()
+    public async Task Two_misses_before_five_lose_and_ten_right_is_perfect()
     {
         var (service, _) = Engine();
         var state = (await service.GetDailyAsync(Slug, Me, CancellationToken.None)).Result!;
@@ -196,6 +201,8 @@ public class WhoHadMoreGameTests : IDisposable
         for (var round = 0; round < 4; round++)
             state = (await service.GuessPlaceAsync(Slug, state.PuzzleId, Winner(secret.Rounds[round]), Me, CancellationToken.None)).Result!;
         state = (await service.GuessPlaceAsync(Slug, state.PuzzleId, Loser(secret.Rounds[4]), Me, CancellationToken.None)).Result!;
+        Assert.Equal(GameStatus.Playing, state.Status);
+        state = (await service.GuessPlaceAsync(Slug, state.PuzzleId, Loser(secret.Rounds[5]), Me, CancellationToken.None)).Result!;
         Assert.Equal(GameStatus.Lost, state.Status);
 
         const string other = "player-two-5678";
@@ -244,6 +251,26 @@ public class WhoHadMoreGameTests : IDisposable
         // The passer whose stats start years after his roster lines is never in it.
         var early = ctx.Players.Single(p => p.ExternalId == "early").Id;
         Assert.DoesNotContain(secret.Rounds, r => r.PlayerIds.Contains(early));
+    }
+
+    [Fact]
+    public void A_player_still_adding_to_his_total_is_not_put_just_behind_another()
+    {
+        var points = StatCategory.For("nba").Single(s => s.Key == "nba:pts");
+        var games = StatCategory.For("nba").Single(s => s.Key == "nba:gp");
+        var best = StatCategory.For("nba").Single(s => s.Key == "nba:best");
+        // 20 a game over 80 games a season: 1,600 points a year, so about 500 in the month a puzzle can wait.
+        Career Scorer(int from, int to) => new(new Player { FullName = "P" },
+            Enumerable.Range(from, to - from + 1).Select(y => new SeasonLine(y, 80, 20, 5, 5, new Dictionary<string, double>())).ToList(), 0);
+        var active = Scorer(2020, 2026);
+        var retired = Scorer(2008, 2015);
+
+        Assert.False(WhoHadMoreGame.LeadHolds(points, (active, 11200), (retired, 11500), 2026));
+        Assert.True(WhoHadMoreGame.LeadHolds(points, (active, 11200), (retired, 12800), 2026));
+        Assert.False(WhoHadMoreGame.LeadHolds(games, (retired, 580), (active, 560), 2026));
+        // The one behind has retired, so his number never moves; nor does a stat that is not a running total.
+        Assert.True(WhoHadMoreGame.LeadHolds(points, (retired, 11200), (active, 11500), 2026));
+        Assert.True(WhoHadMoreGame.LeadHolds(best, (active, 20), (retired, 22), 2026));
     }
 
     [Fact]

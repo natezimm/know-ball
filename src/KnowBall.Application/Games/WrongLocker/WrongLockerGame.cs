@@ -233,8 +233,10 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
                 var (from, to) = (three.Min(p => p.First), three.Max(p => p.Last));
                 var middle = three.Average(p => p.Middle);
                 var franchise = kind == LockerKinds.Season ? FranchiseOf(link, three[0]) : null;
+                var school = kind == LockerKinds.College ? SchoolStem(three[0].Labels[link]) : null;
                 var candidates = free
-                    .Where(p => !three.Contains(p) && !p.Links.Contains(link) && Knows(p, kind) && (franchise is null || !p.Links.Contains(franchise)))
+                    .Where(p => !three.Contains(p) && !p.Links.Contains(link) && Knows(p, kind) && (franchise is null || !p.Links.Contains(franchise))
+                                && (school is null || p.School != school))
                     // The odd one out played in the same years as the three, so his era gives nothing away.
                     .Where(p => !sameEra || SameEra(p, from, to, middle))
                     .OrderByDescending(p => SameEra(p, from, to, middle))
@@ -243,7 +245,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
                 foreach (var odd in candidates)
                 {
                     if (!IsClear(three.Select(p => (ISet<string>)p.Links).ToList(), odd.Links, link)) continue;
-                    var answer = new LockerAnswer(odd.Ref, kind, link, Describe(link, three[0], context.League.Code), three[0].Logos.GetValueOrDefault(link));
+                    var answer = new LockerAnswer(odd.Ref, kind, link, Describe(link, three[0].Labels[link]), three[0].Logos.GetValueOrDefault(link));
                     return (answer, [.. three, odd]);
                 }
             }
@@ -289,9 +291,22 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
     private static string? FranchiseOf(string seasonLink, Person member) =>
         member.Franchises.TryGetValue(seasonLink, out var franchise) ? franchise : null;
 
-    private static string Describe(string link, Person member, string league) => member.Labels[link] switch
+    /// <summary>
+    /// A school's name without its bracket, lower case: "miami" for both "Miami" and "Miami (FL)". The records write one
+    /// school both ways, so an odd player whose school might be the three's is never used.
+    /// </summary>
+    internal static string SchoolStem(string school) => school.Split('(')[0].Trim().ToLowerInvariant();
+
+    /// <summary>A school as a sentence names it: the NHL's "Univ. of Michigan" is "the University of Michigan".</summary>
+    private static string SchoolName(string label)
     {
-        var label when link.StartsWith(LockerKinds.College + ":", StringComparison.Ordinal) => $"All three went to {label}.",
+        var name = label.Replace("Univ.", "University", StringComparison.Ordinal);
+        return name.StartsWith("University of ", StringComparison.Ordinal) ? $"the {name}" : name;
+    }
+
+    internal static string Describe(string link, string text) => text switch
+    {
+        var label when link.StartsWith(LockerKinds.College + ":", StringComparison.Ordinal) => $"All three went to {SchoolName(label)}.",
         var label when link.StartsWith(LockerKinds.Draft + ":", StringComparison.Ordinal) => $"All three were drafted in {label}.",
         var label when link.StartsWith(LockerKinds.Season + ":", StringComparison.Ordinal) => $"All three played for the {label}.",
         var label => $"All three won {label}.",
@@ -299,10 +314,12 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
 
     /// <param name="Links">Everything this player could be grouped by, link and softer links alike.</param>
     /// <param name="Labels">Each groupable link in words.</param>
+    /// <param name="School">His school's <see cref="SchoolStem"/>; null when none is on record.</param>
     /// <param name="Franchises">For each team-season link, the link of that team's franchise.</param>
     private sealed record Person(
         int Id, string Name, string? HeadshotUrl, double Popularity, bool HasCollege, bool HasDraft, int First, int Last,
-        HashSet<string> Links, Dictionary<string, string> Labels, Dictionary<string, string> Franchises, Dictionary<string, string> Logos)
+        HashSet<string> Links, Dictionary<string, string> Labels, Dictionary<string, string> Franchises, Dictionary<string, string> Logos,
+        string? School)
     {
         public LockerPlayer Ref => new(Id, Name, HeadshotUrl);
         /// <summary>Whether his playing years are on record, so his era can be compared.</summary>
@@ -401,7 +418,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
             var first = seasons.Count > 0 ? seasons.Min(s => s.Season) : p.FromYear ?? p.DraftYear ?? 0;
             var last = seasons.Count > 0 ? seasons.Max(s => s.Season) : p.ToYear ?? first;
             people.Add(new Person(p.Id, p.FullName, p.HeadshotUrl, p.Popularity, college is not null, p.DraftYear is not null,
-                first, last, links, labels, franchises, logos));
+                first, last, links, labels, franchises, logos, college is null ? null : SchoolStem(college)));
         }
         return people;
     }
