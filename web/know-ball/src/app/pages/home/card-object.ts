@@ -107,6 +107,18 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
           <g class="flag"><line x1="96" y1="8" x2="96" y2="38" /><path d="M96 8l20 6-20 6z" /></g>
         </svg>
       }
+      @case ('both-benches') {
+        <svg class="nine" viewBox="0 0 64 64">
+          @for (j of [0, 1, 2]; track j) {
+            <circle [attr.cx]="27 + j * 14" cy="7" r="5" class="tm" [class.alt]="j % 2" />
+            <circle cx="7" [attr.cy]="27 + j * 14" r="5" class="tm" [class.alt]="(j + 1) % 2" />
+          }
+          @for (k of [0, 1, 2, 3, 4, 5, 6, 7, 8]; track k) {
+            <rect [attr.x]="21 + (k % 3) * 14" [attr.y]="21 + (k - (k % 3)) / 3 * 14" width="12" height="12" rx="2" class="sq" [class.on]="k === 0 || k === 4 || k === 5 || k === 7" />
+          }
+        </svg>
+        <span class="plank"></span>
+      }
       @case ('numbers-dont-lie') {
         <span class="ticker"><span class="track">@for (n of famous; track $index) {<b>{{ n }}</b>}@for (n of famous; track $index) {<b>{{ n }}</b>}</span></span>
       }
@@ -237,6 +249,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .flag path { fill: var(--red); transform-origin: 96px 14px; transition: transform var(--dur-base) var(--ease-spring); }
     :host-context(.card:hover) .flag path { transform: skewY(-12deg) scaleX(1.1); }
 
+    /* Both Benches: a nine-square grid with team badges, over the slats of a bench. The grid tips on hover. */
+    .nine { position: absolute; right: 14px; top: 12px; width: 76px; transform: rotate(3deg); }
+    .tm { fill: var(--red); stroke: var(--print-navy); stroke-width: 1.2; } .tm.alt { fill: var(--navy); }
+    .sq { fill: var(--surface-2); stroke: var(--navy); stroke-width: 1.2; } .sq.on { fill: var(--mustard); }
+    .plank { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; border-radius: 0 0 var(--radius-sm) var(--radius-sm); opacity: .8;
+      background: repeating-linear-gradient(90deg, transparent 0 46px, rgb(0 0 0 / .25) 46px 48px), var(--board-wood); }
+    :host-context(.card:hover) .nine { transform: rotate(-3deg) scale(1.05); }
+
     /* Numbers Don't Lie: a scoreboard with a marquee border and famous numbers. They roll by on hover. */
     .ticker { position: absolute; left: 12px; right: 12px; top: 12px; height: 40px; display: flex; align-items: center; overflow: hidden;
       background: #05080f; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 2px rgb(224 165 38 / .4); outline: 3px dotted rgb(255 182 39 / .5); outline-offset: 2px; }
@@ -268,6 +288,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       .big-no { font-size: 64px; opacity: .35; }
       .map { width: 110px; }
       .park { width: 84px; }
+      .nine { width: 60px; }
       .grade { right: 12px; top: 20px; font-size: var(--fs-xl); }
     }
   `,

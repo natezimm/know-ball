@@ -4,6 +4,7 @@ using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.BornAndRaised;
 using KnowBall.Application.Games.WhoHadMore;
 using KnowBall.Application.Games.HomeField;
+using KnowBall.Application.Games.BothBenches;
 using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.DraftClass;
 using KnowBall.Application.Games.ScoutingReport;
@@ -58,6 +59,9 @@ public static class DependencyInjection
         // The venue list is read once, from the assembly.
         services.AddScoped<HomeFieldGame>(_ => new HomeFieldGame());
         services.AddScoped<IGame>(sp => sp.GetRequiredService<HomeFieldGame>());
+        services.AddScoped<BothBenchesGame>();
+        services.AddScoped<IGame>(sp => sp.GetRequiredService<BothBenchesGame>());
+        services.AddScoped<BothBenchesCrowd>();
         services.AddScoped<GameRegistry>();
         services.AddSingleton<PuzzleCalendar>();
         services.AddScoped<PuzzleScheduler>();

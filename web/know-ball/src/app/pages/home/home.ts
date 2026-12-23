@@ -23,7 +23,7 @@ interface GameCard {
   daily?: GameSlug;
   /** A daily that counts misses rather than guesses (Team Photo), whose today entry reports misses. */
   limitsMisses?: boolean;
-  /** A daily scored in points (Born and Raised), whose today entry reports points. */
+  /** A daily scored in points (Born and Raised, Both Benches), whose today entry reports points. */
   scoresPoints?: boolean;
   /** The daily quiz, whose state for today is remembered by this browser rather than listed by the API. */
   quiz?: boolean;
@@ -39,7 +39,7 @@ interface Edition {
   status: PuzzleStatus;
 }
 
-const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'];
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen'];
 
 @Component({
   selector: 'app-home',
@@ -341,6 +341,10 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     .grid > .card.g-home-field { background: repeating-linear-gradient(90deg, rgb(47 107 58 / .1) 0 18px, transparent 18px 36px), var(--surface); }
     .g-home-field h2, .g-home-field p { padding-right: 96px; }
 
+    /* Both Benches: a grid on a bench. */
+    .grid > .card.g-both-benches { padding-bottom: 30px; }
+    .g-both-benches h2, .g-both-benches p { padding-right: 84px; }
+
     /* Numbers Don't Lie: a scoreboard with an LED ticker of famous numbers. */
     .grid > .card.g-numbers-dont-lie { background: var(--bar-bg); color: var(--bar-ink); border-color: var(--mustard); padding-top: 64px; }
     .g-numbers-dont-lie .no { color: var(--mustard); }
@@ -348,7 +352,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 
     @media (max-width: 500px) {
       .g-letter-jacket h2, .g-letter-jacket p { padding-right: 64px; }
-      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p, .g-who-had-more p, .g-home-field p { padding-right: 0; }
+      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p, .g-who-had-more p, .g-home-field p, .g-both-benches p { padding-right: 0; }
       .g-home-field h2 { padding-right: 76px; }
       .g-trophy-room h2 { padding-right: 80px; }
       .g-pass-it-on h2 { padding-right: 80px; }
@@ -414,6 +418,10 @@ export class Home {
     {
       name: 'Home Field', kind: 'Daily', link: '/home-field', daily: 'home-field', trim: 'var(--red)', scoresPoints: true,
       blurb: 'Five arenas, stadiums and ballparks. Drop a pin where each one stands.',
+    },
+    {
+      name: 'Both Benches', kind: 'Daily', link: '/both-benches', daily: 'both-benches', trim: 'var(--red)', scoresPoints: true,
+      blurb: 'Three teams across, three down. Fill each square with a player who played for both.',
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },

@@ -448,6 +448,45 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Both_benches_takes_a_player_per_square_and_shows_the_crowd_only_after()
+    {
+        var client = NewPlayer();
+        var daily = await Json(await client.GetAsync("/api/both-benches/daily"));
+        var puzzleId = daily.GetProperty("puzzleId").GetInt32();
+        var payload = daily.GetProperty("payload");
+        Assert.Equal(("both-benches", 9, 3, 3), (daily.GetProperty("game").GetString(), daily.GetProperty("maxGuesses").GetInt32(),
+            payload.GetProperty("rows").GetArrayLength(), payload.GetProperty("columns").GetArrayLength()));
+        Assert.Equal(JsonValueKind.Null, daily.GetProperty("answer").ValueKind);
+
+        var secret = JsonDocument.Parse(await Db(async db => (await db.Puzzles.AsNoTracking().SingleAsync(p => p.Id == puzzleId)).SecretJson)).RootElement;
+        var fits = secret.GetProperty("squares")[0].GetProperty("best")[0].GetProperty("playerId").GetInt32();
+
+        // A name with no square, or a square off the grid, is turned away.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/both-benches/{puzzleId}/guess", new { playerId = fits })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/both-benches/{puzzleId}/guess", new { playerId = fits, square = 9 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync($"/api/both-benches/{puzzleId}/crowd")).StatusCode);
+
+        var filled = await Json(await client.PostAsJsonAsync($"/api/both-benches/{puzzleId}/guess", new { playerId = fits, square = 0, requestId = Guid.NewGuid() }));
+        var guess = filled.GetProperty("guesses")[0];
+        Assert.Equal(("0", true), (guess.GetProperty("place").GetString(), guess.GetProperty("correct").GetBoolean()));
+        // The same player cannot fill a second square.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/both-benches/{puzzleId}/guess", new { playerId = fits, square = 1 })).StatusCode);
+
+        // Stopping keeps the one square: a point, not enough to win.
+        var stopped = await Json(await client.PostAsync($"/api/both-benches/{puzzleId}/give-up", null));
+        Assert.Equal("lost", stopped.GetProperty("status").GetString());
+        Assert.Equal(9, stopped.GetProperty("answer").GetProperty("squares").GetArrayLength());
+
+        var crowd = await Json(await client.GetAsync($"/api/both-benches/{puzzleId}/crowd"));
+        // First to finish: nobody to compare with yet, so no plays, no score and no share.
+        Assert.Equal((0, 0, 0), (crowd.GetProperty("plays").GetInt32(), crowd.GetProperty("deepCuts").GetInt32(), crowd.GetProperty("squares")[0].GetProperty("percent").GetInt32()));
+        Assert.Equal(fits, crowd.GetProperty("squares")[0].GetProperty("mine").GetProperty("playerId").GetInt32());
+
+        var today = await Json(await client.GetAsync("/api/me/today"));
+        Assert.Equal(1, today.EnumerateArray().Single(t => t.GetProperty("game").GetString() == "both-benches" && t.GetProperty("league").GetString() == "nba").GetProperty("guesses").GetInt32());
+    }
+
+    [Fact]
     public async Task Pass_it_on_keeps_the_chain_back_until_the_end_and_links_are_free()
     {
         var client = NewPlayer();
@@ -665,7 +704,8 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
              "draft-class nba", "draft-class nfl", "draft-class mlb", "draft-class nhl",
              "born-and-raised nba", "born-and-raised nfl", "born-and-raised mlb", "born-and-raised nhl",
              "who-had-more nba", "who-had-more nfl", "who-had-more mlb", "who-had-more nhl",
-             "home-field nba", "home-field nfl", "home-field mlb", "home-field nhl"],
+             "home-field nba", "home-field nfl", "home-field mlb", "home-field nhl",
+             "both-benches nba", "both-benches nfl", "both-benches mlb", "both-benches nhl"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));
     }
 

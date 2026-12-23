@@ -19,7 +19,7 @@ public static partial class SiteShell
     public static readonly IReadOnlySet<string> PageSegments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "", "about", "stats", "letter-jacket", "scouting-report", "career-path", "back-of-the-card", "team-photo",
-        "pass-it-on", "trophy-room", "wrong-locker", "draft-class", "born-and-raised", "who-had-more", "home-field", "numbers-dont-lie", "mockups",
+        "pass-it-on", "trophy-room", "wrong-locker", "draft-class", "born-and-raised", "who-had-more", "home-field", "both-benches", "numbers-dont-lie", "mockups",
         // Retired addresses the app sends home: the photo game and the old admin page.
         "whos-that", "admin",
     };
@@ -47,6 +47,7 @@ public static partial class SiteShell
         ["born-and-raised"] = new("Born and Raised — Know Ball", "Five players, one map. Tap the state or province each one was born in. A new NBA, NFL, MLB and NHL puzzle every day.", "born-and-raised"),
         ["who-had-more"] = new("Who Had More — Know Ball", "Two players, one stat. Tap the one who had more, ten out of ten if you can. A new NBA, NFL, MLB and NHL puzzle every day.", "who-had-more"),
         ["home-field"] = new("Home Field — Know Ball", "Five arenas, stadiums and ballparks. Drop a pin where each one stands. A new NBA, NFL, MLB and NHL puzzle every day.", "home-field"),
+        ["both-benches"] = new("Both Benches — Know Ball", "Three teams across, three down. Fill each square with a player who played for both, and see how rare your picks were. A new NBA, NFL, MLB and NHL grid every day.", "both-benches"),
         ["numbers-dont-lie"] = new("Numbers Don't Lie — Know Ball", "Five questions about sports records, nicknames, famous numbers and history. A new quiz every day.", "numbers-dont-lie"),
     };
 

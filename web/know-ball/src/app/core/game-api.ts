@@ -2,9 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type GameSlug = 'letter-jacket' | 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised' | 'who-had-more' | 'home-field';
+export type GameSlug = 'letter-jacket' | 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised' | 'who-had-more' | 'home-field' | 'both-benches';
 /** The dailies scored in points rather than guesses: every finished day has a score, out of the game's maxGuesses. */
-export const POINT_GAMES: ReadonlySet<string> = new Set<GameSlug>(['born-and-raised', 'who-had-more', 'home-field']);
+export const POINT_GAMES: ReadonlySet<string> = new Set<GameSlug>(['born-and-raised', 'who-had-more', 'home-field', 'both-benches']);
 /** The dailies with several answers, which count misses rather than guesses, and what a clean sweep is called in each. */
 export const MISS_GAME_SWEEPS: Readonly<Record<string, string>> = { 'team-photo': 'Full photo', 'pass-it-on': 'Chain complete', 'trophy-room': 'Full shelf', 'wrong-locker': 'All five found' };
 export const MISS_GAMES: ReadonlySet<string> = new Set(Object.keys(MISS_GAME_SWEEPS));
@@ -25,7 +25,7 @@ export interface GuessRecord<TFeedback = unknown> {
   feedback: TFeedback | null;
   /** Only sent as false, for a wrong guess that does not count as a miss (a bench player in Team Photo). */
   miss?: boolean;
-  /** The code guessed in a points game: a state's postal code in Born and Raised, the side picked ("A" or "B") in Who Had More, a pin's "lat,lon" in Home Field; absent in the player games. */
+  /** The code guessed in a points game: a state's postal code in Born and Raised, the side picked ("A" or "B") in Who Had More, a pin's "lat,lon" in Home Field, the square ("0" to "8") in Both Benches; absent in the player games. */
   place?: string;
   /** The id the guess was sent with, so a client can tell whether a retried guess was saved. */
   requestId?: string | null;
@@ -63,6 +63,21 @@ export interface GameState<TPayload = unknown, TClues = unknown, TFeedback = unk
   gaveUp?: boolean;
 }
 
+/** Both Benches: what everyone else named, square by square, and this player's deep cuts score (out of 900). `plays` leaves out their own grid. */
+export interface GridCrowd {
+  plays: number;
+  deepCuts: number;
+  squares: { square: number; filled: number; mine: CrowdPick | null; percent: number; popular: CrowdPick[] }[];
+}
+
+/** A name in a Both Benches square and how many other finished grids named it there. */
+export interface CrowdPick {
+  playerId: number;
+  name: string;
+  headshotUrl: string | null;
+  count: number;
+}
+
 export interface PuzzleAnswer {
   playerId: number;
   name: string;
@@ -88,11 +103,11 @@ export interface GameStats {
   bestStreak: number;
   /** Wins by number of guesses; index 0 is a first-guess win. */
   distribution: number[];
-  /** Born and Raised and Who Had More: points over every finished daily, losses too; null for the other games. */
+  /** Born and Raised, Who Had More and Both Benches: points over every finished daily, losses too; null for the other games. */
   totalPoints?: number | null;
 }
 
-/** One finished daily, for the recent results on the stats page. `guesses` counts misses in Team Photo and points in Born and Raised and Who Had More. */
+/** One finished daily, for the recent results on the stats page. `guesses` counts misses in Team Photo and points in Born and Raised, Who Had More and Both Benches. */
 export interface HistoryEntry {
   game: GameSlug;
   league: League;
@@ -155,6 +170,16 @@ export class GameApi {
   /** Who Had More: a side of the matchup, "A" for the left player or "B" for the right. */
   guessPick(game: GameSlug, puzzleId: number, pick: string, requestId?: string): Observable<GameState> {
     return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { pick, requestId });
+  }
+
+  /** Both Benches: a player for one square of the grid, numbered 0 to 8 across the rows. */
+  guessSquare(game: GameSlug, puzzleId: number, square: number, playerId: number, requestId?: string): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { square, playerId, requestId });
+  }
+
+  /** Both Benches: what every finished grid named, once this player has finished it. */
+  bothBenchesCrowd(puzzleId: number): Observable<GridCrowd> {
+    return this.http.get<GridCrowd>(`/api/both-benches/${puzzleId}/crowd`);
   }
 
   /** A try at the whole order, in a game played by ordering its players (Draft Class). */

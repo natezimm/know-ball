@@ -110,6 +110,16 @@ export class GameStore {
     this.submit(state, this.api.guessPick(state.game, state.puzzleId, side, this.pending.requestId), 'Retry your pick');
   }
 
+  /** Both Benches: names a player for one square. */
+  guessSquare(square: number, playerId: number): void {
+    const state = this.state();
+    if (!state || this.over() || this.busy()) return;
+    const key = `square:${square}:${playerId}`;
+    if (this.pending?.puzzleId !== state.puzzleId || this.pending?.key !== key)
+      this.pending = { puzzleId: state.puzzleId, key, requestId: crypto.randomUUID() };
+    this.submit(state, this.api.guessSquare(state.game, state.puzzleId, square, playerId, this.pending.requestId), 'Retry your guess');
+  }
+
   /** A try at the whole order, in a game played that way (Draft Class): the puzzle's player ids, first pick first. */
   order(playerIds: number[]): void {
     const state = this.state();

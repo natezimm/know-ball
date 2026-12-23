@@ -10,6 +10,7 @@ const passItOn = () => import('./games/pass-it-on/pass-it-on').then((m) => m.Pas
 const trophyRoom = () => import('./games/trophy-room/trophy-room').then((m) => m.TrophyRoom);
 const wrongLocker = () => import('./games/wrong-locker/wrong-locker').then((m) => m.WrongLocker);
 const draftClass = () => import('./games/draft-class/draft-class').then((m) => m.DraftClass);
+const bothBenches = () => import('./games/both-benches/both-benches').then((m) => m.BothBenches);
 const bornAndRaised = () => import('./games/born-and-raised/born-and-raised').then((m) => m.BornAndRaised);
 const whoHadMore = () => import('./games/who-had-more/who-had-more').then((m) => m.WhoHadMore);
 const homeField = () => import('./games/home-field/home-field').then((m) => m.HomeField);
@@ -444,6 +445,42 @@ export const routes: Routes = [
     loadComponent: homeField,
   },
   { path: 'home-field/puzzle/:puzzleId', title: 'Home Field — Know Ball', data: archive, loadComponent: homeField },
+  {
+    path: 'both-benches',
+    title: 'Both Benches — Know Ball',
+    data: {
+      description: 'Both Benches: three NBA teams across, three down. Fill each square with a player who played for both. A new grid every day.',
+    } satisfies PageMetaData,
+    loadComponent: bothBenches,
+  },
+  {
+    path: 'both-benches/nfl',
+    title: 'Both Benches NFL — Know Ball',
+    data: {
+      league: 'nfl',
+      description: 'Both Benches NFL: three NFL teams across, three down. Fill each square with a player who played for both. A new grid every day.',
+    } satisfies PageMetaData & { league: 'nfl' },
+    loadComponent: bothBenches,
+  },
+  {
+    path: 'both-benches/mlb',
+    title: 'Both Benches MLB — Know Ball',
+    data: {
+      league: 'mlb',
+      description: 'Both Benches MLB: three MLB teams across, three down. Fill each square with a player who played for both. A new grid every day.',
+    } satisfies PageMetaData & { league: 'mlb' },
+    loadComponent: bothBenches,
+  },
+  {
+    path: 'both-benches/nhl',
+    title: 'Both Benches NHL — Know Ball',
+    data: {
+      league: 'nhl',
+      description: 'Both Benches NHL: three NHL teams across, three down. Fill each square with a player who played for both. A new grid every day.',
+    } satisfies PageMetaData & { league: 'nhl' },
+    loadComponent: bothBenches,
+  },
+  { path: 'both-benches/puzzle/:puzzleId', title: 'Both Benches — Know Ball', data: archive, loadComponent: bothBenches },
   {
     path: 'mockups',
     title: 'Mockups — Know Ball',

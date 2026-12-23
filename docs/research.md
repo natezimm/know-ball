@@ -300,7 +300,7 @@ Ruled out because the name is in use for sports trivia:
 
 ## Naming the games
 
-Checked 2026-11-06 (Trophy Room and Wrong Locker on 2026-12-04, Who Had More on 2026-12-20) by web search for existing games and apps, and for US trademark records on public trademark
+Checked 2026-11-06 (Trophy Room and Wrong Locker on 2026-12-04, Who Had More and Both Benches on 2026-12-20) by web search for existing games and apps, and for US trademark records on public trademark
 mirrors (Justia, Markinton), which index USPTO filings. This is a practical check, not legal advice; a short review
 with a lawyer is worth it before any paid or ad-supported launch. Domains were not checked this time, because each game
 is a path on the Know Ball domain.
@@ -323,6 +323,9 @@ is a path on the Know Ball domain.
 | Who Had More | The higher-or-lower stat game | None found as a game or app (searched 2026-12-20); "who has more" appears as the title of single user-made quizzes. Higher-or-lower games exist under other names, so the rules are a genre | None found for WHO HAD MORE; the nearest is WHO HAS...? (serial 97063030), a different phrase | **Chosen** (2026-12-20) |
 | Home Field | The venue map game | Checked 2026-12-20: no trivia game or app by that name; stadium quizzes exist under other names | HOMEFIELD GAMES (serial 99173087, Home Field Games Inc., class 42, fantasy sports contest software) and HOMEFIELD (99521769, class 9/28 coaching apps and sports gear), both pending; none for trivia games | **Chosen** (2026-12-20) |
 | Ballpark Figure | The venue map game | "Ballpark" guessing apps exist; the name leaves out arenas | Many BALLPARK marks | Considered |
+| Jersey Swap | The two-team grid game | A "Jersey Swaps" app on the App Store (checked 2026-12-20) | Not searched | Ruled out |
+| Double Duty | The two-team grid game | No game found | Several DOUBLE DUTY filings (for example serials 71354588, 88138479, 77261293) | Ruled out (2026-12-20) |
+| Both Benches | The two-team grid game | None found as a game or app (searched 2026-12-20); team-grid games exist under other names, so the rules are a genre | None found for BOTH BENCHES; nearest are unrelated BENCH marks | **Chosen** (2026-12-20) |
 
 Rules that came out of this, for every game:
 
