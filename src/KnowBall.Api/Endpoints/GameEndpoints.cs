@@ -62,7 +62,7 @@ public static partial class GameEndpoints
             // The route has no {game} value, so the pause filter is told which game this is.
             .PausedWhenOff(BothBenchesGame.GameSlug)
             .WithName("BothBenchesCrowd")
-            .WithSummary("Both Benches: what every finished grid named in each square, and how rare this player's names were. Only once this player has finished the grid.");
+            .WithSummary("Both Benches: what every other finished grid named in each square, and how rare this player's names were. Only once this player has finished the grid.");
 
         games.MapPost($"/{Game}/{{puzzleId:int}}/order", (string game, int puzzleId, OrderRequest? request, HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async user => request?.Order is { } order

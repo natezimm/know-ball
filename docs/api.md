@@ -20,7 +20,7 @@ It identifies a browser, not an account. Errors the API reports itself have the 
 | `GET /api/{game}/archive` | Past dailies, newest first, with this player's result on each |
 | `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only. A past daily played from the archive counts toward played and wins; only dailies started on their own Eastern day count toward streaks |
 | `GET /api/me/history` | This player's latest 30 finished dailies across every game and league, newest first, for the stats page |
-| `GET /api/both-benches/{id}/crowd` | Both Benches only, once this player has finished that grid (409 before): what every finished grid named in each square and this player's deep cuts score |
+| `GET /api/both-benches/{id}/crowd` | Both Benches only, once this player has finished that grid (409 before): what every other finished grid named in each square and this player's deep cuts score |
 | `GET /api/me/today` | Where this player stands on each of today's puzzles, for the home page |
 | `GET /api/players/search?q=&league=&includeInactive=` | Autocomplete for the guess box (`league` defaults to `nba`) |
 
@@ -197,10 +197,10 @@ counted in `me/stats` by points as Born and Raised is. `give-up` stops the grid 
 scores the squares filled, so six or more still wins. The answer lists each square's `count` of players who fit and the
 five best known (`best`).
 
-`GET /api/both-benches/{puzzleId}/crowd` counts the right names in every finished result for the puzzle: `plays`, and
-for each square `filled`, this player's pick (`mine`) and the share of finished grids that named the same player there
+`GET /api/both-benches/{puzzleId}/crowd` counts the right names in every other player's finished result for the puzzle: `plays`, and
+for each square `filled`, this player's pick (`mine`) and the share of those grids that named the same player there
 (`percent`), and the three most named (`popular`). `deepCuts` adds 100 less `percent` for each square this player
-filled, out of 900. Dailies need every square to have at least three answers, one of them among the league's 800
+filled, out of 900. The first to finish gets `plays` 0 with every share and the score at 0, and the page shows neither. Dailies need every square to have at least three answers, one of them among the league's 800
 best-known players, and all nine squares fillable at once with a different player in each; a grid with the same six teams does not come round again within the scheduler's window while
 another can be made.
 

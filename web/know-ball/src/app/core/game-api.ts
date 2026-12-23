@@ -63,14 +63,14 @@ export interface GameState<TPayload = unknown, TClues = unknown, TFeedback = unk
   gaveUp?: boolean;
 }
 
-/** Both Benches: what everyone else named, square by square, and this player's deep cuts score (out of 900). */
+/** Both Benches: what everyone else named, square by square, and this player's deep cuts score (out of 900). `plays` leaves out their own grid. */
 export interface GridCrowd {
   plays: number;
   deepCuts: number;
   squares: { square: number; filled: number; mine: CrowdPick | null; percent: number; popular: CrowdPick[] }[];
 }
 
-/** A name in a Both Benches square and how many finished grids named it there. */
+/** A name in a Both Benches square and how many other finished grids named it there. */
 export interface CrowdPick {
   playerId: number;
   name: string;

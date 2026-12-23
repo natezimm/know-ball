@@ -204,13 +204,20 @@ const GRID = 'data:image/svg+xml,' + encodeURIComponent(
           </div>
         } @else {
           @if (crowd(); as c) {
-            <p class="deep"><b>{{ c.deepCuts }}</b> deep cuts · {{ c.plays }} {{ c.plays === 1 ? 'grid' : 'grids' }} finished today</p>
+            @if (c.plays) {
+              <p class="deep"><b>{{ c.deepCuts }}</b> deep cuts · {{ c.plays }} other {{ c.plays === 1 ? 'player' : 'players' }} finished this grid</p>
+            } @else {
+              <p class="first">You are the first to finish this grid. Come back later to see how rare your picks were.</p>
+            }
           }
           <ol class="answers" aria-label="Answers">
             @for (cell of sq; track cell.index) {
               <li>
                 <span class="kb-label">{{ cell.row.abbreviation }} × {{ cell.column.abbreviation }} · {{ answerCount(cell.index) }} fit</span>
                 <span class="list">{{ answerLine(cell.index) }}</span>
+                @if (popularLine(cell.index); as line) {
+                  <span class="list">{{ line }}</span>
+                }
               </li>
             }
           </ol>
@@ -270,6 +277,7 @@ const GRID = 'data:image/svg+xml,' + encodeURIComponent(
     .ask { display: grid; gap: var(--space-1); }
     .hint { margin: 0; color: var(--muted); }
     .stop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+    .first { margin: 0; }
     .deep { margin: 0; font-size: var(--fs-lg); }
     .deep b { font: 400 var(--fs-2xl)/1 var(--display); color: var(--red); }
     .answers { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -327,7 +335,7 @@ export class BothBenches {
   protected readonly shareRows = computed(() => {
     const rows = shareGrid(this.squares());
     const crowd = this.crowd();
-    return crowd ? [...rows, `Deep cuts ${crowd.deepCuts}`] : rows;
+    return crowd?.plays ? [...rows, `Deep cuts ${crowd.deepCuts}`] : rows;
   });
 
   /** What the last name was told. */
@@ -393,19 +401,26 @@ export class BothBenches {
   }
 
   protected crowdFor(square: number): { percent: number } | null {
-    const c = this.crowd()?.squares[square];
-    return c?.mine ? { percent: c.percent } : null;
+    const crowd = this.crowd();
+    const c = crowd?.squares[square];
+    return crowd?.plays && c?.mine ? { percent: c.percent } : null;
   }
 
   protected answerCount(square: number): number {
     return this.state()?.answer?.squares[square]?.count ?? 0;
   }
 
-  /** The names most players put in the square, with their share, else the best-known players who fit. */
-  protected answerLine(square: number): string {
+  /** The names most other players put in the square, with their share; null when nobody else filled it. */
+  protected popularLine(square: number): string | null {
     const crowd = this.crowd();
     const popular = crowd?.squares[square]?.popular ?? [];
-    if (crowd && popular.length) return 'Most named: ' + popular.map((p) => `${p.name} ${Math.round((100 * p.count) / Math.max(crowd.plays, 1))}%`).join(', ');
+    return crowd?.plays && popular.length
+      ? 'Most named: ' + popular.map((p) => `${p.name} ${Math.round((100 * p.count) / crowd.plays)}%`).join(', ')
+      : null;
+  }
+
+  /** The best-known players who fit the square. */
+  protected answerLine(square: number): string {
     const best = this.state()?.answer?.squares[square]?.best ?? [];
     return best.length ? 'Best known: ' + best.map((p) => p.name).join(', ') : 'Nobody fits.';
   }

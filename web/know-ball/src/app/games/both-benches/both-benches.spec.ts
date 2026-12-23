@@ -146,8 +146,27 @@ describe('Both Benches', () => {
       expect(cells()[4].querySelector('.pct')?.textContent).toBe('60%');
       expect(cells()[1].textContent).toContain('21 fit');
       expect(el.querySelector('.deep')?.textContent).toContain('136 deep cuts');
-      expect(el.querySelector('.answers li .list')?.textContent).toBe('Most named: Popular Pick 24%');
+      expect(el.querySelector('.deep')?.textContent).toContain('25 other players finished this grid');
+      // The best-known names stay, with the crowd's picks under them.
+      expect([...el.querySelectorAll('.answers li:first-child .list')].map((l) => l.textContent)).toEqual(['Best known: Best Known', 'Most named: Popular Pick 24%']);
+      expect((fixture.componentInstance as unknown as { shareRows(): string[] }).shareRows().at(-1)).toBe('Deep cuts 136');
       expect(el.querySelector('app-player-search')).toBeNull();
+    });
+
+    it('gives the first to finish no score or shares, since there is nobody to compare with', async () => {
+      const answer = { squares: Array.from({ length: 9 }, (_, square) => ({ square, count: 20, best: [{ playerId: 1, name: 'Best Known', headshotUrl: null }] })) };
+      await open({ status: 'lost', guesses: [named(0, 'Rajon Rondo', true)], answer });
+      const squares = Array.from({ length: 9 }, (_, square) => ({
+        square, filled: 0, percent: 0, mine: square === 0 ? { playerId: 11, name: 'Rajon Rondo', headshotUrl: null, count: 0 } : null, popular: [],
+      }));
+      http.expectOne('/api/both-benches/7/crowd').flush({ plays: 0, deepCuts: 0, squares });
+      await fixture.whenStable();
+
+      expect(el.querySelector('.pct')).toBeNull();
+      expect(el.querySelector('.deep')).toBeNull();
+      expect(el.querySelector('.first')?.textContent).toContain('You are the first to finish this grid');
+      expect([...el.querySelectorAll('.answers li:first-child .list')].map((l) => l.textContent)).toEqual(['Best known: Best Known']);
+      expect((fixture.componentInstance as unknown as { shareRows(): string[] }).shareRows()).toEqual(['●○○', '○○○', '○○○']);
     });
 
     it('does not ask for the crowd on a practice grid', async () => {

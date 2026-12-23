@@ -301,20 +301,23 @@ public class BothBenchesGameTests : IDisposable
 
         // Only finished grids count: yours is still open.
         var alone = (await crowd.GetAsync(state.PuzzleId, Me, CancellationToken.None)).Result!;
-        Assert.Equal(1, alone.Plays);
-        Assert.Equal(100, alone.Squares[0].Percent);
+        Assert.Equal((0, 0), (alone.Plays, alone.DeepCuts));
+        Assert.Equal(0, alone.Squares[0].Percent);
+        Assert.NotNull(alone.Squares[0].Mine);
+        Assert.Empty(alone.Squares[0].Popular);
 
         await service.GiveUpAsync(Slug, state.PuzzleId, You, CancellationToken.None);
         var result = (await crowd.GetAsync(state.PuzzleId, Me, CancellationToken.None)).Result!;
-        Assert.Equal(2, result.Plays);
+        // Only the other grid is counted, never my own.
+        Assert.Equal(1, result.Plays);
         Assert.Equal(100, result.Squares[0].Percent);
-        Assert.Equal(2, result.Squares[0].Filled);
-        Assert.Equal(2, result.Squares[0].Popular.Single().Count);
-        Assert.Equal(50, result.Squares[1].Percent);
-        Assert.Equal(2, result.Squares[1].Popular.Count);
+        Assert.Equal(1, result.Squares[0].Filled);
+        Assert.Equal(1, result.Squares[0].Popular.Single().Count);
+        Assert.Equal(0, result.Squares[1].Percent);
+        Assert.NotEqual(result.Squares[1].Mine!.PlayerId, result.Squares[1].Popular.Single().PlayerId);
         Assert.Null(result.Squares[2].Mine);
-        // Square 0 was the obvious pick (0) and square 1 half (50).
-        Assert.Equal(50, result.DeepCuts);
+        // Square 0 was the obvious pick (0) and nobody else had square 1 (100).
+        Assert.Equal(100, result.DeepCuts);
     }
 
     [Fact]

@@ -473,7 +473,8 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(9, stopped.GetProperty("answer").GetProperty("squares").GetArrayLength());
 
         var crowd = await Json(await client.GetAsync($"/api/both-benches/{puzzleId}/crowd"));
-        Assert.Equal((1, 0, 100), (crowd.GetProperty("plays").GetInt32(), crowd.GetProperty("deepCuts").GetInt32(), crowd.GetProperty("squares")[0].GetProperty("percent").GetInt32()));
+        // First to finish: nobody to compare with yet, so no plays, no score and no share.
+        Assert.Equal((0, 0, 0), (crowd.GetProperty("plays").GetInt32(), crowd.GetProperty("deepCuts").GetInt32(), crowd.GetProperty("squares")[0].GetProperty("percent").GetInt32()));
         Assert.Equal(fits, crowd.GetProperty("squares")[0].GetProperty("mine").GetProperty("playerId").GetInt32());
 
         var today = await Json(await client.GetAsync("/api/me/today"));
