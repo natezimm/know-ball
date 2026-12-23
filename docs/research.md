@@ -321,6 +321,8 @@ is a path on the Know Ball domain.
 | Hometown | The birthplace map game | Generic word; no sports trivia game found | HOMETOWN (reg. 6722133, RSI IP Holding, the Rush Street sportsbook), class 41, covering online games of chance | Ruled out (checked 2026-12-04) |
 | Born and Raised | The birthplace map game | Songs and shows, no game found | BORN & RAISED (reg. 6563469, AEG) covers live concerts and festivals, not games | **Chosen** (2026-12-04) |
 | Who Had More | The higher-or-lower stat game | None found as a game or app (searched 2026-12-20); "who has more" appears as the title of single user-made quizzes. Higher-or-lower games exist under other names, so the rules are a genre | None found for WHO HAD MORE; the nearest is WHO HAS...? (serial 97063030), a different phrase | **Chosen** (2026-12-20) |
+| Home Field | The venue map game | Checked 2026-12-20: no trivia game or app by that name; stadium quizzes exist under other names | HOMEFIELD GAMES (serial 99173087, Home Field Games Inc., class 42, fantasy sports contest software) and HOMEFIELD (99521769, class 9/28 coaching apps and sports gear), both pending; none for trivia games | **Chosen** (2026-12-20) |
+| Ballpark Figure | The venue map game | "Ballpark" guessing apps exist; the name leaves out arenas | Many BALLPARK marks | Considered |
 
 Rules that came out of this, for every game:
 

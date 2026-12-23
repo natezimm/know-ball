@@ -39,7 +39,7 @@ interface Edition {
   status: PuzzleStatus;
 }
 
-const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'];
 
 @Component({
   selector: 'app-home',
@@ -337,6 +337,9 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
     /* Who Had More: a tale-of-the-tape split, with the two bars at the top right. */
     .grid > .card.g-who-had-more { background: linear-gradient(100deg, var(--surface) 0 72%, rgb(185 45 34 / .08) 72%), var(--surface); }
     .g-who-had-more h2, .g-who-had-more p { padding-right: 76px; }
+    /* Home Field: mowing stripes behind the ballpark. */
+    .grid > .card.g-home-field { background: repeating-linear-gradient(90deg, rgb(47 107 58 / .1) 0 18px, transparent 18px 36px), var(--surface); }
+    .g-home-field h2, .g-home-field p { padding-right: 96px; }
 
     /* Numbers Don't Lie: a scoreboard with an LED ticker of famous numbers. */
     .grid > .card.g-numbers-dont-lie { background: var(--bar-bg); color: var(--bar-ink); border-color: var(--mustard); padding-top: 64px; }
@@ -345,7 +348,8 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 
     @media (max-width: 500px) {
       .g-letter-jacket h2, .g-letter-jacket p { padding-right: 64px; }
-      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p, .g-who-had-more p { padding-right: 0; }
+      .g-trophy-room p, .g-wrong-locker p, .g-born-and-raised p, .g-who-had-more p, .g-home-field p { padding-right: 0; }
+      .g-home-field h2 { padding-right: 76px; }
       .g-trophy-room h2 { padding-right: 80px; }
       .g-pass-it-on h2 { padding-right: 80px; }
       .grid > .card.g-career-path { padding-left: 30px; padding-right: 30px; }
@@ -406,6 +410,10 @@ export class Home {
     {
       name: 'Who Had More', kind: 'Daily', link: '/who-had-more', daily: 'who-had-more', trim: 'var(--red)', scoresPoints: true,
       blurb: 'Two players, one stat. Tap the one who had more, and keep it going for ten in a row.',
+    },
+    {
+      name: 'Home Field', kind: 'Daily', link: '/home-field', daily: 'home-field', trim: 'var(--red)', scoresPoints: true,
+      blurb: 'Five arenas, stadiums and ballparks. Drop a pin where each one stands.',
     },
     { name: "Numbers Don't Lie", kind: 'Daily quiz', link: '/numbers-dont-lie', trim: 'var(--navy)', play: "Play today's quiz", quiz: true,
       blurb: 'Five questions about records, nicknames, famous numbers and history. Choose your leagues in practice.' },

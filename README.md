@@ -49,9 +49,12 @@ stays in your browser.
 - **Who Had More**: ten matchups of two NBA, NFL, MLB or NHL players and one stat, such as career points or passing
   yards; tap the one who had more. The first wrong pick ends the day, five in a row wins and ten is perfect, and the
   matchups get closer as you go.
+- **Home Field**: five arenas, stadiums or ballparks from one league (NBA, NFL, MLB or NHL), old and new, one at a
+  time; drop a pin on the map where each one stands or stood. Within 40 miles scores 3, within 120 miles 2 and within
+  300 miles 1. Nine points of fifteen win the day.
 - **Numbers Don't Lie**: five multiple-choice questions on records, nicknames, famous numbers and history across the
   NBA, NFL, MLB and NHL, with an explanation and source for every answer.
-- The player games, Born and Raised and Who Had More have practice rounds, an archive of past dailies, stats and streaks, and a
+- The player games, Born and Raised, Who Had More and Home Field have practice rounds, an archive of past dailies, stats and streaks, and a
   spoiler-free share card. Letter Jacket keeps stats and streaks per word length. Numbers Don't Lie has a daily round
   with stats and a streak, filtered practice with a Playoff Moments topic and a share card; it has no archive yet.
 - A stats page shows each player's whole record: an overall line, recent results, and every game by league.

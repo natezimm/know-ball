@@ -11,6 +11,7 @@ export const GAMES = [
   { slug: 'draft-class', name: 'Draft Class' },
   { slug: 'born-and-raised', name: 'Born and Raised' },
   { slug: 'who-had-more', name: 'Who Had More' },
+  { slug: 'home-field', name: 'Home Field' },
   { slug: 'numbers-dont-lie', name: "Numbers Don't Lie" },
 ] as const;
 

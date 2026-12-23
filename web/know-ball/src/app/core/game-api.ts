@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type GameSlug = 'letter-jacket' | 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised' | 'who-had-more';
+export type GameSlug = 'letter-jacket' | 'scouting-report' | 'career-path' | 'back-of-the-card' | 'team-photo' | 'pass-it-on' | 'trophy-room' | 'wrong-locker' | 'draft-class' | 'born-and-raised' | 'who-had-more' | 'home-field';
+/** The dailies scored in points rather than guesses: every finished day has a score, out of the game's maxGuesses. */
+export const POINT_GAMES: ReadonlySet<string> = new Set<GameSlug>(['born-and-raised', 'who-had-more', 'home-field']);
 /** The dailies with several answers, which count misses rather than guesses, and what a clean sweep is called in each. */
 export const MISS_GAME_SWEEPS: Readonly<Record<string, string>> = { 'team-photo': 'Full photo', 'pass-it-on': 'Chain complete', 'trophy-room': 'Full shelf', 'wrong-locker': 'All five found' };
 export const MISS_GAMES: ReadonlySet<string> = new Set(Object.keys(MISS_GAME_SWEEPS));
@@ -23,7 +25,7 @@ export interface GuessRecord<TFeedback = unknown> {
   feedback: TFeedback | null;
   /** Only sent as false, for a wrong guess that does not count as a miss (a bench player in Team Photo). */
   miss?: boolean;
-  /** The state guessed, by postal code, in Born and Raised, or the side picked ("A" or "B") in Who Had More; absent in the player games. */
+  /** The code guessed in a points game: a state's postal code in Born and Raised, the side picked ("A" or "B") in Who Had More, a pin's "lat,lon" in Home Field; absent in the player games. */
   place?: string;
   /** The id the guess was sent with, so a client can tell whether a retried guess was saved. */
   requestId?: string | null;
@@ -145,9 +147,9 @@ export class GameApi {
     return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { playerId, requestId });
   }
 
-  /** Born and Raised: a state by postal code, such as "IL". */
-  guessPlace(game: GameSlug, puzzleId: number, state: string, requestId?: string): Observable<GameState> {
-    return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { state, requestId });
+  /** A map game: a state by postal code in Born and Raised ("IL"), a pin as latitude,longitude in Home Field ("40.81,-74.07"). */
+  guessPlace(game: GameSlug, puzzleId: number, place: string, requestId?: string): Observable<GameState> {
+    return this.http.post<GameState>(`/api/${game}/${puzzleId}/guess`, { place, requestId });
   }
 
   /** Who Had More: a side of the matchup, "A" for the left player or "B" for the right. */

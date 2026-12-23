@@ -1,5 +1,6 @@
 using KnowBall.Application.Games.BackOfTheCard;
 using KnowBall.Application.Games.BornAndRaised;
+using KnowBall.Application.Games.HomeField;
 using KnowBall.Application.Games.CareerPath;
 using KnowBall.Application.Games.DraftClass;
 using KnowBall.Application.Games.PassItOn;
@@ -36,6 +37,7 @@ public static class GamePauses
         [DraftClassGame.GameSlug] = "DraftClass",
         [BornAndRaisedGame.GameSlug] = "BornAndRaised",
         [WhoHadMoreGame.GameSlug] = "WhoHadMore",
+        [HomeFieldGame.GameSlug] = "HomeField",
         ["numbers-dont-lie"] = "NumbersDontLie",
     };
 
@@ -52,6 +54,7 @@ public static class GamePauses
         [DraftClassGame.GameSlug] = "Draft Class",
         [BornAndRaisedGame.GameSlug] = "Born and Raised",
         [WhoHadMoreGame.GameSlug] = "Who Had More",
+        [HomeFieldGame.GameSlug] = "Home Field",
         ["numbers-dont-lie"] = "Numbers Don't Lie",
     };
 
