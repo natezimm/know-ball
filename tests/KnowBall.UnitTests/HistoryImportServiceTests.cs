@@ -76,6 +76,18 @@ public class HistoryImportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_pick_number_goes_when_the_record_moves_a_player_to_another_draft_without_one()
+    {
+        await Import(Snapshot(Durant()));
+        await Import(Snapshot(Durant() with { DraftNumber = null }));
+        Assert.Equal((2007, 2), ((await Load("Kevin Durant")).DraftYear, (await Load("Kevin Durant")).DraftNumber));
+
+        await Import(Snapshot(Durant() with { DraftYear = 2008, DraftNumber = null }));
+        var moved = await Load("Kevin Durant");
+        Assert.Equal((2008, null), (moved.DraftYear, moved.DraftNumber));
+    }
+
+    [Fact]
     public async Task Keeps_another_sources_id_once_and_only_for_its_first_holder()
     {
         var pfr = new Dictionary<string, string> { ["pfr"] = "DuraKe00" };

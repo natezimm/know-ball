@@ -26,8 +26,8 @@ public sealed record MatchupSecret(IReadOnlyList<MatchupAnswer> Rounds);
 
 /// <summary>
 /// Who Had More: ten matchups a day. Each shows two players from one league and one stat, such as career points; tap the
-/// one who had more. A right pick scores a point and brings up the next matchup, and the first wrong pick ends the day.
-/// Five in a row wins and keeps a streak going; ten is perfect. The first matchups are far apart and the last are close.
+/// one who had more. A right pick scores a point, and either way the next matchup comes up; the second wrong pick ends the day.
+/// Five right wins and keeps a streak going; ten is perfect. The first matchups are far apart and the last are close.
 /// <para>
 /// The numbers are regular-season careers added up from the season lines the importer keeps, frozen when the puzzle is
 /// made. A player is used only when his lines reach back to his first season, so a career cut short by where a data
@@ -40,8 +40,10 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
 {
     public const string GameSlug = "who-had-more";
     public const int Rounds = 10;
-    /// <summary>The run of right picks that wins the day and keeps a streak going.</summary>
+    /// <summary>The right picks that win the day and keep a streak going.</summary>
     public const int WinningPoints = 5;
+    /// <summary>The wrong pick that ends the day. One slip is forgiven, so a day is not over at its first matchup.</summary>
+    public const int MaxMisses = 2;
     /// <summary>Dailies use this many of the league's best-known players; practice reaches further down.</summary>
     public const int DailyPool = 400;
     public const int PracticePool = 1200;
@@ -53,6 +55,12 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
     public const int MaxEraGap = 12;
     /// <summary>The closest two numbers may be, as a share of the larger one.</summary>
     public const double ClosestGap = 0.06;
+
+    /// <summary>
+    /// The share of his best season a player still active could add before the puzzle is played: dailies are made up to 30
+    /// days ahead, which is five of an NFL season's 17 games and less of the other leagues' seasons.
+    /// </summary>
+    public const double AddedBeforePlay = 0.3;
 
     /// <summary>The picks, by side: the left player and the right one.</summary>
     public const string Left = "A";
@@ -89,11 +97,13 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
             .Select(TryRead).OfType<MatchupSecret>()
             .SelectMany(s => s.Rounds).SelectMany(r => r.PlayerIds).ToHashSet();
 
-        // Fresh players first; a league too small for that may bring recent ones back, then mix eras. Each is tried a few
-        // times, because an early matchup can take the players a late one needed.
-        var rounds = Attempts(() => Build(careers, stats, context.Random, resting, sameEra: true))
-            ?? Attempts(() => Build(careers, stats, context.Random, new HashSet<int>(), sameEra: true))
-            ?? Attempts(() => Build(careers, stats, context.Random, new HashSet<int>(), sameEra: false));
+        // Fresh players first; a league too small for that may bring recent ones back, then mix eras, then let a close lead
+        // stand. Each is tried a few times, because an early matchup can take the players a late one needed.
+        var year = context.AsOf.Year;
+        var rounds = Attempts(() => Build(careers, stats, context.Random, resting, sameEra: true, year))
+            ?? Attempts(() => Build(careers, stats, context.Random, new HashSet<int>(), sameEra: true, year))
+            ?? Attempts(() => Build(careers, stats, context.Random, new HashSet<int>(), sameEra: false, year))
+            ?? Attempts(() => Build(careers, stats, context.Random, new HashSet<int>(), sameEra: false, asOfYear: null));
         if (rounds is null) return null;
 
         var payload = new MatchupPayload(rounds.Select(r => new Matchup(r.Stat.Label, r.Sides.Select(Side).ToList())).ToList());
@@ -120,7 +130,7 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
 
     private sealed record Round(StatCategory Stat, IReadOnlyList<Career> Sides, IReadOnlyList<double> Values);
 
-    private static List<Round>? Build(IReadOnlyList<Career> careers, IReadOnlyList<StatCategory> stats, Random random, IReadOnlySet<int> resting, bool sameEra)
+    private static List<Round>? Build(IReadOnlyList<Career> careers, IReadOnlyList<StatCategory> stats, Random random, IReadOnlySet<int> resting, bool sameEra, int? asOfYear)
     {
         var used = new HashSet<int>();
         var rounds = new List<Round>();
@@ -150,6 +160,7 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
                     var partners = pool
                         .Where(c => c.Career.Player.Id != first.Career.Player.Id && InRange(Gap(first.Value, c.Value), min, max))
                         .Where(c => !sameEra || Math.Abs(c.Career.Middle - first.Career.Middle) <= MaxEraGap)
+                        .Where(c => asOfYear is not { } now || LeadHolds(stat, first, c, now))
                         .ToList();
                     if (partners.Count == 0) continue;
                     var second = WeightedPick.From(partners, c => c.Career.Player.Popularity + 5, random);
@@ -163,6 +174,18 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
             foreach (var side in made.Sides) used.Add(side.Player.Id);
         }
         return rounds;
+    }
+
+    /// <summary>
+    /// Whether the leader will still lead when the puzzle is played. A player who has retired, or a stat that is not a
+    /// running total, never moves; one still playing must be further behind than he could make up by then.
+    /// </summary>
+    internal static bool LeadHolds(StatCategory stat, (Career Career, double Value) a, (Career Career, double Value) b, int asOfYear)
+    {
+        var (behind, ahead) = a.Value < b.Value ? (a, b) : (b, a);
+        if (!stat.RunningTotal || behind.Career.LastSeason < asOfYear - 1) return true;
+        var bestSeason = behind.Career.Seasons.Max(s => stat.Value(behind.Career with { Seasons = [s] }) ?? 0);
+        return ahead.Value - behind.Value >= AddedBeforePlay * bestSeason;
     }
 
     private static bool InRange(double gap, double min, double max) => gap >= min && gap <= max;
@@ -192,11 +215,11 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
         return new PlaceJudgement(new GuessRecord(picked.PlayerId, picked.Name, picked.HeadshotUrl, correct, feedback, requestId, Place: side == 0 ? Left : Right));
     }
 
-    /// <summary>A point for each right pick; the day ends at the first wrong one, or after the last matchup.</summary>
+    /// <summary>A point for each right pick; the day ends at the second wrong one, or after the last matchup.</summary>
     public PlaceScore Score(IReadOnlyList<GuessRecord> guesses)
     {
         var points = guesses.Count(g => g.Correct);
-        var complete = guesses.Any(g => !g.Correct) || guesses.Count >= Rounds;
+        var complete = guesses.Count(g => !g.Correct) >= MaxMisses || guesses.Count >= Rounds;
         return new PlaceScore(points, complete, complete && points >= WinningPoints);
     }
 
@@ -307,7 +330,9 @@ internal sealed record Career(Player Player, IReadOnlyList<SeasonLine> Seasons, 
 /// <param name="Minimum">The least a player needs to be compared on it, so a kicker is never in a passing-yards matchup.</param>
 /// <param name="Approximate">True when worked out from per-game averages: rounded to the hundred and shown as "about".</param>
 /// <param name="Decimals">Places the number is shown with: 1 for a per-game average, 0 for a count.</param>
-internal sealed record StatCategory(string Key, string Label, double Minimum, Func<Career, double?> Value, bool Approximate = false, int Decimals = 0)
+/// <param name="RunningTotal">True when it grows game by game, so an active player's number moves after the puzzle is made.</param>
+internal sealed record StatCategory(
+    string Key, string Label, double Minimum, Func<Career, double?> Value, bool Approximate = false, int Decimals = 0, bool RunningTotal = true)
 {
     /// <summary>The number as the page shows it, so two players never look tied while one wins.</summary>
     public double? Shown(Career career) => Value(career) is { } v
@@ -323,8 +348,8 @@ internal sealed record StatCategory(string Key, string Label, double Minimum, Fu
         new("nba:ast", "Career assists", 800, c => c.Total(s => s.Assists), Approximate: true),
         new("nba:gp", "Games played", 200, c => c.Seasons.Sum(s => s.Games)),
         // Seasons of 40 games or more, so a few hot games never count as a season.
-        new("nba:best", "Best season, points per game", 10, c => c.Seasons.Where(s => s.Games >= 40 && s.Points is not null).Select(s => s.Points).Max(), Decimals: 1),
-        new("nba:allstar", "All-Star selections", 1, c => c.AllStars),
+        new("nba:best", "Best season, points per game", 10, c => c.Seasons.Where(s => s.Games >= 40 && s.Points is not null).Select(s => s.Points).Max(), Decimals: 1, RunningTotal: false),
+        new("nba:allstar", "All-Star selections", 1, c => c.AllStars, RunningTotal: false),
     ];
 
     private static readonly IReadOnlyList<StatCategory> Football =

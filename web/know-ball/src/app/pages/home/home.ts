@@ -409,7 +409,7 @@ export class Home {
     },
     {
       name: 'Who Had More', kind: 'Daily', link: '/who-had-more', daily: 'who-had-more', trim: 'var(--red)', scoresPoints: true,
-      blurb: 'Two players, one stat. Tap the one who had more, and keep it going for ten in a row.',
+      blurb: 'Two players, one stat. Tap the one who had more. Your second miss ends the day.',
     },
     {
       name: 'Home Field', kind: 'Daily', link: '/home-field', daily: 'home-field', trim: 'var(--red)', scoresPoints: true,

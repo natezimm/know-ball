@@ -85,6 +85,21 @@ public class WrongLockerGameTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
+    [Theory]
+    [InlineData("college:boston univ.", "Boston Univ.", "All three went to Boston University.")]
+    [InlineData("college:univ. of michigan", "Univ. of Michigan", "All three went to the University of Michigan.")]
+    [InlineData("college:duke", "Duke", "All three went to Duke.")]
+    public void A_school_reads_as_a_sentence(string link, string label, string expected) =>
+        Assert.Equal(expected, WrongLockerGame.Describe(link, label));
+
+    [Theory]
+    [InlineData("Miami", "Miami (FL)", true)]
+    [InlineData("St. John's (NY)", "st. john's", true)]
+    [InlineData("Miami (OH)", "Miami (FL)", true)]
+    [InlineData("Duke", "Duquesne", false)]
+    public void Schools_that_differ_only_by_a_bracket_may_be_one_school(string a, string b, bool same) =>
+        Assert.Equal(same, WrongLockerGame.SchoolStem(a) == WrongLockerGame.SchoolStem(b));
+
     private (GameService Service, PuzzleScheduler Scheduler, Infrastructure.Persistence.TriviaDbContext Ctx) Engine(int seed = 1)
     {
         var ctx = _db.NewContext();

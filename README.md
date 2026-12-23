@@ -47,7 +47,7 @@ stays in your browser.
   scores 2 and a second-try hit 1, and a miss says how many miles off it is, which way to go and whether it borders
   the right state. Six points of ten win the day.
 - **Who Had More**: ten matchups of two NBA, NFL, MLB or NHL players and one stat, such as career points or passing
-  yards; tap the one who had more. The first wrong pick ends the day, five in a row wins and ten is perfect, and the
+  yards; tap the one who had more. The second wrong pick ends the day, five right wins and ten is perfect, and the
   matchups get closer as you go.
 - **Home Field**: five arenas, stadiums or ballparks from one league (NBA, NFL, MLB or NHL), old and new, one at a
   time; drop a pin on the map where each one stands or stood. Within 40 miles scores 3, within 120 miles 2 and within

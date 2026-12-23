@@ -190,7 +190,7 @@ player and `B` for the right, and answers the matchup the earlier picks have rea
 `headshotUrl`, `position`, `fromYear` and `toYear`); the numbers stay in the secret. A pick's `feedback` carries
 `round`, `pick` (0 or 1), `winner` (the side with more), both `values` as the page prints them (`"38,400"`) and
 `approximate`, true when the numbers were worked out from per-game averages and are shown as "about". The guess's
-`place` is the side and its `playerId` the player picked. A right pick scores a point and the first wrong one ends the
+`place` is the side and its `playerId` the player picked. A right pick scores a point and the second wrong one ends the
 day; five or more wins, and ten is perfect. Once the day is over, `answer.rounds` has every matchup's `winner`,
 `values` and `approximate`. As in Born and Raised, `score` is points, `distribution` counts wins by points and
 `totalPoints` adds up every finished daily.
@@ -201,7 +201,8 @@ made. A player is used only when the seasons he played, by their stat lines, rea
 times games, rounded to the hundred. The other stats are counts from the season lines' card JSON (NFL passing,
 rushing, receiving and defense; MLB hits, home runs, RBIs, steals, pitching wins, strikeouts and saves; NHL goals,
 assists, points, games, and goalie wins and shutouts), plus NBA games, best scoring season (40 games or more) and
-All-Star selections. Each stat has a floor (5,000 passing yards, say), so both players in a matchup are the kind of
+All-Star selections, the ABA's included. When the player behind is still active, the lead is one he could not close in the
+month a puzzle may wait before its day. Each stat has a floor (5,000 passing yards, say), so both players in a matchup are the kind of
 player it is about. The first three matchups are 35 to 75 percent apart, the next four 15 to 40 and the last three 6
 to 20, as a share of the larger number. A day uses 20 different players, at most two matchups per stat and never the
 same stat twice running; players rest for seven puzzles when the pool allows. Dailies draw from the 400 best-known

@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GuessRecord } from '../../core/game-api';
 import { gameState } from '../../core/testing';
-import { MatchupAnswer, MatchupFeedback, MatchupPayload, WhoHadMore, facts, matchupRounds, shareMarks, shown } from './who-had-more';
+import { REVEAL_MS, MatchupAnswer, MatchupFeedback, MatchupPayload, WhoHadMore, facts, matchupRounds, shareMarks, shown } from './who-had-more';
 
 const player = (playerId: number, name: string) => ({ playerId, name, headshotUrl: null, position: 'F', fromYear: 2003, toYear: 2025 });
 const payload: MatchupPayload = {
@@ -38,8 +38,8 @@ describe('Who Had More', () => {
     });
 
     it('says a player\'s years and position', () => {
-      expect(facts(player(1, 'LeBron James'))).toBe('2003–2025 · F');
-      expect(facts({ ...player(2, 'One Year'), toYear: 2003, position: null })).toBe('2003');
+      expect(facts(player(1, 'LeBron James'), 'nba', '2026-12-22')).toBe('2003–2026 · F');
+      expect(facts({ ...player(2, 'One Year'), toYear: 2003, position: null }, 'nfl')).toBe('2003');
     });
   });
 
@@ -83,22 +83,52 @@ describe('Who Had More', () => {
       await fixture.whenStable();
 
       expect(el.querySelector('.note')?.textContent).toContain('Right · Left 1 38,400, Right 1 28,900');
+      // The cards hold up both numbers first.
+      expect(el.querySelector('.sign .kb-label')?.textContent).toContain('Matchup 1 of 10');
+      expect(sides().map((b) => b.querySelector('.figure')?.textContent)).toEqual(['38,400', '28,900']);
+      expect(sides().map((b) => b.classList.contains('more'))).toEqual([false, true]);
+
+      // A tap moves on without picking; left alone, the next matchup comes up by itself.
+      sides()[0].click();
+      await fixture.whenStable();
+      expect(el.querySelector('.figure')).toBeNull();
       expect(el.querySelector('.sign .kb-label')?.textContent).toContain('Matchup 2 of 10');
-      expect(el.querySelector('.run')?.textContent).toContain('1 in a row');
+      expect(el.querySelector('.run')?.textContent).toContain('1 right');
+      expect(el.querySelector('.lives')?.textContent).toContain('2 misses left');
       expect(dots().slice(0, 2)).toEqual(['hit', '']);
     });
 
-    it('ends on a miss with every matchup on the tape and the run on the result', async () => {
-      const guesses = [0, 1, 2, 3, 4, 5].map((r) => pick(r, r % 2, r % 2)).concat(pick(6, 1, 0));
+    it('forgives the first miss, and brings up the next matchup after a moment', async () => {
+      await open({ guesses: [pick(0, 0, 0)] });
+      // A pick saved before the page opened is not held up.
+      expect(el.querySelector('.sign .kb-label')?.textContent).toContain('Matchup 2 of 10');
+
+      vi.useFakeTimers();
+      try {
+        sides()[0].click();
+        http.expectOne('/api/who-had-more/7/guess').flush(gameState({ game: 'who-had-more', maxGuesses: 10, payload, guesses: [pick(0, 0, 0), pick(1, 0, 1)] }));
+        fixture.detectChanges();
+        expect(sides()[0].classList).toContain('wrong');
+        expect(el.querySelector('.lives')?.textContent).toContain('1 miss left');
+        vi.advanceTimersByTime(REVEAL_MS);
+        fixture.detectChanges();
+        expect(el.querySelector('.sign .kb-label')?.textContent).toContain('Matchup 3 of 10');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('ends on the second miss with every matchup on the tape and the right picks on the result', async () => {
+      const guesses = [pick(0, 1, 0), ...[1, 2, 3, 4, 5].map((r) => pick(r, r % 2, r % 2)), pick(6, 1, 0)];
       await open({ guesses, status: 'won', answer });
 
       expect(el.querySelector('.bout')).toBeNull();
       expect(el.querySelector('.note')?.textContent).toContain('Not Right 7');
       expect(el.querySelectorAll('.tape li').length).toBe(10);
-      expect(el.querySelectorAll('.tape li.miss').length).toBe(1);
+      expect(el.querySelectorAll('.tape li.miss').length).toBe(2);
       expect(el.querySelectorAll('.tape li.unplayed').length).toBe(3);
-      expect(el.querySelector('.result')?.textContent).toContain('6 in a row');
-      expect(dots()).toEqual(['hit', 'hit', 'hit', 'hit', 'hit', 'hit', 'miss', '', '', '']);
+      expect(el.querySelector('.result')?.textContent).toContain('5 right');
+      expect(dots()).toEqual(['miss', 'hit', 'hit', 'hit', 'hit', 'hit', 'miss', '', '', '']);
     });
   });
 });

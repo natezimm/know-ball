@@ -13,9 +13,8 @@ let winners: number[];
 let names: string[][];
 
 /**
- * Learns today's winners as a throwaway player: one pick ends the day either way after a miss, and once the day is
- * over the answer names the winner of every matchup. If the first pick is right, the second side of each later round
- * is picked until one misses.
+ * Learns today's winners as a throwaway player: picks the left side until the day is over, and then the answer names
+ * the winner of every matchup.
  */
 async function learnWinners(request: APIRequestContext) {
   const headers = { 'X-Anon-Id': `e2e-${randomUUID()}` };
@@ -56,17 +55,20 @@ test('ten right picks in a row is a perfect day', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Every matchup' }).locator('li')).toHaveCount(10);
 });
 
-test('a miss ends the day, and under five in a row is a loss', async ({ page }) => {
+test('one miss is forgiven, the second ends the day, and under five right is a loss', async ({ page }) => {
   await page.getByRole('button', { name: names[0][winners[0]] }).click();
-  await expect(page.locator('.run')).toHaveText('1 in a row');
+  await expect(page.locator('.run')).toHaveText('1 right');
   await page.getByRole('button', { name: names[1][1 - winners[1]] }).click();
+  await expect(page.locator('.lives')).toHaveText('1 miss left');
+  await expect(page.locator('.sign .kb-label').first()).toHaveText('Matchup 3 of 10');
+  await page.getByRole('button', { name: names[2][1 - winners[2]] }).click();
 
-  await expect(page.locator('.note')).toContainText(`Not ${names[1][1 - winners[1]]}`);
+  await expect(page.locator('.note')).toContainText(`Not ${names[2][1 - winners[2]]}`);
   await expect(page.locator('.result')).toContainText('1 of 10 points');
   await expect(page.locator('.side')).toHaveCount(0);
   const tape = page.getByRole('list', { name: 'Every matchup' });
-  await expect(tape.locator('li.miss')).toHaveCount(1);
-  await expect(tape.locator('li.unplayed')).toHaveCount(8);
+  await expect(tape.locator('li.miss')).toHaveCount(2);
+  await expect(tape.locator('li.unplayed')).toHaveCount(7);
 });
 
 test('the home page lists Who Had More', async ({ page }) => {

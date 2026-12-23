@@ -354,7 +354,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Who_had_more_keeps_the_numbers_back_takes_sides_and_ends_at_the_first_miss()
+    public async Task Who_had_more_keeps_the_numbers_back_takes_sides_and_ends_at_the_second_miss()
     {
         var client = NewPlayer();
         var daily = await Json(await client.GetAsync("/api/who-had-more/daily"));
@@ -388,11 +388,16 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
             state = await Json(await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[round].ToLowerInvariant() }));
         Assert.Equal("playing", state.GetProperty("status").GetString());
 
-        // Six right, then a miss: the day is over and won on six points, and every number is shown.
+        // Six right, then a miss: the first is forgiven, and the numbers still to come stay back.
         state = await Json(await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[6] == "A" ? "B" : "A" }));
+        Assert.Equal("playing", state.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, state.GetProperty("answer").ValueKind);
+
+        // The second miss ends the day, won on six points, and every number is shown.
+        state = await Json(await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[7] == "A" ? "B" : "A" }));
         Assert.Equal("won", state.GetProperty("status").GetString());
         Assert.Equal(10, state.GetProperty("answer").GetProperty("rounds").GetArrayLength());
-        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[7] })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/who-had-more/{puzzleId}/guess", new { pick = winners[8] })).StatusCode);
 
         var stats = await Json(await client.GetAsync("/api/me/stats"));
         var mine = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "who-had-more" && s.GetProperty("league").GetString() == "nba");

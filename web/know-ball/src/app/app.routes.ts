@@ -376,7 +376,7 @@ export const routes: Routes = [
     path: 'who-had-more',
     title: 'Who Had More — Know Ball',
     data: {
-      description: 'Who Had More: two NBA players, one stat. Tap the one who had more, ten in a row if you can. A new puzzle every day.',
+      description: 'Who Had More: two NBA players, one stat. Tap the one who had more, ten out of ten if you can. A new puzzle every day.',
     } satisfies PageMetaData,
     loadComponent: whoHadMore,
   },
@@ -385,7 +385,7 @@ export const routes: Routes = [
     title: 'Who Had More NFL — Know Ball',
     data: {
       league: 'nfl',
-      description: 'Who Had More NFL: two NFL players, one stat. Tap the one who had more, ten in a row if you can. A new puzzle every day.',
+      description: 'Who Had More NFL: two NFL players, one stat. Tap the one who had more, ten out of ten if you can. A new puzzle every day.',
     } satisfies PageMetaData & { league: 'nfl' },
     loadComponent: whoHadMore,
   },
@@ -394,7 +394,7 @@ export const routes: Routes = [
     title: 'Who Had More MLB — Know Ball',
     data: {
       league: 'mlb',
-      description: 'Who Had More MLB: two MLB players, one stat. Tap the one who had more, ten in a row if you can. A new puzzle every day.',
+      description: 'Who Had More MLB: two MLB players, one stat. Tap the one who had more, ten out of ten if you can. A new puzzle every day.',
     } satisfies PageMetaData & { league: 'mlb' },
     loadComponent: whoHadMore,
   },
@@ -403,7 +403,7 @@ export const routes: Routes = [
     title: 'Who Had More NHL — Know Ball',
     data: {
       league: 'nhl',
-      description: 'Who Had More NHL: two NHL players, one stat. Tap the one who had more, ten in a row if you can. A new puzzle every day.',
+      description: 'Who Had More NHL: two NHL players, one stat. Tap the one who had more, ten out of ten if you can. A new puzzle every day.',
     } satisfies PageMetaData & { league: 'nhl' },
     loadComponent: whoHadMore,
   },
