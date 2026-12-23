@@ -17,6 +17,8 @@ export default defineConfig({
   snapshotPathTemplate: 'visual/__screenshots__/{arg}{ext}',
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never', outputFolder: 'visual-report' }]] : 'list',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled', caret: 'hide' } },
+  // The report has before, after and diff images; a trace would only repeat them and fill Actions storage.
+  use: { ...base.use, trace: 'off', screenshot: 'off' },
   projects: [
     {
       name: 'visual',
