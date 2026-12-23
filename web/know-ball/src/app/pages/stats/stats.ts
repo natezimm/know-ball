@@ -18,6 +18,7 @@ const TRIM: Record<string, string> = {
   'draft-class': 'var(--teal)',
   'born-and-raised': 'var(--teal)',
   'who-had-more': 'var(--red)',
+  'home-field': 'var(--red)',
   'both-benches': 'var(--red)',
   'numbers-dont-lie': 'var(--navy)',
 };

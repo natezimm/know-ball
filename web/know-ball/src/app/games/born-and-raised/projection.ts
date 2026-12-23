@@ -9,7 +9,7 @@ const X = 487.5;
 const Y = 305;
 const RAD = Math.PI / 180;
 
-/** An equal-area conic for one part of a map, set up the way the published projection sets it up. */
+/** An equal-area conic for one part of a map, set up the way the published projection sets it up, both ways. */
 export function conic(rotate: number, center: [number, number], parallels: [number, number], scale: number, translate: [number, number]) {
   const sin0 = Math.sin(parallels[0] * RAD);
   const n = (sin0 + Math.sin(parallels[1] * RAD)) / 2;
@@ -24,13 +24,23 @@ export function conic(rotate: number, center: [number, number], parallels: [numb
   const [cx, cy] = raw(center[0] * RAD, center[1] * RAD);
   const dx = translate[0] - scale * cx;
   const dy = translate[1] + scale * cy;
-  return (lon: number, lat: number): [number, number] => {
+  const forward = (lon: number, lat: number): [number, number] => {
     let lambda = (lon + rotate) * RAD;
     if (lambda > Math.PI) lambda -= 2 * Math.PI;
     if (lambda < -Math.PI) lambda += 2 * Math.PI;
     const [x, y] = raw(lambda, lat * RAD);
     return [dx + scale * x, dy - scale * y];
   };
+  /** The longitude and latitude at a point on the map: the same arithmetic run backwards. */
+  const inverse = (x: number, y: number): [number, number] => {
+    const px = (x - dx) / scale;
+    const py = r0 - (dy - y) / scale;
+    const r = Math.hypot(px, py);
+    const lambda = Math.atan2(px, py) / n;
+    const phi = Math.asin(Math.max(-1, Math.min(1, (c - r * r * n * n) / (2 * n))));
+    return [lambda / RAD - rotate, phi / RAD];
+  };
+  return { forward, inverse };
 }
 
 const lower48 = conic(96, [-0.6, 38.7], [29.5, 45.5], SCALE, [X, Y]);
@@ -40,8 +50,17 @@ const hawaii = conic(157, [-3, 19.9], [8, 18], SCALE, [X - 0.205 * SCALE, Y + 0.
 /** A point's place on the map, in its units; Alaska and Hawaii go to their boxes. */
 export function mapPoint(latitude: number, longitude: number): { x: number; y: number } {
   const project = latitude > 50 && longitude < -129 ? alaska : latitude < 24 && longitude < -150 ? hawaii : lower48;
-  const [x, y] = project(longitude, latitude);
+  const [x, y] = project.forward(longitude, latitude);
   return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+}
+
+/**
+ * The longitude and latitude under a point on the map, for Home Field's pins. Only the lower 48 are read this way: the
+ * Alaska and Hawaii boxes are drawn away from where they are, and no venue in the game is there.
+ */
+export function mapLatLon(x: number, y: number): { latitude: number; longitude: number } {
+  const [longitude, latitude] = lower48.inverse(x, y);
+  return { latitude, longitude };
 }
 
 /** Map units in one mile, near enough across the lower 48 for drawing how far off a guess was. */
@@ -51,7 +70,7 @@ const northAmerica = conic(NA_PROJECTION.rotate, NA_PROJECTION.center, NA_PROJEC
 
 /** A point's place on the NHL edition's map of Canada and the US, which is one conic with nothing moved. */
 export function naMapPoint(latitude: number, longitude: number): { x: number; y: number } {
-  const [x, y] = northAmerica(longitude, latitude);
+  const [x, y] = northAmerica.forward(longitude, latitude);
   return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
 }
 

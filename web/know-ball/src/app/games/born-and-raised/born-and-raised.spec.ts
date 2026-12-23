@@ -191,7 +191,7 @@ describe('Born and Raised', () => {
 
       button.click();
       const request = http.expectOne('/api/born-and-raised/7/guess');
-      expect(request.request.body.state).toBe('OH');
+      expect(request.request.body.place).toBe('OH');
       expect(request.request.body.playerId).toBeUndefined();
       request.flush(gameState({
         game: 'born-and-raised', maxGuesses: 10, payload,

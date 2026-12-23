@@ -1,0 +1,3222 @@
+[
+ {
+  "league": "nba",
+  "name": "State Farm Arena",
+  "teams": [
+   "Hawks"
+  ],
+  "city": "Atlanta",
+  "state": "GA",
+  "from": 1999,
+  "to": null,
+  "latitude": 33.7572,
+  "longitude": -84.3964
+ },
+ {
+  "league": "nba",
+  "name": "TD Garden",
+  "teams": [
+   "Celtics"
+  ],
+  "city": "Boston",
+  "state": "MA",
+  "from": 1995,
+  "to": null,
+  "latitude": 42.3664,
+  "longitude": -71.0622
+ },
+ {
+  "league": "nba",
+  "name": "Barclays Center",
+  "teams": [
+   "Nets"
+  ],
+  "city": "Brooklyn",
+  "state": "NY",
+  "from": 2012,
+  "to": null,
+  "latitude": 40.6827,
+  "longitude": -73.9752
+ },
+ {
+  "league": "nba",
+  "name": "Spectrum Center",
+  "teams": [
+   "Hornets"
+  ],
+  "city": "Charlotte",
+  "state": "NC",
+  "from": 2005,
+  "to": null,
+  "latitude": 35.225,
+  "longitude": -80.8392
+ },
+ {
+  "league": "nba",
+  "name": "United Center",
+  "teams": [
+   "Bulls"
+  ],
+  "city": "Chicago",
+  "state": "IL",
+  "from": 1994,
+  "to": null,
+  "latitude": 41.8806,
+  "longitude": -87.6742
+ },
+ {
+  "league": "nba",
+  "name": "Rocket Arena",
+  "teams": [
+   "Cavaliers"
+  ],
+  "city": "Cleveland",
+  "state": "OH",
+  "from": 1994,
+  "to": null,
+  "latitude": 41.4964,
+  "longitude": -81.6881
+ },
+ {
+  "league": "nba",
+  "name": "American Airlines Center",
+  "teams": [
+   "Mavericks"
+  ],
+  "city": "Dallas",
+  "state": "TX",
+  "from": 2001,
+  "to": null,
+  "latitude": 32.7906,
+  "longitude": -96.8103
+ },
+ {
+  "league": "nba",
+  "name": "Ball Arena",
+  "teams": [
+   "Nuggets"
+  ],
+  "city": "Denver",
+  "state": "CO",
+  "from": 1999,
+  "to": null,
+  "latitude": 39.7486,
+  "longitude": -105.0075
+ },
+ {
+  "league": "nba",
+  "name": "Little Caesars Arena",
+  "teams": [
+   "Pistons"
+  ],
+  "city": "Detroit",
+  "state": "MI",
+  "from": 2017,
+  "to": null,
+  "latitude": 42.3411,
+  "longitude": -83.055
+ },
+ {
+  "league": "nba",
+  "name": "Chase Center",
+  "teams": [
+   "Warriors"
+  ],
+  "city": "San Francisco",
+  "state": "CA",
+  "from": 2019,
+  "to": null,
+  "latitude": 37.7681,
+  "longitude": -122.3875
+ },
+ {
+  "league": "nba",
+  "name": "Toyota Center",
+  "teams": [
+   "Rockets"
+  ],
+  "city": "Houston",
+  "state": "TX",
+  "from": 2003,
+  "to": null,
+  "latitude": 29.7508,
+  "longitude": -95.3622
+ },
+ {
+  "league": "nba",
+  "name": "Gainbridge Fieldhouse",
+  "teams": [
+   "Pacers"
+  ],
+  "city": "Indianapolis",
+  "state": "IN",
+  "from": 1999,
+  "to": null,
+  "latitude": 39.7639,
+  "longitude": -86.1556
+ },
+ {
+  "league": "nba",
+  "name": "Intuit Dome",
+  "teams": [
+   "Clippers"
+  ],
+  "city": "Inglewood",
+  "state": "CA",
+  "from": 2024,
+  "to": null,
+  "latitude": 33.9451,
+  "longitude": -118.3431
+ },
+ {
+  "league": "nba",
+  "name": "Crypto.com Arena",
+  "teams": [
+   "Lakers"
+  ],
+  "city": "Los Angeles",
+  "state": "CA",
+  "from": 1999,
+  "to": null,
+  "latitude": 34.0431,
+  "longitude": -118.2672
+ },
+ {
+  "league": "nba",
+  "name": "FedExForum",
+  "teams": [
+   "Grizzlies"
+  ],
+  "city": "Memphis",
+  "state": "TN",
+  "from": 2004,
+  "to": null,
+  "latitude": 35.1383,
+  "longitude": -90.0506
+ },
+ {
+  "league": "nba",
+  "name": "Kaseya Center",
+  "teams": [
+   "Heat"
+  ],
+  "city": "Miami",
+  "state": "FL",
+  "from": 1999,
+  "to": null,
+  "latitude": 25.7814,
+  "longitude": -80.1881
+ },
+ {
+  "league": "nba",
+  "name": "Fiserv Forum",
+  "teams": [
+   "Bucks"
+  ],
+  "city": "Milwaukee",
+  "state": "WI",
+  "from": 2018,
+  "to": null,
+  "latitude": 43.045,
+  "longitude": -87.9182
+ },
+ {
+  "league": "nba",
+  "name": "Target Center",
+  "teams": [
+   "Timberwolves"
+  ],
+  "city": "Minneapolis",
+  "state": "MN",
+  "from": 1990,
+  "to": null,
+  "latitude": 44.9794,
+  "longitude": -93.2761
+ },
+ {
+  "league": "nba",
+  "name": "Smoothie King Center",
+  "teams": [
+   "Pelicans"
+  ],
+  "city": "New Orleans",
+  "state": "LA",
+  "from": 2002,
+  "to": null,
+  "latitude": 29.9489,
+  "longitude": -90.0819
+ },
+ {
+  "league": "nba",
+  "name": "Madison Square Garden",
+  "teams": [
+   "Knicks"
+  ],
+  "city": "New York",
+  "state": "NY",
+  "from": 1968,
+  "to": null,
+  "latitude": 40.7506,
+  "longitude": -73.9936
+ },
+ {
+  "league": "nba",
+  "name": "Paycom Center",
+  "teams": [
+   "Thunder"
+  ],
+  "city": "Oklahoma City",
+  "state": "OK",
+  "from": 2008,
+  "to": null,
+  "latitude": 35.4633,
+  "longitude": -97.515
+ },
+ {
+  "league": "nba",
+  "name": "Kia Center",
+  "teams": [
+   "Magic"
+  ],
+  "city": "Orlando",
+  "state": "FL",
+  "from": 2010,
+  "to": null,
+  "latitude": 28.5392,
+  "longitude": -81.3836
+ },
+ {
+  "league": "nba",
+  "name": "Xfinity Mobile Arena",
+  "teams": [
+   "76ers"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 1996,
+  "to": null,
+  "latitude": 39.9011,
+  "longitude": -75.1719
+ },
+ {
+  "league": "nba",
+  "name": "Mortgage Matchup Center",
+  "teams": [
+   "Suns"
+  ],
+  "city": "Phoenix",
+  "state": "AZ",
+  "from": 1992,
+  "to": null,
+  "latitude": 33.4458,
+  "longitude": -112.0714
+ },
+ {
+  "league": "nba",
+  "name": "Moda Center",
+  "teams": [
+   "Trail Blazers"
+  ],
+  "city": "Portland",
+  "state": "OR",
+  "from": 1995,
+  "to": null,
+  "latitude": 45.5317,
+  "longitude": -122.6667
+ },
+ {
+  "league": "nba",
+  "name": "Golden 1 Center",
+  "teams": [
+   "Kings"
+  ],
+  "city": "Sacramento",
+  "state": "CA",
+  "from": 2016,
+  "to": null,
+  "latitude": 38.5804,
+  "longitude": -121.4996
+ },
+ {
+  "league": "nba",
+  "name": "Frost Bank Center",
+  "teams": [
+   "Spurs"
+  ],
+  "city": "San Antonio",
+  "state": "TX",
+  "from": 2002,
+  "to": null,
+  "latitude": 29.4269,
+  "longitude": -98.4375
+ },
+ {
+  "league": "nba",
+  "name": "Delta Center",
+  "teams": [
+   "Jazz"
+  ],
+  "city": "Salt Lake City",
+  "state": "UT",
+  "from": 1991,
+  "to": null,
+  "latitude": 40.7683,
+  "longitude": -111.9011
+ },
+ {
+  "league": "nba",
+  "name": "Capital One Arena",
+  "teams": [
+   "Wizards"
+  ],
+  "city": "Washington",
+  "state": "DC",
+  "from": 1997,
+  "to": null,
+  "latitude": 38.8981,
+  "longitude": -77.0208
+ },
+ {
+  "league": "nba",
+  "name": "Boston Garden",
+  "teams": [
+   "Celtics"
+  ],
+  "city": "Boston",
+  "state": "MA",
+  "from": 1946,
+  "to": 1995,
+  "latitude": 42.3658,
+  "longitude": -71.0617
+ },
+ {
+  "league": "nba",
+  "name": "Chicago Stadium",
+  "teams": [
+   "Bulls"
+  ],
+  "city": "Chicago",
+  "state": "IL",
+  "from": 1967,
+  "to": 1994,
+  "latitude": 41.8817,
+  "longitude": -87.6728
+ },
+ {
+  "league": "nba",
+  "name": "The Forum",
+  "teams": [
+   "Lakers"
+  ],
+  "city": "Inglewood",
+  "state": "CA",
+  "from": 1967,
+  "to": 1999,
+  "latitude": 33.9583,
+  "longitude": -118.3417
+ },
+ {
+  "league": "nba",
+  "name": "Los Angeles Memorial Sports Arena",
+  "teams": [
+   "Lakers",
+   "Clippers"
+  ],
+  "city": "Los Angeles",
+  "state": "CA",
+  "from": 1960,
+  "to": 1999,
+  "latitude": 34.013,
+  "longitude": -118.285
+ },
+ {
+  "league": "nba",
+  "name": "The Spectrum",
+  "teams": [
+   "76ers"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 1967,
+  "to": 1996,
+  "latitude": 39.9042,
+  "longitude": -75.1711
+ },
+ {
+  "league": "nba",
+  "name": "Pontiac Silverdome",
+  "teams": [
+   "Pistons"
+  ],
+  "city": "Pontiac",
+  "state": "MI",
+  "from": 1978,
+  "to": 1988,
+  "latitude": 42.6458,
+  "longitude": -83.255
+ },
+ {
+  "league": "nba",
+  "name": "The Palace of Auburn Hills",
+  "teams": [
+   "Pistons"
+  ],
+  "city": "Auburn Hills",
+  "state": "MI",
+  "from": 1988,
+  "to": 2017,
+  "latitude": 42.6969,
+  "longitude": -83.2456
+ },
+ {
+  "league": "nba",
+  "name": "Cobo Arena",
+  "teams": [
+   "Pistons"
+  ],
+  "city": "Detroit",
+  "state": "MI",
+  "from": 1961,
+  "to": 1978,
+  "latitude": 42.3261,
+  "longitude": -83.0469
+ },
+ {
+  "league": "nba",
+  "name": "Richfield Coliseum",
+  "teams": [
+   "Cavaliers"
+  ],
+  "city": "Richfield",
+  "state": "OH",
+  "from": 1974,
+  "to": 1994,
+  "latitude": 41.2453,
+  "longitude": -81.5939
+ },
+ {
+  "league": "nba",
+  "name": "Market Square Arena",
+  "teams": [
+   "Pacers"
+  ],
+  "city": "Indianapolis",
+  "state": "IN",
+  "from": 1974,
+  "to": 1999,
+  "latitude": 39.7683,
+  "longitude": -86.1519
+ },
+ {
+  "league": "nba",
+  "name": "The Omni",
+  "teams": [
+   "Hawks"
+  ],
+  "city": "Atlanta",
+  "state": "GA",
+  "from": 1972,
+  "to": 1997,
+  "latitude": 33.7575,
+  "longitude": -84.3967
+ },
+ {
+  "league": "nba",
+  "name": "The Summit",
+  "teams": [
+   "Rockets"
+  ],
+  "city": "Houston",
+  "state": "TX",
+  "from": 1975,
+  "to": 2003,
+  "latitude": 29.7303,
+  "longitude": -95.435
+ },
+ {
+  "league": "nba",
+  "name": "Reunion Arena",
+  "teams": [
+   "Mavericks"
+  ],
+  "city": "Dallas",
+  "state": "TX",
+  "from": 1980,
+  "to": 2001,
+  "latitude": 32.7728,
+  "longitude": -96.8081
+ },
+ {
+  "league": "nba",
+  "name": "McNichols Sports Arena",
+  "teams": [
+   "Nuggets"
+  ],
+  "city": "Denver",
+  "state": "CO",
+  "from": 1975,
+  "to": 1999,
+  "latitude": 39.7428,
+  "longitude": -105.0225
+ },
+ {
+  "league": "nba",
+  "name": "Arizona Veterans Memorial Coliseum",
+  "teams": [
+   "Suns"
+  ],
+  "city": "Phoenix",
+  "state": "AZ",
+  "from": 1968,
+  "to": 1992,
+  "latitude": 33.4694,
+  "longitude": -112.0967
+ },
+ {
+  "league": "nba",
+  "name": "HemisFair Arena",
+  "teams": [
+   "Spurs"
+  ],
+  "city": "San Antonio",
+  "state": "TX",
+  "from": 1973,
+  "to": 1993,
+  "latitude": 29.4201,
+  "longitude": -98.4833
+ },
+ {
+  "league": "nba",
+  "name": "Alamodome",
+  "teams": [
+   "Spurs"
+  ],
+  "city": "San Antonio",
+  "state": "TX",
+  "from": 1993,
+  "to": 2002,
+  "latitude": 29.4169,
+  "longitude": -98.4789
+ },
+ {
+  "league": "nba",
+  "name": "Salt Palace",
+  "teams": [
+   "Jazz"
+  ],
+  "city": "Salt Lake City",
+  "state": "UT",
+  "from": 1979,
+  "to": 1991,
+  "latitude": 40.7669,
+  "longitude": -111.895
+ },
+ {
+  "league": "nba",
+  "name": "Memorial Coliseum",
+  "teams": [
+   "Trail Blazers"
+  ],
+  "city": "Portland",
+  "state": "OR",
+  "from": 1970,
+  "to": 1995,
+  "latitude": 45.5322,
+  "longitude": -122.6694
+ },
+ {
+  "league": "nba",
+  "name": "KeyArena",
+  "teams": [
+   "SuperSonics"
+  ],
+  "city": "Seattle",
+  "state": "WA",
+  "from": 1967,
+  "to": 2008,
+  "latitude": 47.622,
+  "longitude": -122.354
+ },
+ {
+  "league": "nba",
+  "name": "Kingdome",
+  "teams": [
+   "SuperSonics"
+  ],
+  "city": "Seattle",
+  "state": "WA",
+  "from": 1978,
+  "to": 1985,
+  "latitude": 47.5953,
+  "longitude": -122.3314
+ },
+ {
+  "league": "nba",
+  "name": "Oracle Arena",
+  "teams": [
+   "Warriors"
+  ],
+  "city": "Oakland",
+  "state": "CA",
+  "from": 1971,
+  "to": 2019,
+  "latitude": 37.7503,
+  "longitude": -122.2031
+ },
+ {
+  "league": "nba",
+  "name": "ARCO Arena",
+  "teams": [
+   "Kings"
+  ],
+  "city": "Sacramento",
+  "state": "CA",
+  "from": 1988,
+  "to": 2016,
+  "latitude": 38.6492,
+  "longitude": -121.5181
+ },
+ {
+  "league": "nba",
+  "name": "Kemper Arena",
+  "teams": [
+   "Kings"
+  ],
+  "city": "Kansas City",
+  "state": "MO",
+  "from": 1974,
+  "to": 1985,
+  "latitude": 39.0919,
+  "longitude": -94.6058
+ },
+ {
+  "league": "nba",
+  "name": "Charlotte Coliseum",
+  "teams": [
+   "Hornets"
+  ],
+  "city": "Charlotte",
+  "state": "NC",
+  "from": 1988,
+  "to": 2002,
+  "latitude": 35.1864,
+  "longitude": -80.9128
+ },
+ {
+  "league": "nba",
+  "name": "Miami Arena",
+  "teams": [
+   "Heat"
+  ],
+  "city": "Miami",
+  "state": "FL",
+  "from": 1988,
+  "to": 1999,
+  "latitude": 25.7811,
+  "longitude": -80.1947
+ },
+ {
+  "league": "nba",
+  "name": "Orlando Arena",
+  "teams": [
+   "Magic"
+  ],
+  "city": "Orlando",
+  "state": "FL",
+  "from": 1989,
+  "to": 2010,
+  "latitude": 28.5489,
+  "longitude": -81.3867
+ },
+ {
+  "league": "nba",
+  "name": "Capital Centre",
+  "teams": [
+   "Bullets"
+  ],
+  "city": "Landover",
+  "state": "MD",
+  "from": 1973,
+  "to": 1997,
+  "latitude": 38.9025,
+  "longitude": -76.8469
+ },
+ {
+  "league": "nba",
+  "name": "Brendan Byrne Arena",
+  "teams": [
+   "Nets"
+  ],
+  "city": "East Rutherford",
+  "state": "NJ",
+  "from": 1981,
+  "to": 2010,
+  "latitude": 40.8117,
+  "longitude": -74.0675
+ },
+ {
+  "league": "nba",
+  "name": "Prudential Center",
+  "teams": [
+   "Nets"
+  ],
+  "city": "Newark",
+  "state": "NJ",
+  "from": 2010,
+  "to": 2012,
+  "latitude": 40.7336,
+  "longitude": -74.1711
+ },
+ {
+  "league": "nba",
+  "name": "Nassau Coliseum",
+  "teams": [
+   "Nets"
+  ],
+  "city": "Uniondale",
+  "state": "NY",
+  "from": 1972,
+  "to": 1977,
+  "latitude": 40.7228,
+  "longitude": -73.5906
+ },
+ {
+  "league": "nba",
+  "name": "The Pyramid",
+  "teams": [
+   "Grizzlies"
+  ],
+  "city": "Memphis",
+  "state": "TN",
+  "from": 2001,
+  "to": 2004,
+  "latitude": 35.1556,
+  "longitude": -90.0519
+ },
+ {
+  "league": "nba",
+  "name": "MECCA Arena",
+  "teams": [
+   "Bucks"
+  ],
+  "city": "Milwaukee",
+  "state": "WI",
+  "from": 1968,
+  "to": 1988,
+  "latitude": 43.0422,
+  "longitude": -87.9169
+ },
+ {
+  "league": "nba",
+  "name": "Bradley Center",
+  "teams": [
+   "Bucks"
+  ],
+  "city": "Milwaukee",
+  "state": "WI",
+  "from": 1988,
+  "to": 2018,
+  "latitude": 43.0436,
+  "longitude": -87.9169
+ },
+ {
+  "league": "nba",
+  "name": "San Diego Sports Arena",
+  "teams": [
+   "Clippers"
+  ],
+  "city": "San Diego",
+  "state": "CA",
+  "from": 1978,
+  "to": 1984,
+  "latitude": 32.7553,
+  "longitude": -117.2122
+ },
+ {
+  "league": "nba",
+  "name": "Cincinnati Gardens",
+  "teams": [
+   "Royals"
+  ],
+  "city": "Cincinnati",
+  "state": "OH",
+  "from": 1960,
+  "to": 1972,
+  "latitude": 39.1811,
+  "longitude": -84.4553
+ },
+ {
+  "league": "nfl",
+  "name": "State Farm Stadium",
+  "teams": [
+   "Cardinals"
+  ],
+  "city": "Glendale",
+  "state": "AZ",
+  "from": 2006,
+  "to": null,
+  "latitude": 33.528,
+  "longitude": -112.263
+ },
+ {
+  "league": "nfl",
+  "name": "Mercedes-Benz Stadium",
+  "teams": [
+   "Falcons"
+  ],
+  "city": "Atlanta",
+  "state": "GA",
+  "from": 2017,
+  "to": null,
+  "latitude": 33.7556,
+  "longitude": -84.4
+ },
+ {
+  "league": "nfl",
+  "name": "M&T Bank Stadium",
+  "teams": [
+   "Ravens"
+  ],
+  "city": "Baltimore",
+  "state": "MD",
+  "from": 1998,
+  "to": null,
+  "latitude": 39.2781,
+  "longitude": -76.6228
+ },
+ {
+  "league": "nfl",
+  "name": "Highmark Stadium",
+  "teams": [
+   "Bills"
+  ],
+  "city": "Orchard Park",
+  "state": "NY",
+  "from": 2026,
+  "to": null,
+  "latitude": 42.7731,
+  "longitude": -78.7922
+ },
+ {
+  "league": "nfl",
+  "name": "Bank of America Stadium",
+  "teams": [
+   "Panthers"
+  ],
+  "city": "Charlotte",
+  "state": "NC",
+  "from": 1996,
+  "to": null,
+  "latitude": 35.2258,
+  "longitude": -80.8528
+ },
+ {
+  "league": "nfl",
+  "name": "Soldier Field",
+  "teams": [
+   "Bears"
+  ],
+  "city": "Chicago",
+  "state": "IL",
+  "from": 1971,
+  "to": null,
+  "latitude": 41.8623,
+  "longitude": -87.6167
+ },
+ {
+  "league": "nfl",
+  "name": "Paycor Stadium",
+  "teams": [
+   "Bengals"
+  ],
+  "city": "Cincinnati",
+  "state": "OH",
+  "from": 2000,
+  "to": null,
+  "latitude": 39.095,
+  "longitude": -84.516
+ },
+ {
+  "league": "nfl",
+  "name": "Huntington Bank Field",
+  "teams": [
+   "Browns"
+  ],
+  "city": "Cleveland",
+  "state": "OH",
+  "from": 1999,
+  "to": null,
+  "latitude": 41.5061,
+  "longitude": -81.6994
+ },
+ {
+  "league": "nfl",
+  "name": "AT&T Stadium",
+  "teams": [
+   "Cowboys"
+  ],
+  "city": "Arlington",
+  "state": "TX",
+  "from": 2009,
+  "to": null,
+  "latitude": 32.7478,
+  "longitude": -97.0928
+ },
+ {
+  "league": "nfl",
+  "name": "Empower Field at Mile High",
+  "teams": [
+   "Broncos"
+  ],
+  "city": "Denver",
+  "state": "CO",
+  "from": 2001,
+  "to": null,
+  "latitude": 39.7439,
+  "longitude": -105.02
+ },
+ {
+  "league": "nfl",
+  "name": "Ford Field",
+  "teams": [
+   "Lions"
+  ],
+  "city": "Detroit",
+  "state": "MI",
+  "from": 2002,
+  "to": null,
+  "latitude": 42.34,
+  "longitude": -83.0456
+ },
+ {
+  "league": "nfl",
+  "name": "Lambeau Field",
+  "teams": [
+   "Packers"
+  ],
+  "city": "Green Bay",
+  "state": "WI",
+  "from": 1957,
+  "to": null,
+  "latitude": 44.5014,
+  "longitude": -88.0622
+ },
+ {
+  "league": "nfl",
+  "name": "Reliant Stadium",
+  "teams": [
+   "Texans"
+  ],
+  "city": "Houston",
+  "state": "TX",
+  "from": 2002,
+  "to": null,
+  "latitude": 29.6847,
+  "longitude": -95.4108
+ },
+ {
+  "league": "nfl",
+  "name": "Lucas Oil Stadium",
+  "teams": [
+   "Colts"
+  ],
+  "city": "Indianapolis",
+  "state": "IN",
+  "from": 2008,
+  "to": null,
+  "latitude": 39.7601,
+  "longitude": -86.1638
+ },
+ {
+  "league": "nfl",
+  "name": "EverBank Stadium",
+  "teams": [
+   "Jaguars"
+  ],
+  "city": "Jacksonville",
+  "state": "FL",
+  "from": 1995,
+  "to": null,
+  "latitude": 30.3239,
+  "longitude": -81.6375
+ },
+ {
+  "league": "nfl",
+  "name": "Arrowhead Stadium",
+  "teams": [
+   "Chiefs"
+  ],
+  "city": "Kansas City",
+  "state": "MO",
+  "from": 1972,
+  "to": null,
+  "latitude": 39.0489,
+  "longitude": -94.4839
+ },
+ {
+  "league": "nfl",
+  "name": "Allegiant Stadium",
+  "teams": [
+   "Raiders"
+  ],
+  "city": "Paradise",
+  "state": "NV",
+  "from": 2020,
+  "to": null,
+  "latitude": 36.0906,
+  "longitude": -115.1839
+ },
+ {
+  "league": "nfl",
+  "name": "SoFi Stadium",
+  "teams": [
+   "Rams",
+   "Chargers"
+  ],
+  "city": "Inglewood",
+  "state": "CA",
+  "from": 2020,
+  "to": null,
+  "latitude": 33.953,
+  "longitude": -118.339
+ },
+ {
+  "league": "nfl",
+  "name": "Hard Rock Stadium",
+  "teams": [
+   "Dolphins"
+  ],
+  "city": "Miami Gardens",
+  "state": "FL",
+  "from": 1987,
+  "to": null,
+  "latitude": 25.9581,
+  "longitude": -80.2389
+ },
+ {
+  "league": "nfl",
+  "name": "U.S. Bank Stadium",
+  "teams": [
+   "Vikings"
+  ],
+  "city": "Minneapolis",
+  "state": "MN",
+  "from": 2016,
+  "to": null,
+  "latitude": 44.974,
+  "longitude": -93.258
+ },
+ {
+  "league": "nfl",
+  "name": "Gillette Stadium",
+  "teams": [
+   "Patriots"
+  ],
+  "city": "Foxborough",
+  "state": "MA",
+  "from": 2002,
+  "to": null,
+  "latitude": 42.091,
+  "longitude": -71.264
+ },
+ {
+  "league": "nfl",
+  "name": "Caesars Superdome",
+  "teams": [
+   "Saints"
+  ],
+  "city": "New Orleans",
+  "state": "LA",
+  "from": 1975,
+  "to": null,
+  "latitude": 29.9508,
+  "longitude": -90.0811
+ },
+ {
+  "league": "nfl",
+  "name": "MetLife Stadium",
+  "teams": [
+   "Giants",
+   "Jets"
+  ],
+  "city": "East Rutherford",
+  "state": "NJ",
+  "from": 2010,
+  "to": null,
+  "latitude": 40.8136,
+  "longitude": -74.0744
+ },
+ {
+  "league": "nfl",
+  "name": "Lincoln Financial Field",
+  "teams": [
+   "Eagles"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 2003,
+  "to": null,
+  "latitude": 39.9008,
+  "longitude": -75.1675
+ },
+ {
+  "league": "nfl",
+  "name": "Acrisure Stadium",
+  "teams": [
+   "Steelers"
+  ],
+  "city": "Pittsburgh",
+  "state": "PA",
+  "from": 2001,
+  "to": null,
+  "latitude": 40.4467,
+  "longitude": -80.0158
+ },
+ {
+  "league": "nfl",
+  "name": "Levi's Stadium",
+  "teams": [
+   "49ers"
+  ],
+  "city": "Santa Clara",
+  "state": "CA",
+  "from": 2014,
+  "to": null,
+  "latitude": 37.403,
+  "longitude": -121.97
+ },
+ {
+  "league": "nfl",
+  "name": "Lumen Field",
+  "teams": [
+   "Seahawks"
+  ],
+  "city": "Seattle",
+  "state": "WA",
+  "from": 2002,
+  "to": null,
+  "latitude": 47.5952,
+  "longitude": -122.3316
+ },
+ {
+  "league": "nfl",
+  "name": "Raymond James Stadium",
+  "teams": [
+   "Buccaneers"
+  ],
+  "city": "Tampa",
+  "state": "FL",
+  "from": 1998,
+  "to": null,
+  "latitude": 27.9758,
+  "longitude": -82.5033
+ },
+ {
+  "league": "nfl",
+  "name": "Nissan Stadium",
+  "teams": [
+   "Titans"
+  ],
+  "city": "Nashville",
+  "state": "TN",
+  "from": 1999,
+  "to": null,
+  "latitude": 36.1664,
+  "longitude": -86.7714
+ },
+ {
+  "league": "nfl",
+  "name": "Northwest Stadium",
+  "teams": [
+   "Commanders"
+  ],
+  "city": "Landover",
+  "state": "MD",
+  "from": 1997,
+  "to": null,
+  "latitude": 38.9078,
+  "longitude": -76.8644
+ },
+ {
+  "league": "nfl",
+  "name": "Ralph Wilson Stadium",
+  "teams": [
+   "Bills"
+  ],
+  "city": "Orchard Park",
+  "state": "NY",
+  "from": 1973,
+  "to": 2025,
+  "latitude": 42.774,
+  "longitude": -78.787
+ },
+ {
+  "league": "nfl",
+  "name": "Candlestick Park",
+  "teams": [
+   "49ers"
+  ],
+  "city": "San Francisco",
+  "state": "CA",
+  "from": 1971,
+  "to": 2013,
+  "latitude": 37.7136,
+  "longitude": -122.3861
+ },
+ {
+  "league": "nfl",
+  "name": "Kezar Stadium",
+  "teams": [
+   "49ers"
+  ],
+  "city": "San Francisco",
+  "state": "CA",
+  "from": 1946,
+  "to": 1970,
+  "latitude": 37.767,
+  "longitude": -122.456
+ },
+ {
+  "league": "nfl",
+  "name": "Giants Stadium",
+  "teams": [
+   "Giants",
+   "Jets"
+  ],
+  "city": "East Rutherford",
+  "state": "NJ",
+  "from": 1976,
+  "to": 2009,
+  "latitude": 40.8122,
+  "longitude": -74.0769
+ },
+ {
+  "league": "nfl",
+  "name": "Shea Stadium",
+  "teams": [
+   "Jets"
+  ],
+  "city": "New York",
+  "state": "NY",
+  "from": 1964,
+  "to": 1983,
+  "latitude": 40.7556,
+  "longitude": -73.8481
+ },
+ {
+  "league": "nfl",
+  "name": "Yankee Stadium",
+  "teams": [
+   "Giants"
+  ],
+  "city": "New York",
+  "state": "NY",
+  "from": 1956,
+  "to": 1973,
+  "latitude": 40.8269,
+  "longitude": -73.9281
+ },
+ {
+  "league": "nfl",
+  "name": "Texas Stadium",
+  "teams": [
+   "Cowboys"
+  ],
+  "city": "Irving",
+  "state": "TX",
+  "from": 1971,
+  "to": 2008,
+  "latitude": 32.8397,
+  "longitude": -96.9108
+ },
+ {
+  "league": "nfl",
+  "name": "Cotton Bowl",
+  "teams": [
+   "Cowboys"
+  ],
+  "city": "Dallas",
+  "state": "TX",
+  "from": 1960,
+  "to": 1970,
+  "latitude": 32.7794,
+  "longitude": -96.7597
+ },
+ {
+  "league": "nfl",
+  "name": "Pontiac Silverdome",
+  "teams": [
+   "Lions"
+  ],
+  "city": "Pontiac",
+  "state": "MI",
+  "from": 1975,
+  "to": 2001,
+  "latitude": 42.6458,
+  "longitude": -83.255
+ },
+ {
+  "league": "nfl",
+  "name": "Tiger Stadium",
+  "teams": [
+   "Lions"
+  ],
+  "city": "Detroit",
+  "state": "MI",
+  "from": 1938,
+  "to": 1974,
+  "latitude": 42.3319,
+  "longitude": -83.0689
+ },
+ {
+  "league": "nfl",
+  "name": "Astrodome",
+  "teams": [
+   "Oilers"
+  ],
+  "city": "Houston",
+  "state": "TX",
+  "from": 1968,
+  "to": 1996,
+  "latitude": 29.685,
+  "longitude": -95.4078
+ },
+ {
+  "league": "nfl",
+  "name": "Mile High Stadium",
+  "teams": [
+   "Broncos"
+  ],
+  "city": "Denver",
+  "state": "CO",
+  "from": 1960,
+  "to": 2000,
+  "latitude": 39.7461,
+  "longitude": -105.0217
+ },
+ {
+  "league": "nfl",
+  "name": "Three Rivers Stadium",
+  "teams": [
+   "Steelers"
+  ],
+  "city": "Pittsburgh",
+  "state": "PA",
+  "from": 1970,
+  "to": 2000,
+  "latitude": 40.4467,
+  "longitude": -80.0128
+ },
+ {
+  "league": "nfl",
+  "name": "Veterans Stadium",
+  "teams": [
+   "Eagles"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 1971,
+  "to": 2002,
+  "latitude": 39.9067,
+  "longitude": -75.1711
+ },
+ {
+  "league": "nfl",
+  "name": "Franklin Field",
+  "teams": [
+   "Eagles"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 1958,
+  "to": 1970,
+  "latitude": 39.95,
+  "longitude": -75.19
+ },
+ {
+  "league": "nfl",
+  "name": "Foxboro Stadium",
+  "teams": [
+   "Patriots"
+  ],
+  "city": "Foxborough",
+  "state": "MA",
+  "from": 1971,
+  "to": 2001,
+  "latitude": 42.0928,
+  "longitude": -71.2675
+ },
+ {
+  "league": "nfl",
+  "name": "Orange Bowl",
+  "teams": [
+   "Dolphins"
+  ],
+  "city": "Miami",
+  "state": "FL",
+  "from": 1966,
+  "to": 1986,
+  "latitude": 25.778,
+  "longitude": -80.22
+ },
+ {
+  "league": "nfl",
+  "name": "Tampa Stadium",
+  "teams": [
+   "Buccaneers"
+  ],
+  "city": "Tampa",
+  "state": "FL",
+  "from": 1976,
+  "to": 1997,
+  "latitude": 27.9789,
+  "longitude": -82.5036
+ },
+ {
+  "league": "nfl",
+  "name": "Kingdome",
+  "teams": [
+   "Seahawks"
+  ],
+  "city": "Seattle",
+  "state": "WA",
+  "from": 1976,
+  "to": 1999,
+  "latitude": 47.5953,
+  "longitude": -122.3314
+ },
+ {
+  "league": "nfl",
+  "name": "Metrodome",
+  "teams": [
+   "Vikings"
+  ],
+  "city": "Minneapolis",
+  "state": "MN",
+  "from": 1982,
+  "to": 2013,
+  "latitude": 44.9739,
+  "longitude": -93.2581
+ },
+ {
+  "league": "nfl",
+  "name": "Metropolitan Stadium",
+  "teams": [
+   "Vikings"
+  ],
+  "city": "Bloomington",
+  "state": "MN",
+  "from": 1961,
+  "to": 1981,
+  "latitude": 44.8544,
+  "longitude": -93.2419
+ },
+ {
+  "league": "nfl",
+  "name": "Memorial Stadium",
+  "teams": [
+   "Colts"
+  ],
+  "city": "Baltimore",
+  "state": "MD",
+  "from": 1953,
+  "to": 1983,
+  "latitude": 39.3294,
+  "longitude": -76.6014
+ },
+ {
+  "league": "nfl",
+  "name": "RCA Dome",
+  "teams": [
+   "Colts"
+  ],
+  "city": "Indianapolis",
+  "state": "IN",
+  "from": 1984,
+  "to": 2007,
+  "latitude": 39.7637,
+  "longitude": -86.1633
+ },
+ {
+  "league": "nfl",
+  "name": "Georgia Dome",
+  "teams": [
+   "Falcons"
+  ],
+  "city": "Atlanta",
+  "state": "GA",
+  "from": 1992,
+  "to": 2016,
+  "latitude": 33.758,
+  "longitude": -84.401
+ },
+ {
+  "league": "nfl",
+  "name": "Atlanta–Fulton County Stadium",
+  "teams": [
+   "Falcons"
+  ],
+  "city": "Atlanta",
+  "state": "GA",
+  "from": 1966,
+  "to": 1991,
+  "latitude": 33.739,
+  "longitude": -84.389
+ },
+ {
+  "league": "nfl",
+  "name": "RFK Stadium",
+  "teams": [
+   "Washington"
+  ],
+  "city": "Washington",
+  "state": "DC",
+  "from": 1961,
+  "to": 1996,
+  "latitude": 38.89,
+  "longitude": -76.9719
+ },
+ {
+  "league": "nfl",
+  "name": "Riverfront Stadium",
+  "teams": [
+   "Bengals"
+  ],
+  "city": "Cincinnati",
+  "state": "OH",
+  "from": 1970,
+  "to": 1999,
+  "latitude": 39.0967,
+  "longitude": -84.5083
+ },
+ {
+  "league": "nfl",
+  "name": "Cleveland Stadium",
+  "teams": [
+   "Browns"
+  ],
+  "city": "Cleveland",
+  "state": "OH",
+  "from": 1946,
+  "to": 1995,
+  "latitude": 41.5067,
+  "longitude": -81.6972
+ },
+ {
+  "league": "nfl",
+  "name": "Busch Memorial Stadium",
+  "teams": [
+   "Cardinals"
+  ],
+  "city": "St. Louis",
+  "state": "MO",
+  "from": 1966,
+  "to": 1987,
+  "latitude": 38.6239,
+  "longitude": -90.1925
+ },
+ {
+  "league": "nfl",
+  "name": "Edward Jones Dome",
+  "teams": [
+   "Rams"
+  ],
+  "city": "St. Louis",
+  "state": "MO",
+  "from": 1995,
+  "to": 2015,
+  "latitude": 38.6328,
+  "longitude": -90.1886
+ },
+ {
+  "league": "nfl",
+  "name": "Sun Devil Stadium",
+  "teams": [
+   "Cardinals"
+  ],
+  "city": "Tempe",
+  "state": "AZ",
+  "from": 1988,
+  "to": 2005,
+  "latitude": 33.4264,
+  "longitude": -111.9325
+ },
+ {
+  "league": "nfl",
+  "name": "Anaheim Stadium",
+  "teams": [
+   "Rams"
+  ],
+  "city": "Anaheim",
+  "state": "CA",
+  "from": 1980,
+  "to": 1994,
+  "latitude": 33.8003,
+  "longitude": -117.8828
+ },
+ {
+  "league": "nfl",
+  "name": "Los Angeles Memorial Coliseum",
+  "teams": [
+   "Rams",
+   "Raiders"
+  ],
+  "city": "Los Angeles",
+  "state": "CA",
+  "from": 1946,
+  "to": 1994,
+  "latitude": 34.0142,
+  "longitude": -118.2878
+ },
+ {
+  "league": "nfl",
+  "name": "Oakland Coliseum",
+  "teams": [
+   "Raiders"
+  ],
+  "city": "Oakland",
+  "state": "CA",
+  "from": 1966,
+  "to": 2019,
+  "latitude": 37.7517,
+  "longitude": -122.2006
+ },
+ {
+  "league": "nfl",
+  "name": "Qualcomm Stadium",
+  "teams": [
+   "Chargers"
+  ],
+  "city": "San Diego",
+  "state": "CA",
+  "from": 1967,
+  "to": 2016,
+  "latitude": 32.7831,
+  "longitude": -117.1194
+ },
+ {
+  "league": "nfl",
+  "name": "Municipal Stadium",
+  "teams": [
+   "Chiefs"
+  ],
+  "city": "Kansas City",
+  "state": "MO",
+  "from": 1963,
+  "to": 1971,
+  "latitude": 39.087,
+  "longitude": -94.558
+ },
+ {
+  "league": "nfl",
+  "name": "War Memorial Stadium",
+  "teams": [
+   "Bills"
+  ],
+  "city": "Buffalo",
+  "state": "NY",
+  "from": 1960,
+  "to": 1972,
+  "latitude": 42.905,
+  "longitude": -78.856
+ },
+ {
+  "league": "nfl",
+  "name": "Wrigley Field",
+  "teams": [
+   "Bears"
+  ],
+  "city": "Chicago",
+  "state": "IL",
+  "from": 1921,
+  "to": 1970,
+  "latitude": 41.9481,
+  "longitude": -87.6556
+ },
+ {
+  "league": "nfl",
+  "name": "Tulane Stadium",
+  "teams": [
+   "Saints"
+  ],
+  "city": "New Orleans",
+  "state": "LA",
+  "from": 1967,
+  "to": 1974,
+  "latitude": 29.9428,
+  "longitude": -90.1175
+ },
+ {
+  "league": "mlb",
+  "name": "Chase Field",
+  "teams": [
+   "Diamondbacks"
+  ],
+  "city": "Phoenix",
+  "state": "AZ",
+  "from": 1998,
+  "to": null,
+  "latitude": 33.4453,
+  "longitude": -112.0669
+ },
+ {
+  "league": "mlb",
+  "name": "Truist Park",
+  "teams": [
+   "Braves"
+  ],
+  "city": "Cumberland",
+  "state": "GA",
+  "from": 2017,
+  "to": null,
+  "latitude": 33.89,
+  "longitude": -84.468
+ },
+ {
+  "league": "mlb",
+  "name": "Camden Yards",
+  "teams": [
+   "Orioles"
+  ],
+  "city": "Baltimore",
+  "state": "MD",
+  "from": 1992,
+  "to": null,
+  "latitude": 39.2839,
+  "longitude": -76.6217
+ },
+ {
+  "league": "mlb",
+  "name": "Fenway Park",
+  "teams": [
+   "Red Sox"
+  ],
+  "city": "Boston",
+  "state": "MA",
+  "from": 1912,
+  "to": null,
+  "latitude": 42.3464,
+  "longitude": -71.0978
+ },
+ {
+  "league": "mlb",
+  "name": "Wrigley Field",
+  "teams": [
+   "Cubs"
+  ],
+  "city": "Chicago",
+  "state": "IL",
+  "from": 1916,
+  "to": null,
+  "latitude": 41.9481,
+  "longitude": -87.6556
+ },
+ {
+  "league": "mlb",
+  "name": "Rate Field",
+  "teams": [
+   "White Sox"
+  ],
+  "city": "Chicago",
+  "state": "IL",
+  "from": 1991,
+  "to": null,
+  "latitude": 41.83,
+  "longitude": -87.6339
+ },
+ {
+  "league": "mlb",
+  "name": "Great American Ball Park",
+  "teams": [
+   "Reds"
+  ],
+  "city": "Cincinnati",
+  "state": "OH",
+  "from": 2003,
+  "to": null,
+  "latitude": 39.0975,
+  "longitude": -84.5067
+ },
+ {
+  "league": "mlb",
+  "name": "Progressive Field",
+  "teams": [
+   "Guardians"
+  ],
+  "city": "Cleveland",
+  "state": "OH",
+  "from": 1994,
+  "to": null,
+  "latitude": 41.4958,
+  "longitude": -81.6853
+ },
+ {
+  "league": "mlb",
+  "name": "Coors Field",
+  "teams": [
+   "Rockies"
+  ],
+  "city": "Denver",
+  "state": "CO",
+  "from": 1995,
+  "to": null,
+  "latitude": 39.7561,
+  "longitude": -104.9942
+ },
+ {
+  "league": "mlb",
+  "name": "Comerica Park",
+  "teams": [
+   "Tigers"
+  ],
+  "city": "Detroit",
+  "state": "MI",
+  "from": 2000,
+  "to": null,
+  "latitude": 42.3392,
+  "longitude": -83.0486
+ },
+ {
+  "league": "mlb",
+  "name": "Daikin Park",
+  "teams": [
+   "Astros"
+  ],
+  "city": "Houston",
+  "state": "TX",
+  "from": 2000,
+  "to": null,
+  "latitude": 29.7569,
+  "longitude": -95.3556
+ },
+ {
+  "league": "mlb",
+  "name": "Kauffman Stadium",
+  "teams": [
+   "Royals"
+  ],
+  "city": "Kansas City",
+  "state": "MO",
+  "from": 1973,
+  "to": null,
+  "latitude": 39.0514,
+  "longitude": -94.4806
+ },
+ {
+  "league": "mlb",
+  "name": "Angel Stadium",
+  "teams": [
+   "Angels"
+  ],
+  "city": "Anaheim",
+  "state": "CA",
+  "from": 1966,
+  "to": null,
+  "latitude": 33.8003,
+  "longitude": -117.8828
+ },
+ {
+  "league": "mlb",
+  "name": "Dodger Stadium",
+  "teams": [
+   "Dodgers"
+  ],
+  "city": "Los Angeles",
+  "state": "CA",
+  "from": 1962,
+  "to": null,
+  "latitude": 34.0736,
+  "longitude": -118.24
+ },
+ {
+  "league": "mlb",
+  "name": "loanDepot park",
+  "teams": [
+   "Marlins"
+  ],
+  "city": "Miami",
+  "state": "FL",
+  "from": 2012,
+  "to": null,
+  "latitude": 25.7781,
+  "longitude": -80.2197
+ },
+ {
+  "league": "mlb",
+  "name": "American Family Field",
+  "teams": [
+   "Brewers"
+  ],
+  "city": "Milwaukee",
+  "state": "WI",
+  "from": 2001,
+  "to": null,
+  "latitude": 43.0283,
+  "longitude": -87.9711
+ },
+ {
+  "league": "mlb",
+  "name": "Target Field",
+  "teams": [
+   "Twins"
+  ],
+  "city": "Minneapolis",
+  "state": "MN",
+  "from": 2010,
+  "to": null,
+  "latitude": 44.9817,
+  "longitude": -93.2783
+ },
+ {
+  "league": "mlb",
+  "name": "Citi Field",
+  "teams": [
+   "Mets"
+  ],
+  "city": "New York",
+  "state": "NY",
+  "from": 2009,
+  "to": null,
+  "latitude": 40.7569,
+  "longitude": -73.8458
+ },
+ {
+  "league": "mlb",
+  "name": "Yankee Stadium",
+  "teams": [
+   "Yankees"
+  ],
+  "city": "New York",
+  "state": "NY",
+  "from": 2009,
+  "to": null,
+  "latitude": 40.8292,
+  "longitude": -73.9264
+ },
+ {
+  "league": "mlb",
+  "name": "Sutter Health Park",
+  "teams": [
+   "Athletics"
+  ],
+  "city": "West Sacramento",
+  "state": "CA",
+  "from": 2025,
+  "to": null,
+  "latitude": 38.5804,
+  "longitude": -121.5138
+ },
+ {
+  "league": "mlb",
+  "name": "Citizens Bank Park",
+  "teams": [
+   "Phillies"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 2004,
+  "to": null,
+  "latitude": 39.9058,
+  "longitude": -75.1664
+ },
+ {
+  "league": "mlb",
+  "name": "PNC Park",
+  "teams": [
+   "Pirates"
+  ],
+  "city": "Pittsburgh",
+  "state": "PA",
+  "from": 2001,
+  "to": null,
+  "latitude": 40.4469,
+  "longitude": -80.0058
+ },
+ {
+  "league": "mlb",
+  "name": "Petco Park",
+  "teams": [
+   "Padres"
+  ],
+  "city": "San Diego",
+  "state": "CA",
+  "from": 2004,
+  "to": null,
+  "latitude": 32.7073,
+  "longitude": -117.1566
+ },
+ {
+  "league": "mlb",
+  "name": "Oracle Park",
+  "teams": [
+   "Giants"
+  ],
+  "city": "San Francisco",
+  "state": "CA",
+  "from": 2000,
+  "to": null,
+  "latitude": 37.7786,
+  "longitude": -122.3892
+ },
+ {
+  "league": "mlb",
+  "name": "T-Mobile Park",
+  "teams": [
+   "Mariners"
+  ],
+  "city": "Seattle",
+  "state": "WA",
+  "from": 1999,
+  "to": null,
+  "latitude": 47.591,
+  "longitude": -122.333
+ },
+ {
+  "league": "mlb",
+  "name": "Busch Stadium",
+  "teams": [
+   "Cardinals"
+  ],
+  "city": "St. Louis",
+  "state": "MO",
+  "from": 2006,
+  "to": null,
+  "latitude": 38.6225,
+  "longitude": -90.1931
+ },
+ {
+  "league": "mlb",
+  "name": "Tropicana Field",
+  "teams": [
+   "Rays"
+  ],
+  "city": "St. Petersburg",
+  "state": "FL",
+  "from": 1998,
+  "to": null,
+  "latitude": 27.7683,
+  "longitude": -82.6533
+ },
+ {
+  "league": "mlb",
+  "name": "Globe Life Field",
+  "teams": [
+   "Rangers"
+  ],
+  "city": "Arlington",
+  "state": "TX",
+  "from": 2020,
+  "to": null,
+  "latitude": 32.7475,
+  "longitude": -97.0842
+ },
+ {
+  "league": "mlb",
+  "name": "Nationals Park",
+  "teams": [
+   "Nationals"
+  ],
+  "city": "Washington",
+  "state": "DC",
+  "from": 2008,
+  "to": null,
+  "latitude": 38.8728,
+  "longitude": -77.0075
+ },
+ {
+  "league": "mlb",
+  "name": "Shea Stadium",
+  "teams": [
+   "Mets"
+  ],
+  "city": "New York",
+  "state": "NY",
+  "from": 1964,
+  "to": 2008,
+  "latitude": 40.7556,
+  "longitude": -73.8481
+ },
+ {
+  "league": "mlb",
+  "name": "Yankee Stadium",
+  "teams": [
+   "Yankees"
+  ],
+  "city": "New York",
+  "state": "NY",
+  "from": 1923,
+  "to": 2008,
+  "latitude": 40.8269,
+  "longitude": -73.9281
+ },
+ {
+  "league": "mlb",
+  "name": "Polo Grounds",
+  "teams": [
+   "Giants"
+  ],
+  "city": "New York",
+  "state": "NY",
+  "from": 1911,
+  "to": 1957,
+  "latitude": 40.8317,
+  "longitude": -73.9372
+ },
+ {
+  "league": "mlb",
+  "name": "Ebbets Field",
+  "teams": [
+   "Dodgers"
+  ],
+  "city": "Brooklyn",
+  "state": "NY",
+  "from": 1913,
+  "to": 1957,
+  "latitude": 40.665,
+  "longitude": -73.9581
+ },
+ {
+  "league": "mlb",
+  "name": "Candlestick Park",
+  "teams": [
+   "Giants"
+  ],
+  "city": "San Francisco",
+  "state": "CA",
+  "from": 1960,
+  "to": 1999,
+  "latitude": 37.7136,
+  "longitude": -122.3861
+ },
+ {
+  "league": "mlb",
+  "name": "Tiger Stadium",
+  "teams": [
+   "Tigers"
+  ],
+  "city": "Detroit",
+  "state": "MI",
+  "from": 1912,
+  "to": 1999,
+  "latitude": 42.3319,
+  "longitude": -83.0689
+ },
+ {
+  "league": "mlb",
+  "name": "Comiskey Park",
+  "teams": [
+   "White Sox"
+  ],
+  "city": "Chicago",
+  "state": "IL",
+  "from": 1910,
+  "to": 1990,
+  "latitude": 41.8317,
+  "longitude": -87.6342
+ },
+ {
+  "league": "mlb",
+  "name": "Memorial Stadium",
+  "teams": [
+   "Orioles"
+  ],
+  "city": "Baltimore",
+  "state": "MD",
+  "from": 1954,
+  "to": 1991,
+  "latitude": 39.3294,
+  "longitude": -76.6014
+ },
+ {
+  "league": "mlb",
+  "name": "Veterans Stadium",
+  "teams": [
+   "Phillies"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 1971,
+  "to": 2003,
+  "latitude": 39.9067,
+  "longitude": -75.1711
+ },
+ {
+  "league": "mlb",
+  "name": "Shibe Park",
+  "teams": [
+   "Athletics",
+   "Phillies"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 1909,
+  "to": 1970,
+  "latitude": 39.9961,
+  "longitude": -75.165
+ },
+ {
+  "league": "mlb",
+  "name": "Forbes Field",
+  "teams": [
+   "Pirates"
+  ],
+  "city": "Pittsburgh",
+  "state": "PA",
+  "from": 1909,
+  "to": 1970,
+  "latitude": 40.4419,
+  "longitude": -79.9542
+ },
+ {
+  "league": "mlb",
+  "name": "Three Rivers Stadium",
+  "teams": [
+   "Pirates"
+  ],
+  "city": "Pittsburgh",
+  "state": "PA",
+  "from": 1970,
+  "to": 2000,
+  "latitude": 40.4467,
+  "longitude": -80.0128
+ },
+ {
+  "league": "mlb",
+  "name": "Crosley Field",
+  "teams": [
+   "Reds"
+  ],
+  "city": "Cincinnati",
+  "state": "OH",
+  "from": 1912,
+  "to": 1970,
+  "latitude": 39.1167,
+  "longitude": -84.5353
+ },
+ {
+  "league": "mlb",
+  "name": "Riverfront Stadium",
+  "teams": [
+   "Reds"
+  ],
+  "city": "Cincinnati",
+  "state": "OH",
+  "from": 1970,
+  "to": 2002,
+  "latitude": 39.0967,
+  "longitude": -84.5083
+ },
+ {
+  "league": "mlb",
+  "name": "Cleveland Stadium",
+  "teams": [
+   "Indians"
+  ],
+  "city": "Cleveland",
+  "state": "OH",
+  "from": 1932,
+  "to": 1993,
+  "latitude": 41.5067,
+  "longitude": -81.6972
+ },
+ {
+  "league": "mlb",
+  "name": "Astrodome",
+  "teams": [
+   "Astros"
+  ],
+  "city": "Houston",
+  "state": "TX",
+  "from": 1965,
+  "to": 1999,
+  "latitude": 29.685,
+  "longitude": -95.4078
+ },
+ {
+  "league": "mlb",
+  "name": "Atlanta–Fulton County Stadium",
+  "teams": [
+   "Braves"
+  ],
+  "city": "Atlanta",
+  "state": "GA",
+  "from": 1966,
+  "to": 1996,
+  "latitude": 33.739,
+  "longitude": -84.389
+ },
+ {
+  "league": "mlb",
+  "name": "Turner Field",
+  "teams": [
+   "Braves"
+  ],
+  "city": "Atlanta",
+  "state": "GA",
+  "from": 1997,
+  "to": 2016,
+  "latitude": 33.7353,
+  "longitude": -84.3894
+ },
+ {
+  "league": "mlb",
+  "name": "Milwaukee County Stadium",
+  "teams": [
+   "Braves",
+   "Brewers"
+  ],
+  "city": "Milwaukee",
+  "state": "WI",
+  "from": 1953,
+  "to": 2000,
+  "latitude": 43.03,
+  "longitude": -87.974
+ },
+ {
+  "league": "mlb",
+  "name": "Metropolitan Stadium",
+  "teams": [
+   "Twins"
+  ],
+  "city": "Bloomington",
+  "state": "MN",
+  "from": 1961,
+  "to": 1981,
+  "latitude": 44.8544,
+  "longitude": -93.2419
+ },
+ {
+  "league": "mlb",
+  "name": "Metrodome",
+  "teams": [
+   "Twins"
+  ],
+  "city": "Minneapolis",
+  "state": "MN",
+  "from": 1982,
+  "to": 2009,
+  "latitude": 44.9739,
+  "longitude": -93.2581
+ },
+ {
+  "league": "mlb",
+  "name": "Kingdome",
+  "teams": [
+   "Mariners"
+  ],
+  "city": "Seattle",
+  "state": "WA",
+  "from": 1977,
+  "to": 1999,
+  "latitude": 47.5953,
+  "longitude": -122.3314
+ },
+ {
+  "league": "mlb",
+  "name": "Oakland Coliseum",
+  "teams": [
+   "Athletics"
+  ],
+  "city": "Oakland",
+  "state": "CA",
+  "from": 1968,
+  "to": 2024,
+  "latitude": 37.7517,
+  "longitude": -122.2006
+ },
+ {
+  "league": "mlb",
+  "name": "Arlington Stadium",
+  "teams": [
+   "Rangers"
+  ],
+  "city": "Arlington",
+  "state": "TX",
+  "from": 1972,
+  "to": 1993,
+  "latitude": 32.7564,
+  "longitude": -97.0847
+ },
+ {
+  "league": "mlb",
+  "name": "The Ballpark in Arlington",
+  "teams": [
+   "Rangers"
+  ],
+  "city": "Arlington",
+  "state": "TX",
+  "from": 1994,
+  "to": 2019,
+  "latitude": 32.7514,
+  "longitude": -97.0828
+ },
+ {
+  "league": "mlb",
+  "name": "Sportsman's Park",
+  "teams": [
+   "Cardinals"
+  ],
+  "city": "St. Louis",
+  "state": "MO",
+  "from": 1920,
+  "to": 1966,
+  "latitude": 38.658,
+  "longitude": -90.22
+ },
+ {
+  "league": "mlb",
+  "name": "Busch Memorial Stadium",
+  "teams": [
+   "Cardinals"
+  ],
+  "city": "St. Louis",
+  "state": "MO",
+  "from": 1966,
+  "to": 2005,
+  "latitude": 38.6239,
+  "longitude": -90.1925
+ },
+ {
+  "league": "mlb",
+  "name": "Qualcomm Stadium",
+  "teams": [
+   "Padres"
+  ],
+  "city": "San Diego",
+  "state": "CA",
+  "from": 1969,
+  "to": 2003,
+  "latitude": 32.7831,
+  "longitude": -117.1194
+ },
+ {
+  "league": "mlb",
+  "name": "Mile High Stadium",
+  "teams": [
+   "Rockies"
+  ],
+  "city": "Denver",
+  "state": "CO",
+  "from": 1993,
+  "to": 1994,
+  "latitude": 39.7461,
+  "longitude": -105.0217
+ },
+ {
+  "league": "mlb",
+  "name": "Joe Robbie Stadium",
+  "teams": [
+   "Marlins"
+  ],
+  "city": "Miami Gardens",
+  "state": "FL",
+  "from": 1993,
+  "to": 2011,
+  "latitude": 25.9581,
+  "longitude": -80.2389
+ },
+ {
+  "league": "mlb",
+  "name": "Municipal Stadium",
+  "teams": [
+   "Athletics",
+   "Royals"
+  ],
+  "city": "Kansas City",
+  "state": "MO",
+  "from": 1955,
+  "to": 1972,
+  "latitude": 39.087,
+  "longitude": -94.558
+ },
+ {
+  "league": "mlb",
+  "name": "Griffith Stadium",
+  "teams": [
+   "Senators"
+  ],
+  "city": "Washington",
+  "state": "DC",
+  "from": 1911,
+  "to": 1961,
+  "latitude": 38.9175,
+  "longitude": -77.0203
+ },
+ {
+  "league": "mlb",
+  "name": "RFK Stadium",
+  "teams": [
+   "Nationals"
+  ],
+  "city": "Washington",
+  "state": "DC",
+  "from": 2005,
+  "to": 2007,
+  "latitude": 38.89,
+  "longitude": -76.9719
+ },
+ {
+  "league": "mlb",
+  "name": "Braves Field",
+  "teams": [
+   "Braves"
+  ],
+  "city": "Boston",
+  "state": "MA",
+  "from": 1915,
+  "to": 1952,
+  "latitude": 42.3533,
+  "longitude": -71.1192
+ },
+ {
+  "league": "mlb",
+  "name": "Los Angeles Memorial Coliseum",
+  "teams": [
+   "Dodgers"
+  ],
+  "city": "Los Angeles",
+  "state": "CA",
+  "from": 1958,
+  "to": 1961,
+  "latitude": 34.0142,
+  "longitude": -118.2878
+ },
+ {
+  "league": "nhl",
+  "name": "Honda Center",
+  "teams": [
+   "Ducks"
+  ],
+  "city": "Anaheim",
+  "state": "CA",
+  "from": 1993,
+  "to": null,
+  "latitude": 33.8078,
+  "longitude": -117.8767
+ },
+ {
+  "league": "nhl",
+  "name": "TD Garden",
+  "teams": [
+   "Bruins"
+  ],
+  "city": "Boston",
+  "state": "MA",
+  "from": 1995,
+  "to": null,
+  "latitude": 42.3664,
+  "longitude": -71.0622
+ },
+ {
+  "league": "nhl",
+  "name": "KeyBank Center",
+  "teams": [
+   "Sabres"
+  ],
+  "city": "Buffalo",
+  "state": "NY",
+  "from": 1996,
+  "to": null,
+  "latitude": 42.875,
+  "longitude": -78.8764
+ },
+ {
+  "league": "nhl",
+  "name": "Lenovo Center",
+  "teams": [
+   "Hurricanes"
+  ],
+  "city": "Raleigh",
+  "state": "NC",
+  "from": 1999,
+  "to": null,
+  "latitude": 35.8033,
+  "longitude": -78.7219
+ },
+ {
+  "league": "nhl",
+  "name": "United Center",
+  "teams": [
+   "Blackhawks"
+  ],
+  "city": "Chicago",
+  "state": "IL",
+  "from": 1994,
+  "to": null,
+  "latitude": 41.8806,
+  "longitude": -87.6742
+ },
+ {
+  "league": "nhl",
+  "name": "Ball Arena",
+  "teams": [
+   "Avalanche"
+  ],
+  "city": "Denver",
+  "state": "CO",
+  "from": 1999,
+  "to": null,
+  "latitude": 39.7486,
+  "longitude": -105.0075
+ },
+ {
+  "league": "nhl",
+  "name": "Nationwide Arena",
+  "teams": [
+   "Blue Jackets"
+  ],
+  "city": "Columbus",
+  "state": "OH",
+  "from": 2000,
+  "to": null,
+  "latitude": 39.9693,
+  "longitude": -83.0061
+ },
+ {
+  "league": "nhl",
+  "name": "American Airlines Center",
+  "teams": [
+   "Stars"
+  ],
+  "city": "Dallas",
+  "state": "TX",
+  "from": 2001,
+  "to": null,
+  "latitude": 32.7906,
+  "longitude": -96.8103
+ },
+ {
+  "league": "nhl",
+  "name": "Little Caesars Arena",
+  "teams": [
+   "Red Wings"
+  ],
+  "city": "Detroit",
+  "state": "MI",
+  "from": 2017,
+  "to": null,
+  "latitude": 42.3411,
+  "longitude": -83.055
+ },
+ {
+  "league": "nhl",
+  "name": "Amerant Bank Arena",
+  "teams": [
+   "Panthers"
+  ],
+  "city": "Sunrise",
+  "state": "FL",
+  "from": 1998,
+  "to": null,
+  "latitude": 26.1583,
+  "longitude": -80.3256
+ },
+ {
+  "league": "nhl",
+  "name": "Crypto.com Arena",
+  "teams": [
+   "Kings"
+  ],
+  "city": "Los Angeles",
+  "state": "CA",
+  "from": 1999,
+  "to": null,
+  "latitude": 34.0431,
+  "longitude": -118.2672
+ },
+ {
+  "league": "nhl",
+  "name": "Grand Casino Arena",
+  "teams": [
+   "Wild"
+  ],
+  "city": "St. Paul",
+  "state": "MN",
+  "from": 2000,
+  "to": null,
+  "latitude": 44.9447,
+  "longitude": -93.1011
+ },
+ {
+  "league": "nhl",
+  "name": "Bridgestone Arena",
+  "teams": [
+   "Predators"
+  ],
+  "city": "Nashville",
+  "state": "TN",
+  "from": 1996,
+  "to": null,
+  "latitude": 36.1592,
+  "longitude": -86.7786
+ },
+ {
+  "league": "nhl",
+  "name": "Prudential Center",
+  "teams": [
+   "Devils"
+  ],
+  "city": "Newark",
+  "state": "NJ",
+  "from": 2007,
+  "to": null,
+  "latitude": 40.7336,
+  "longitude": -74.1711
+ },
+ {
+  "league": "nhl",
+  "name": "UBS Arena",
+  "teams": [
+   "Islanders"
+  ],
+  "city": "Elmont",
+  "state": "NY",
+  "from": 2021,
+  "to": null,
+  "latitude": 40.7118,
+  "longitude": -73.726
+ },
+ {
+  "league": "nhl",
+  "name": "Madison Square Garden",
+  "teams": [
+   "Rangers"
+  ],
+  "city": "New York",
+  "state": "NY",
+  "from": 1968,
+  "to": null,
+  "latitude": 40.7506,
+  "longitude": -73.9936
+ },
+ {
+  "league": "nhl",
+  "name": "Xfinity Mobile Arena",
+  "teams": [
+   "Flyers"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 1996,
+  "to": null,
+  "latitude": 39.9011,
+  "longitude": -75.1719
+ },
+ {
+  "league": "nhl",
+  "name": "PPG Paints Arena",
+  "teams": [
+   "Penguins"
+  ],
+  "city": "Pittsburgh",
+  "state": "PA",
+  "from": 2010,
+  "to": null,
+  "latitude": 40.4394,
+  "longitude": -79.9892
+ },
+ {
+  "league": "nhl",
+  "name": "SAP Center",
+  "teams": [
+   "Sharks"
+  ],
+  "city": "San Jose",
+  "state": "CA",
+  "from": 1993,
+  "to": null,
+  "latitude": 37.3328,
+  "longitude": -121.9011
+ },
+ {
+  "league": "nhl",
+  "name": "Climate Pledge Arena",
+  "teams": [
+   "Kraken"
+  ],
+  "city": "Seattle",
+  "state": "WA",
+  "from": 2021,
+  "to": null,
+  "latitude": 47.622,
+  "longitude": -122.354
+ },
+ {
+  "league": "nhl",
+  "name": "Enterprise Center",
+  "teams": [
+   "Blues"
+  ],
+  "city": "St. Louis",
+  "state": "MO",
+  "from": 1994,
+  "to": null,
+  "latitude": 38.6267,
+  "longitude": -90.2025
+ },
+ {
+  "league": "nhl",
+  "name": "Benchmark International Arena",
+  "teams": [
+   "Lightning"
+  ],
+  "city": "Tampa",
+  "state": "FL",
+  "from": 1996,
+  "to": null,
+  "latitude": 27.9428,
+  "longitude": -82.4519
+ },
+ {
+  "league": "nhl",
+  "name": "Delta Center",
+  "teams": [
+   "Mammoth"
+  ],
+  "city": "Salt Lake City",
+  "state": "UT",
+  "from": 2024,
+  "to": null,
+  "latitude": 40.7683,
+  "longitude": -111.9011
+ },
+ {
+  "league": "nhl",
+  "name": "T-Mobile Arena",
+  "teams": [
+   "Golden Knights"
+  ],
+  "city": "Paradise",
+  "state": "NV",
+  "from": 2016,
+  "to": null,
+  "latitude": 36.1028,
+  "longitude": -115.1783
+ },
+ {
+  "league": "nhl",
+  "name": "Capital One Arena",
+  "teams": [
+   "Capitals"
+  ],
+  "city": "Washington",
+  "state": "DC",
+  "from": 1997,
+  "to": null,
+  "latitude": 38.8981,
+  "longitude": -77.0208
+ },
+ {
+  "league": "nhl",
+  "name": "Boston Garden",
+  "teams": [
+   "Bruins"
+  ],
+  "city": "Boston",
+  "state": "MA",
+  "from": 1928,
+  "to": 1995,
+  "latitude": 42.3658,
+  "longitude": -71.0617
+ },
+ {
+  "league": "nhl",
+  "name": "Chicago Stadium",
+  "teams": [
+   "Blackhawks"
+  ],
+  "city": "Chicago",
+  "state": "IL",
+  "from": 1929,
+  "to": 1994,
+  "latitude": 41.8817,
+  "longitude": -87.6728
+ },
+ {
+  "league": "nhl",
+  "name": "Olympia Stadium",
+  "teams": [
+   "Red Wings"
+  ],
+  "city": "Detroit",
+  "state": "MI",
+  "from": 1927,
+  "to": 1979,
+  "latitude": 42.3544,
+  "longitude": -83.1006
+ },
+ {
+  "league": "nhl",
+  "name": "Joe Louis Arena",
+  "teams": [
+   "Red Wings"
+  ],
+  "city": "Detroit",
+  "state": "MI",
+  "from": 1979,
+  "to": 2017,
+  "latitude": 42.3253,
+  "longitude": -83.0514
+ },
+ {
+  "league": "nhl",
+  "name": "The Spectrum",
+  "teams": [
+   "Flyers"
+  ],
+  "city": "Philadelphia",
+  "state": "PA",
+  "from": 1967,
+  "to": 1996,
+  "latitude": 39.9042,
+  "longitude": -75.1711
+ },
+ {
+  "league": "nhl",
+  "name": "Civic Arena",
+  "teams": [
+   "Penguins"
+  ],
+  "city": "Pittsburgh",
+  "state": "PA",
+  "from": 1967,
+  "to": 2010,
+  "latitude": 40.4417,
+  "longitude": -79.99
+ },
+ {
+  "league": "nhl",
+  "name": "Nassau Coliseum",
+  "teams": [
+   "Islanders"
+  ],
+  "city": "Uniondale",
+  "state": "NY",
+  "from": 1972,
+  "to": 2015,
+  "latitude": 40.7228,
+  "longitude": -73.5906
+ },
+ {
+  "league": "nhl",
+  "name": "Brendan Byrne Arena",
+  "teams": [
+   "Devils"
+  ],
+  "city": "East Rutherford",
+  "state": "NJ",
+  "from": 1982,
+  "to": 2007,
+  "latitude": 40.8117,
+  "longitude": -74.0675
+ },
+ {
+  "league": "nhl",
+  "name": "Capital Centre",
+  "teams": [
+   "Capitals"
+  ],
+  "city": "Landover",
+  "state": "MD",
+  "from": 1974,
+  "to": 1997,
+  "latitude": 38.9025,
+  "longitude": -76.8469
+ },
+ {
+  "league": "nhl",
+  "name": "Met Center",
+  "teams": [
+   "North Stars"
+  ],
+  "city": "Bloomington",
+  "state": "MN",
+  "from": 1967,
+  "to": 1993,
+  "latitude": 44.8583,
+  "longitude": -93.24
+ },
+ {
+  "league": "nhl",
+  "name": "Reunion Arena",
+  "teams": [
+   "Stars"
+  ],
+  "city": "Dallas",
+  "state": "TX",
+  "from": 1993,
+  "to": 2001,
+  "latitude": 32.7728,
+  "longitude": -96.8081
+ },
+ {
+  "league": "nhl",
+  "name": "The Forum",
+  "teams": [
+   "Kings"
+  ],
+  "city": "Inglewood",
+  "state": "CA",
+  "from": 1967,
+  "to": 1999,
+  "latitude": 33.9583,
+  "longitude": -118.3417
+ },
+ {
+  "league": "nhl",
+  "name": "St. Louis Arena",
+  "teams": [
+   "Blues"
+  ],
+  "city": "St. Louis",
+  "state": "MO",
+  "from": 1967,
+  "to": 1994,
+  "latitude": 38.6292,
+  "longitude": -90.2828
+ },
+ {
+  "league": "nhl",
+  "name": "Hartford Civic Center",
+  "teams": [
+   "Whalers"
+  ],
+  "city": "Hartford",
+  "state": "CT",
+  "from": 1980,
+  "to": 1997,
+  "latitude": 41.7683,
+  "longitude": -72.6769
+ },
+ {
+  "league": "nhl",
+  "name": "McNichols Sports Arena",
+  "teams": [
+   "Rockies",
+   "Avalanche"
+  ],
+  "city": "Denver",
+  "state": "CO",
+  "from": 1976,
+  "to": 1999,
+  "latitude": 39.7428,
+  "longitude": -105.0225
+ },
+ {
+  "league": "nhl",
+  "name": "Miami Arena",
+  "teams": [
+   "Panthers"
+  ],
+  "city": "Miami",
+  "state": "FL",
+  "from": 1993,
+  "to": 1998,
+  "latitude": 25.7811,
+  "longitude": -80.1947
+ },
+ {
+  "league": "nhl",
+  "name": "Cow Palace",
+  "teams": [
+   "Sharks"
+  ],
+  "city": "Daly City",
+  "state": "CA",
+  "from": 1991,
+  "to": 1993,
+  "latitude": 37.7067,
+  "longitude": -122.4186
+ },
+ {
+  "league": "nhl",
+  "name": "Gila River Arena",
+  "teams": [
+   "Coyotes"
+  ],
+  "city": "Glendale",
+  "state": "AZ",
+  "from": 2003,
+  "to": 2022,
+  "latitude": 33.5319,
+  "longitude": -112.2611
+ },
+ {
+  "league": "nhl",
+  "name": "Mullett Arena",
+  "teams": [
+   "Coyotes"
+  ],
+  "city": "Tempe",
+  "state": "AZ",
+  "from": 2022,
+  "to": 2024,
+  "latitude": 33.4267,
+  "longitude": -111.9286
+ },
+ {
+  "league": "nhl",
+  "name": "The Omni",
+  "teams": [
+   "Flames"
+  ],
+  "city": "Atlanta",
+  "state": "GA",
+  "from": 1972,
+  "to": 1980,
+  "latitude": 33.7575,
+  "longitude": -84.3967
+ },
+ {
+  "league": "nhl",
+  "name": "Philips Arena",
+  "teams": [
+   "Thrashers"
+  ],
+  "city": "Atlanta",
+  "state": "GA",
+  "from": 1999,
+  "to": 2011,
+  "latitude": 33.7572,
+  "longitude": -84.3964
+ },
+ {
+  "league": "nhl",
+  "name": "Kemper Arena",
+  "teams": [
+   "Scouts"
+  ],
+  "city": "Kansas City",
+  "state": "MO",
+  "from": 1974,
+  "to": 1976,
+  "latitude": 39.0919,
+  "longitude": -94.6058
+ },
+ {
+  "league": "nhl",
+  "name": "Richfield Coliseum",
+  "teams": [
+   "Barons"
+  ],
+  "city": "Richfield",
+  "state": "OH",
+  "from": 1976,
+  "to": 1978,
+  "latitude": 41.2453,
+  "longitude": -81.5939
+ },
+ {
+  "league": "nhl",
+  "name": "Greensboro Coliseum",
+  "teams": [
+   "Hurricanes"
+  ],
+  "city": "Greensboro",
+  "state": "NC",
+  "from": 1997,
+  "to": 1999,
+  "latitude": 36.0597,
+  "longitude": -79.8256
+ }
+]

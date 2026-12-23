@@ -98,6 +98,15 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       @case ('who-had-more') {
         <span class="bars"><i class="more"></i><b>VS</b><i class="less"></i></span>
       }
+      @case ('home-field') {
+        <svg class="park" viewBox="0 0 120 100">
+          <path d="M60 94L10 44a71 71 0 0 1 100 0z" class="outfield" />
+          <path d="M60 90L38 68l22-22 22 22z" class="infield" />
+          <path d="M60 90L38 68l22-22 22 22z" class="lines" />
+          <rect x="57" y="43" width="6" height="6" class="base" transform="rotate(45 60 46)" />
+          <g class="flag"><line x1="96" y1="8" x2="96" y2="38" /><path d="M96 8l20 6-20 6z" /></g>
+        </svg>
+      }
       @case ('both-benches') {
         <svg class="nine" viewBox="0 0 64 64">
           @for (j of [0, 1, 2]; track j) {
@@ -230,6 +239,15 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .bars .less { height: 40px; background: var(--surface-2); }
     .bars b { align-self: center; font: 400 var(--fs-sm)/1 var(--display); color: var(--navy); }
     :host-context(.card:hover) .more { transform: scaleY(1.12); }
+    /* Home Field: a ballpark from above, with a pennant that flies on hover. */
+    .park { position: absolute; right: 10px; top: 10px; width: 112px; }
+    .outfield { fill: rgb(47 107 58 / .28); stroke: rgb(47 107 58 / .6); stroke-width: 2; }
+    .infield { fill: rgb(176 112 64 / .35); }
+    .lines { fill: none; stroke: var(--cream); stroke-width: 2; }
+    .base { fill: var(--cream); }
+    .flag line { stroke: var(--navy); stroke-width: 2; }
+    .flag path { fill: var(--red); transform-origin: 96px 14px; transition: transform var(--dur-base) var(--ease-spring); }
+    :host-context(.card:hover) .flag path { transform: skewY(-12deg) scaleX(1.1); }
 
     /* Both Benches: a nine-square grid with team badges, over the slats of a bench. The grid tips on hover. */
     .nine { position: absolute; right: 14px; top: 12px; width: 76px; transform: rotate(3deg); }
@@ -269,6 +287,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       .chain { width: 100px; }
       .big-no { font-size: 64px; opacity: .35; }
       .map { width: 110px; }
+      .park { width: 84px; }
       .nine { width: 60px; }
       .grade { right: 12px; top: 20px; font-size: var(--fs-xl); }
     }

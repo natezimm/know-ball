@@ -15,7 +15,7 @@ It identifies a browser, not an account. Errors the API reports itself have the 
 | `POST /api/{game}/{id}/guess` | `{ "playerId": 123, "requestId": "<uuid>" }`; `requestId` is optional. Both Benches adds `"square": 0`-`8` |
 | `POST /api/{game}/{id}/order` | Draft Class only: `{ "order": [12, 7, 3, 40, 9], "requestId": "<uuid>" }`, the board's five player ids, earliest pick first |
 | `POST /api/{game}/{id}/hint` | Career Path, Back of the Card, Trophy Room and Team Photo: `{ "requestId": "<uuid>" }` spends one guess (a miss in Trophy Room and Team Photo) on a hint. Refused with 400 on the last guess or when nothing is left to open |
-| `POST /api/{game}/{id}/give-up` | Ends the round as a loss and attaches the answer, with `"gaveUp": true`. Not in Wrong Locker, Draft Class, Born and Raised or Who Had More (400). In Both Benches it stops the grid early and keeps the squares filled (see below). Asking again returns the same state; a puzzle already won or lost returns 409 |
+| `POST /api/{game}/{id}/give-up` | Ends the round as a loss and attaches the answer, with `"gaveUp": true`. Not in Wrong Locker, Draft Class, Born and Raised, Who Had More or Home Field (400). In Both Benches it stops the grid early and keeps the squares filled (see below). Asking again returns the same state; a puzzle already won or lost returns 409 |
 | `POST /api/{game}/practice` | A new practice round |
 | `GET /api/{game}/archive` | Past dailies, newest first, with this player's result on each |
 | `GET /api/me/stats` | Played, win rate, streaks and guess distribution per game, from dailies only. A past daily played from the archive counts toward played and wins; only dailies started on their own Eastern day count toward streaks |
@@ -35,7 +35,7 @@ A hint is saved as a guess that names no one: `playerId` 0, an empty `name`, `co
 counts: it ends a streak, counts as played but not won in `me/stats`, and shows as `lost` in the archive and history.
 
 The daily games have editions beyond the NBA: Scouting Report, Career Path, Back of the Card, Team Photo, Pass It On and
-Trophy Room in the NFL, MLB and NHL; Wrong Locker, Draft Class, Born and Raised, Who Had More and Both Benches in the NFL, MLB and NHL.
+Trophy Room in the NFL, MLB and NHL; Wrong Locker, Draft Class, Born and Raised, Who Had More, Home Field and Both Benches in the NFL, MLB and NHL.
 `daily`, `practice` and `archive` take `?league=nba`, `nfl`, `mlb` or `nhl` (`nba` when left out); each league has its
 own daily, numbered from one, with its own archive,
 streak and stats. Every puzzle response carries `league`, and so does each entry from `me/stats` and `me/today`.
@@ -155,8 +155,8 @@ The site's pages are `/draft-class`, `/draft-class/nfl`, `/draft-class/mlb` and 
 ## Born and Raised
 
 Born and Raised (`born-and-raised`, NBA, NFL, MLB and NHL editions) runs on the same endpoints as the player games, but a guess is a state:
-`POST /api/born-and-raised/{puzzleId}/guess` takes `{ "state": "IL", "requestId": "<uuid>" }`, a postal code with
-DC counted as one, instead of `playerId`. The NHL edition also takes Canada's provinces and territories by their
+`POST /api/born-and-raised/{puzzleId}/guess` takes `{ "place": "IL", "requestId": "<uuid>" }`, a postal code with
+DC counted as one, instead of `playerId` (`"state"` is still read for older pages). The NHL edition also takes Canada's provinces and territories by their
 postal codes (`"ON"`, `"QC"`), and the US editions answer 400 for them. The payload is five players (`players`: `playerId`, `name`, `headshotUrl`,
 `position`, `fromYear`, `toYear`, `college`) in the order they are played; their birthplaces stay in the secret.
 Each round allows two tries. A guess's `feedback` carries `round` and `state`, then `points` (2 on the first try, 1
@@ -229,6 +229,25 @@ player it is about. The first three matchups are 35 to 75 percent apart, the nex
 to 20, as a share of the larger number. A day uses 20 different players, at most two matchups per stat and never the
 same stat twice running; players rest for seven puzzles when the pool allows. Dailies draw from the 400 best-known
 players in the edition's league, practice from 1,200.
+
+## Home Field
+
+Home Field (`home-field`, NBA, NFL, MLB and NHL editions) runs on the same endpoints, and a guess is a pin:
+`POST /api/home-field/{puzzleId}/guess` takes `{ "place": "40.81,-74.07", "requestId": "<uuid>" }`, latitude and
+longitude. A pin outside the lower 48 (in Alaska, Hawaii, Canada or out at sea beyond 15 miles of a coast) is turned
+away with 400. The payload is five venues (`venues`: `name`, `teams`, `from`, and `to` once it stopped being home) in
+the order they are played; where they are stays in the secret. Each venue takes one pin, and its `feedback` carries
+`round`, `miles` from the pin to the venue, `points` (3 within 40 miles, 2 within 120, 1 within 300, else 0),
+`direction` when it scored under 3, and `answer` (`name`, `city`, `state`, `latitude`, `longitude`). A guess's
+`place` is the pin rounded to two decimals, and `correct` is true when it scored. A result's `score` is points out of
+15, and nine or more is a win; `me/stats` counts wins by points and fills `totalPoints`, as for Born and Raised.
+
+The venues are `src/KnowBall.Application/Games/HomeField/Data/venues.json`: current and former home venues in the
+United States (the map has no Canada), made by `scripts/build-home-field-venues.py` from the list in
+`scripts/home-field-venues.txt`, with each venue's coordinates from its Wikipedia article. Edit the list and run the
+script again to add a venue or follow a rename. A day takes at least two venues still in use and two former ones,
+never the same name twice, at most two from one Census region, and none used in the recent window while fresh ones
+are left.
 
 ## Letter Jacket
 
@@ -318,7 +337,7 @@ Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopbac
 ## Pausing a game
 
 Each game has a feature flag in the `FeatureManagement` section: `LetterJacket`, `ScoutingReport`, `CareerPath`,
-`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom`, `WrongLocker`, `DraftClass`, `BornAndRaised`, `WhoHadMore`, `BothBenches` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
+`BackOfTheCard`, `TeamPhoto`, `PassItOn`, `TrophyRoom`, `WrongLocker`, `DraftClass`, `BornAndRaised`, `WhoHadMore`, `HomeField`, `BothBenches` and `NumbersDontLie`. A flag that is not set leaves its game on. Set one to `false` to
 take that game off the site when its puzzles have gone wrong. Its endpoints then answer `503` with an `error` the game
 page shows, the home page shows its card as taking a break, and the other games, stats and today's progress carry
 on. `GET /api/games/paused` lists the paused slugs.

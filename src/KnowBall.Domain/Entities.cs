@@ -187,6 +187,8 @@ public enum GameType
     BornAndRaised = 15,
     /// <summary>Pick which of two players had more of a stat, ten matchups a day, until the first miss.</summary>
     WhoHadMore = 16,
+    /// <summary>Drop a pin where each of five arenas, stadiums or ballparks stands.</summary>
+    HomeField = 18,
     /// <summary>Fill a 3 by 3 grid of team pairs with players who played for both.</summary>
     BothBenches = 17,
 }

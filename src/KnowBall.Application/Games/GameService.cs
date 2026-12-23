@@ -228,7 +228,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (found is not IPlaceGame game) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
         if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
         if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
-        place = place.Trim().ToUpperInvariant();
+        place = game.Normalize(place.Trim().ToUpperInvariant());
 
         return await SavePointsGuessAsync(game, puzzle, userKey, requestId, ct,
             sameRequest: previous => previous.Place == place,

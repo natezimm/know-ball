@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -401,6 +402,47 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Home_field_takes_pins_keeps_the_venues_back_and_scores_the_day_in_points()
+    {
+        var client = NewPlayer();
+        var daily = await Json(await client.GetAsync("/api/home-field/daily?league=nfl"));
+        var puzzleId = daily.GetProperty("puzzleId").GetInt32();
+        var payload = daily.GetProperty("payload");
+        Assert.Equal(("home-field", 15, 5), (daily.GetProperty("game").GetString(), daily.GetProperty("maxGuesses").GetInt32(), payload.GetProperty("venues").GetArrayLength()));
+        Assert.DoesNotContain("latitude", payload.GetRawText());
+        Assert.Equal(JsonValueKind.Null, daily.GetProperty("answer").ValueKind);
+
+        var secret = JsonDocument.Parse(await Db(async db => (await db.Puzzles.AsNoTracking().SingleAsync(p => p.Id == puzzleId)).SecretJson)).RootElement;
+        var pins = secret.GetProperty("venues").EnumerateArray()
+            .Select(v => string.Create(CultureInfo.InvariantCulture, $"{v.GetProperty("latitude").GetDouble():0.00},{v.GetProperty("longitude").GetDouble():0.00}"))
+            .ToList();
+
+        // A player, a state code or a pin in Canada is turned away.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/home-field/{puzzleId}/guess", new { playerId = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/home-field/{puzzleId}/guess", new { place = "OH" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/home-field/{puzzleId}/guess", new { place = "43.65,-79.38" })).StatusCode);
+
+        // Each pin is told how far off it was and where the venue is.
+        var first = await Json(await client.PostAsJsonAsync($"/api/home-field/{puzzleId}/guess", new { place = pins[0], requestId = Guid.NewGuid() }));
+        var pin = first.GetProperty("guesses")[0];
+        Assert.Equal((pins[0], true, 3), (pin.GetProperty("place").GetString(), pin.GetProperty("correct").GetBoolean(), pin.GetProperty("feedback").GetProperty("points").GetInt32()));
+        Assert.True(pin.GetProperty("feedback").GetProperty("answer").TryGetProperty("city", out _));
+
+        JsonElement state = first;
+        foreach (var place in pins.Skip(1))
+            state = await Json(await client.PostAsJsonAsync($"/api/home-field/{puzzleId}/guess", new { place }));
+        Assert.Equal("won", state.GetProperty("status").GetString());
+        Assert.Equal(5, state.GetProperty("answer").GetProperty("venues").GetArrayLength());
+
+        var stats = await Json(await client.GetAsync("/api/me/stats"));
+        var mine = stats.EnumerateArray().Single(s => s.GetProperty("game").GetString() == "home-field" && s.GetProperty("league").GetString() == "nfl");
+        Assert.Equal(1, mine.GetProperty("distribution")[14].GetInt32());
+        var history = await Json(await client.GetAsync("/api/me/history"));
+        Assert.Equal(("home-field", "won", 15, 15), (history[0].GetProperty("game").GetString(), history[0].GetProperty("status").GetString(),
+            history[0].GetProperty("guesses").GetInt32(), history[0].GetProperty("maxGuesses").GetInt32()));
+    }
+
+    [Fact]
     public async Task Both_benches_takes_a_player_per_square_and_shows_the_crowd_only_after()
     {
         var client = NewPlayer();
@@ -656,6 +698,7 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
              "draft-class nba", "draft-class nfl", "draft-class mlb", "draft-class nhl",
              "born-and-raised nba", "born-and-raised nfl", "born-and-raised mlb", "born-and-raised nhl",
              "who-had-more nba", "who-had-more nfl", "who-had-more mlb", "who-had-more nhl",
+             "home-field nba", "home-field nfl", "home-field mlb", "home-field nhl",
              "both-benches nba", "both-benches nfl", "both-benches mlb", "both-benches nhl"],
             today.EnumerateArray().Select(t => $"{t.GetProperty("game").GetString()} {t.GetProperty("league").GetString()}"));
     }
