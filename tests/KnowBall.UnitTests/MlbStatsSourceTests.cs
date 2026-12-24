@@ -76,9 +76,24 @@ public class MlbStatsSourceTests
         // Two June drafts: the later is already the one on record.
         var slugger = new MlbStatsHistorySource.DraftPick(1985, 6, "Arizona State");
         Assert.Equal(slugger, Signed("""{"drafts":[{"year":"1982","pickNumber":39,"draftType":{"code":"JR"}},{"year":"1985","pickNumber":6,"draftType":{"code":"JR"}}]}""", slugger));
+        // Drafted in January alone, never in June.
+        Assert.Equal(new MlbStatsHistorySource.DraftPick(1982, null, null), Signed("""{"drafts":[{"year":"1982","pickNumber":3,"draftType":{"code":"NR"}}]}""", null));
+        // The Rule V draft moves a player who is already a professional; it is not how he came in.
+        var reliever = new MlbStatsHistorySource.DraftPick(1978, 40, null);
+        Assert.Equal(reliever, Signed("""{"drafts":[{"year":"1978","pickNumber":40,"draftType":{"code":"JR"}},{"year":"1980","pickNumber":5,"draftType":{"code":"RV"}}]}""", reliever));
+        Assert.Null(Signed("""{"drafts":[{"year":"1980","pickNumber":5,"draftType":{"code":"RV"}}]}""", null));
         // Nothing known of his drafts: the record stands.
         Assert.Equal(slugger, Signed("{}", slugger));
     }
+
+    [Theory]
+    [InlineData(1965, 1969, true)] // a June pick from the years with other drafts
+    [InlineData(1990, 1992, false)] // a June pick since
+    [InlineData(null, 1984, true)] // no June pick, but he may have come out of a January draft
+    [InlineData(null, 1995, true)] // the same, after years in the minors
+    [InlineData(null, 2010, false)] // too late to have been in one
+    public void Players_who_may_have_been_in_a_January_or_secondary_draft_are_asked_about(int? drafted, int firstSeason, bool asked) =>
+        Assert.Equal(asked, MlbStatsHistorySource.MayHaveSecondaryDraft(drafted, firstSeason));
 
     [Fact]
     public async Task A_traded_pitchers_season_is_split_by_team_in_the_order_played()
