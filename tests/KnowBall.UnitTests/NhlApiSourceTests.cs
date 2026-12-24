@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using KnowBall.Application.Import;
@@ -34,6 +35,48 @@ public class NhlApiSourceTests
         // 8000004 has too few games; 8000006 is listed this season but has no record.
         Assert.Equal(["8000001", "8000002", "8000003", "8000005", "8000008", "8000011", "8000012", "8000013", "8000014", "8000015", "8000016", "8000017"],
             snapshot.Players.Select(p => p.ExternalId));
+    }
+
+    /// <summary>Answers the player ids asked for with one skater, and every other report with no rows; keeps each stats address.</summary>
+    private sealed class StatsApi : HttpMessageHandler
+    {
+        public List<Uri> Reports { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!;
+            if (url.Host != "api.nhle.com") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            Reports.Add(url);
+            var rows = url.AbsolutePath.EndsWith("skater/summary", StringComparison.Ordinal) ? """{"playerId":8000001,"gamesPlayed":80}""" : "";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($$"""{"data":[{{rows}}],"total":1}""") });
+        }
+    }
+
+    [Fact]
+    public async Task History_asks_for_reports_in_the_only_form_the_stats_API_accepts()
+    {
+        // Since December 2026 the API answers 400 to a season given with "=", or to parameters in another order.
+        var api = new StatsApi();
+        var options = Microsoft.Extensions.Options.Options.Create(new NhlApiOptions { FirstSeason = 2024, RetryPauseSeconds = 0 });
+        await new NhlHistorySource(new HttpClient(api), options, new FakeTimeProvider(MidSeason), NullLogger<NhlHistorySource>.Instance)
+            .FetchAsync(CancellationToken.None);
+
+        const string byTeam = """isAggregate=false&isGame=false&sort=[{"property":"teamId","direction":"ASC"}]&start=0&limit=100&cayenneExp=""";
+        const string byPlayer = """isAggregate=true&isGame=false&sort=[{"property":"playerId","direction":"ASC"}]&start=0&limit=100&""";
+        const string since2024 = "factCayenneExp=gamesPlayed>=50&cayenneExp=gameTypeId=2 and seasonId<=20252026 and seasonId>=20242025";
+        const string thisSeason = "cayenneExp=gameTypeId=2 and seasonId<=20252026 and seasonId>=20252026";
+        Assert.Equal(
+        [
+            "team/summary?" + byTeam + "gameTypeId=2 and seasonId<=20242025 and seasonId>=20242025",
+            "team/summary?" + byTeam + "gameTypeId=3 and seasonId<=20242025 and seasonId>=20242025",
+            "team/summary?" + byTeam + "gameTypeId=2 and seasonId<=20252026 and seasonId>=20252026",
+            "team/summary?" + byTeam + "gameTypeId=3 and seasonId<=20252026 and seasonId>=20252026",
+            "skater/summary?" + byPlayer + since2024,
+            "goalie/summary?" + byPlayer + since2024,
+            "skater/summary?" + byPlayer + thisSeason,
+            "goalie/summary?" + byPlayer + thisSeason,
+        ],
+        api.Reports.Select(u => Uri.UnescapeDataString(u.AbsoluteUri)["https://api.nhle.com/stats/rest/en/".Length..]));
     }
 
     [Fact]
