@@ -21,8 +21,9 @@ Docker image.
 
 1. Write a test that fails on the current code, run it, and show the failure. For docs-only work, done_when is the check that covers the files (`python3 scripts/check_agent_rules.py`).
 2. Make the change.
-3. Run the full suite: `dotnet test KnowBall.sln`, `npm test` in `web/know-ball`, and `npm run e2e` there when the change reaches the browser (`./scripts/verify.sh` runs everything CI runs).
-4. Report every check you ran and its result. For anything still failing, give the expected result, the actual result and the output, and name any check you did not run.
+3. Run the full suite: `dotnet test KnowBall.sln`, `npm test` in `web/know-ball`, and `npm run e2e` there when the change reaches the browser (`./scripts/verify.sh` runs everything CI runs). When the change affects what the site or API does, also run the `verify` skill (`.claude/skills/verify/SKILL.md`), which plays the real site.
+4. Run `/code-review` on the diff, and fix or answer its findings before marking the pull request ready.
+5. Report every check you ran and its result. For anything still failing, give the expected result, the actual result and the output, and name any check you did not run.
 
 Stop after three attempts at the same failure, or as soon as an attempt gives the same result as the one before, and report what you tried instead of trying again. Never edit, skip or loosen the test that grades a fix to make it pass; if that test is wrong, stop and say why. "Should pass now" is not done: done_when passing in this session is.
 
@@ -30,6 +31,7 @@ Stop after three attempts at the same failure, or as soon as an attempt gives th
 
 - Commands: the table under [Commands](#commands).
 - Design: [docs/architecture.md](docs/architecture.md) (diagrams), [docs/adr/](docs/adr/) (why), and [Architecture](#architecture) below for the rules that shape code.
+- Principles: [docs/product.md](docs/product.md) (what it is for and will not do), [docs/design.md](docs/design.md) (look and interaction) and [docs/security.md](docs/security.md) (threat model, accepted risks). A change that opens a way in updates the threat model in the same pull request.
 - Code: `src/KnowBall.Domain`, `Application` (game rules, scheduler, imports), `Infrastructure` (database, data sources, migrations), `Api` and `Importer` (hosts); the web app in `web/know-ball/src/app/`.
 - Tests: [Tests](#tests) below; unit tests in `tests/KnowBall.UnitTests`, HTTP tests in `tests/KnowBall.IntegrationTests`, browser tests in `web/know-ball/e2e`.
 - Settings and endpoints: [docs/api.md](docs/api.md) and [docs/importer.md](docs/importer.md).
