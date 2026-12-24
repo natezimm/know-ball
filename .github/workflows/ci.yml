@@ -127,10 +127,15 @@ jobs:
             web/know-ball/test-results
           retention-days: 7
 
-  # The same browser tests in WebKit, Safari's engine, since many players are on iPhones.
+  # The same browser tests in WebKit, Safari's engine, since many players are on iPhones. WebKit is the
+  # slower browser, so two runners take half the tests each.
   e2e-webkit:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     env:
       TriviaTfm: net11.0
       DOTNET_NOLOGO: "1"
@@ -161,11 +166,11 @@ jobs:
         run: npx playwright install --with-deps webkit
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps webkit
-      - run: npm run e2e:webkit
+      - run: npm run e2e:webkit -- --shard=${{ matrix.shard }}/2
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: playwright-report-webkit
+          name: playwright-report-webkit-${{ matrix.shard }}
           path: |
             web/know-ball/playwright-report
             web/know-ball/test-results
@@ -189,8 +194,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Backup tooling failure-path tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
-      - name: PostgreSQL major upgrade and rollback
-        run: python3 deploy/test-postgres-upgrade.py
+      # Takes over a minute, mostly waiting on databases, so it runs beside the image build. Its result is
+      # collected below, and a failure there still fails this job.
+      - name: Start the PostgreSQL upgrade rehearsal
+        run: |
+          nohup bash -c 'python3 deploy/test-postgres-upgrade.py; echo $? > "$RUNNER_TEMP/upgrade.exit"' \
+            > "$RUNNER_TEMP/upgrade.log" 2>&1 &
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Build the image
         if: env.ON_MAIN != 'true'
@@ -226,6 +235,12 @@ jobs:
         run: |
           docker pull "ghcr.io/natezimm/know-ball@$DIGEST"
           docker tag "ghcr.io/natezimm/know-ball@$DIGEST" know-ball
+      - name: PostgreSQL major upgrade and rollback
+        run: |
+          for _ in $(seq 1 300); do [ -f "$RUNNER_TEMP/upgrade.exit" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/upgrade.log"
+          [ -f "$RUNNER_TEMP/upgrade.exit" ] || { echo "::error::The upgrade rehearsal did not finish."; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/upgrade.exit")"
       - name: Smoke-test the image
         env:
           SKIP_BUILD: "1"
