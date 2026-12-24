@@ -167,7 +167,14 @@ export class GameStore {
         if (!(error instanceof HttpErrorResponse) || error.status === 0 || error.status >= 500 || error.status === 409) {
           this.busy.set(true);
           this.request = this.api.puzzle(state.game, state.puzzleId).subscribe({
-            next: saved => { this.state.set(saved); this.busy.set(false); this.notice.set('Progress restored.'); },
+            next: saved => {
+              // Once it is known to have landed it is done with: the same place or player may be right again later,
+              // and reusing its id would make the server take the new guess for this one.
+              if (saved.guesses.some((g) => g.requestId === this.pending?.requestId)) this.pending = undefined;
+              this.state.set(saved);
+              this.busy.set(false);
+              this.notice.set('Progress restored.');
+            },
             error: () => { this.busy.set(false); this.notice.set(`Could not restore progress. ${retry} or reload.`); },
           });
         }

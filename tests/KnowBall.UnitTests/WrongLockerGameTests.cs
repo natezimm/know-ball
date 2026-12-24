@@ -100,6 +100,53 @@ public class WrongLockerGameTests : IDisposable
     public void Schools_that_differ_only_by_a_bracket_may_be_one_school(string a, string b, bool same) =>
         Assert.Equal(same, WrongLockerGame.SchoolStem(a) == WrongLockerGame.SchoolStem(b));
 
+    /// <summary>
+    /// The NFL's record lists every school a transfer went to. A man who left Duke for Kentucky went to both: he may
+    /// stand with either school's players and is never the odd one out among them.
+    /// </summary>
+    [Fact]
+    public async Task A_transfer_belongs_to_every_school_he_went_to()
+    {
+        var transfers = new HashSet<int>();
+        using (var ctx = _db.NewContext())
+        {
+            var players = ctx.Players.Where(p => p.College != null).OrderBy(p => p.Id).ToList();
+            // Half the league finished at a school nobody else went to, after starting at one of the seven.
+            foreach (var (p, i) in players.Select((p, i) => (p, i)))
+            {
+                if (i % 2 == 0) continue;
+                p.College = $"Tech {i}; {p.College}";
+                transfers.Add(p.Id);
+            }
+            ctx.SaveChanges();
+        }
+        using var db = _db.NewContext();
+        var schools = db.Players.ToDictionary(p => p.Id, p => (p.College ?? "").Split("; "));
+
+        var (rooms, grouped) = (0, 0);
+        for (var seed = 1; seed <= 40; seed++)
+        {
+            var generated = await new WrongLockerGame(db).GenerateAsync(new GenerationContext(db.Leagues.Single(l => l.Code == "nba"), new DateOnly(2026, 10, 13), new HashSet<int>(), new Random(seed)), default);
+            var payload = JsonNode.Parse(generated!.PayloadJson)!["rounds"]!.AsArray();
+            var answers = JsonNode.Parse(generated.SecretJson)!["rounds"]!.AsArray();
+            for (var r = 0; r < answers.Count; r++)
+            {
+                if (answers[r]!["kind"]!.GetValue<string>() != "college") continue;
+                rooms++;
+                var link = answers[r]!["link"]!.GetValue<string>();
+                var school = link["All three went to ".Length..^1];
+                var odd = answers[r]!["odd"]!["id"]!.GetValue<int>();
+                Assert.DoesNotContain(school, schools[odd]);
+                foreach (var id in payload[r]!["players"]!.AsArray().Select(p => p!["id"]!.GetValue<int>()).Where(id => id != odd))
+                {
+                    Assert.Contains(school, schools[id]);
+                    if (transfers.Contains(id)) grouped++;
+                }
+            }
+        }
+        Assert.True(rooms > 0 && grouped > 0, $"{rooms} school rooms, {grouped} transfers in them");
+    }
+
     private (GameService Service, PuzzleScheduler Scheduler, Infrastructure.Persistence.TriviaDbContext Ctx) Engine(int seed = 1)
     {
         var ctx = _db.NewContext();

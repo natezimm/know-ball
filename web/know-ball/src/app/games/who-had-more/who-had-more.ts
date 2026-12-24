@@ -216,6 +216,8 @@ const BARS = 'data:image/svg+xml,' + encodeURIComponent(
     .vs { align-self: center; font: 400 var(--fs-lg)/1 var(--display); color: var(--red); }
     @media (prefers-reduced-motion: reduce) { .side { transition: none; } .side:hover:not(:disabled):not(.told) { transform: none; } }
     @media (max-width: 400px) { .side app-avatar { --size: 56px; } .side { padding: var(--space-2) var(--space-1); } }
+    /* "Mahomes" and "Marichal" stay whole on the narrowest phones. */
+    @media (max-width: 359px) { .side b { font-size: var(--fs-md); } .sides { gap: var(--space-1); } }
 
     .note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
     .note.hit { border-left-color: var(--teal); }

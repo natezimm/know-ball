@@ -474,5 +474,7 @@ export class BornAndRaised {
  */
 export function playerFacts(player: BornPlayer, league: League = 'nba', day: string | null = null): string {
   const years = careerYears(player.fromYear, player.toYear, league, day);
-  return [player.position, years, player.college ? `College: ${player.college}` : null].filter(Boolean).join(' · ');
+  // Many big leaguers were drafted out of high school, and that is the school on their record.
+  const school = player.college && `${/\bHS\b/.test(player.college) ? 'High school' : 'College'}: ${player.college}`;
+  return [player.position, years, school].filter(Boolean).join(' · ');
 }

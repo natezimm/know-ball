@@ -18,6 +18,11 @@ const tap = (state: string, name: string, correct: boolean, feedback: BornFeedba
 const akron = { state: 'OH', stateName: 'Ohio', place: 'Akron' };
 
 describe('Born and Raised', () => {
+  it('does not call a high school a college', () => {
+    expect(playerFacts({ ...player(1, 'Wade Boggs'), position: '3B', fromYear: 1982, toYear: 1999, college: 'Plant HS (Tampa, FL)' }, 'mlb'))
+      .toBe('3B · 1982–1999 · High school: Plant HS (Tampa, FL)');
+  });
+
   it('labels the college, so a school named for a state does not read as a birthplace', () => {
     expect(playerFacts({ ...player(1, 'Tom Van Arsdale'), position: 'G-F', fromYear: 1965, toYear: 1976, college: 'Indiana' }, 'nba', '2026-12-22'))
       .toBe('G-F · 1965–1977 · College: Indiana');

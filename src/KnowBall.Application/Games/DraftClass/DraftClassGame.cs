@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using KnowBall.Application.Import;
+using KnowBall.Application.Text;
 using KnowBall.Domain;
 
 namespace KnowBall.Application.Games.DraftClass;
@@ -219,7 +220,7 @@ public sealed class DraftClassGame(ITriviaDb db) : IOrderGame
         var payload = new DraftPayload(year, board.Select(p =>
         {
             var player = players[p.Id];
-            return new DraftProspect(p.Id, player.FullName, player.HeadshotUrl, player.Position, player.College, FirstTeam(player));
+            return new DraftProspect(p.Id, player.FullName, player.HeadshotUrl, player.Position, Colleges.Main(player.College), FirstTeam(player));
         }).ToList());
 
         // Lesser-known players, and picks close together, make a harder board.

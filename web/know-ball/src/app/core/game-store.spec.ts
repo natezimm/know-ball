@@ -128,6 +128,22 @@ describe('GameStore', () => {
     expect(store.busy()).toBe(false);
   });
 
+  it('sends the same place afresh once a lost response is known to have landed', () => {
+    store.load('born-and-raised');
+    http.expectOne('/api/born-and-raised/daily').flush(gameState({ game: 'born-and-raised' }));
+    store.guessPlace('TX');
+    const first = http.expectOne('/api/born-and-raised/7/guess');
+    const id = first.request.body.requestId;
+    first.error(new ProgressEvent('error'));
+    http.expectOne('/api/born-and-raised/puzzles/7').flush(gameState({ game: 'born-and-raised', guesses: [{ ...guess('Someone'), requestId: id }] }));
+
+    // The next player was born in Texas too: a new guess, not a retry of the saved one.
+    store.guessPlace('TX');
+    const second = http.expectOne('/api/born-and-raised/7/guess');
+    expect(second.request.body.requestId).not.toBe(id);
+    second.flush(gameState({ game: 'born-and-raised' }));
+  });
+
   it('reuses a receipt when both submission and recovery fail', () => {
     store.load('scouting-report');
     http.expectOne('/api/scouting-report/daily').flush(gameState());

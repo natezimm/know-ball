@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using KnowBall.Application.Text;
 using KnowBall.Domain;
 
 namespace KnowBall.Application.Games.CareerPath;
@@ -157,8 +158,8 @@ public sealed class CareerPathGame(ITriviaDb db) : IGame
             : "Undrafted";
         var origin = league == LeagueCodes.Nhl && player.Country is not null
             ? new CareerHint("From", player.Country)
-            : player.College is not null
-                ? new CareerHint("College", player.College)
+            : Colleges.Main(player.College) is { } college
+                ? new CareerHint(Colleges.IsHighSchool(college) ? "High school" : "College", college)
                 : league == LeagueCodes.Mlb && player.BirthPlace is not null
                     ? new CareerHint("Born", player.BirthPlace)
                 : new CareerHint("From", player.Country ?? "No college listed");

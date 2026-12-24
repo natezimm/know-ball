@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using KnowBall.Application.Import;
+using KnowBall.Application.Text;
 using KnowBall.Domain;
 
 namespace KnowBall.Application.Games.WrongLocker;
@@ -236,7 +237,7 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
                 var school = kind == LockerKinds.College ? SchoolStem(three[0].Labels[link]) : null;
                 var candidates = free
                     .Where(p => !three.Contains(p) && !p.Links.Contains(link) && Knows(p, kind) && (franchise is null || !p.Links.Contains(franchise))
-                                && (school is null || p.School != school))
+                                && (school is null || !p.Schools.Contains(school)))
                     // The odd one out played in the same years as the three, so his era gives nothing away.
                     .Where(p => !sameEra || SameEra(p, from, to, middle))
                     .OrderByDescending(p => SameEra(p, from, to, middle))
@@ -314,12 +315,12 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
 
     /// <param name="Links">Everything this player could be grouped by, link and softer links alike.</param>
     /// <param name="Labels">Each groupable link in words.</param>
-    /// <param name="School">His school's <see cref="SchoolStem"/>; null when none is on record.</param>
+    /// <param name="Schools">The <see cref="SchoolStem"/> of every school he went to.</param>
     /// <param name="Franchises">For each team-season link, the link of that team's franchise.</param>
     private sealed record Person(
         int Id, string Name, string? HeadshotUrl, double Popularity, bool HasCollege, bool HasDraft, int First, int Last,
         HashSet<string> Links, Dictionary<string, string> Labels, Dictionary<string, string> Franchises, Dictionary<string, string> Logos,
-        string? School)
+        HashSet<string> Schools)
     {
         public LockerPlayer Ref => new(Id, Name, HeadshotUrl);
         /// <summary>Whether his playing years are on record, so his era can be compared.</summary>
@@ -364,8 +365,9 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
             var franchises = new Dictionary<string, string>(StringComparer.Ordinal);
             var logos = new Dictionary<string, string>(StringComparer.Ordinal);
 
-            var college = string.IsNullOrWhiteSpace(p.College) || p.College.Trim() is "NA" or "None" ? null : p.College.Trim();
-            if (college is not null)
+            // A transfer belongs to every school he went to, so he never counts as an outsider at any of them.
+            var colleges = Colleges.All(p.College);
+            foreach (var college in colleges)
             {
                 var key = $"{LockerKinds.College}:{college.ToLowerInvariant()}";
                 links.Add(key);
@@ -417,8 +419,8 @@ public sealed class WrongLockerGame(ITriviaDb db) : IGame
 
             var first = seasons.Count > 0 ? seasons.Min(s => s.Season) : p.FromYear ?? p.DraftYear ?? 0;
             var last = seasons.Count > 0 ? seasons.Max(s => s.Season) : p.ToYear ?? first;
-            people.Add(new Person(p.Id, p.FullName, p.HeadshotUrl, p.Popularity, college is not null, p.DraftYear is not null,
-                first, last, links, labels, franchises, logos, college is null ? null : SchoolStem(college)));
+            people.Add(new Person(p.Id, p.FullName, p.HeadshotUrl, p.Popularity, colleges.Count > 0, p.DraftYear is not null,
+                first, last, links, labels, franchises, logos, colleges.Select(SchoolStem).ToHashSet(StringComparer.Ordinal)));
         }
         return people;
     }
