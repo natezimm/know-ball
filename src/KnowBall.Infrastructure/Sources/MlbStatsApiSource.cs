@@ -383,7 +383,7 @@ public sealed class MlbStatsHistorySource(HttpClient http, IOptions<MlbStatsOpti
 
         await SplitTradesAsync(lines, cancellationToken);
         var draft = await ReadDraftAsync(opts.FirstDraft, newest, cancellationToken);
-        await ReadSignedDraftsAsync(people, lines.Keys, draft, cancellationToken);
+        await ReadSignedDraftsAsync(people, lines, draft, cancellationToken);
         var (awards, hallOfFame) = await ReadAwardsAsync(cancellationToken);
         // Records are filed under team keys only now that every season's names are known.
         var filed = records
@@ -741,16 +741,27 @@ public sealed class MlbStatsHistorySource(HttpClient http, IOptions<MlbStatsOpti
     private const int LastSecondaryDraft = 1986;
     private const int DraftBatchSize = 100;
 
+    /// <summary>The longest a player from the last secondary draft is allowed to have spent in the minors.</summary>
+    private const int LongestWait = 12;
+
+    /// <summary>
+    /// True when a player's other drafts are worth asking for: his June pick is from the years that had them, or he has none
+    /// and came up early enough to have been picked in January alone, as Kirby Puckett was.
+    /// </summary>
+    internal static bool MayHaveSecondaryDraft(int? draftYear, int firstSeason) =>
+        draftYear is { } year ? year <= LastSecondaryDraft : firstSeason <= LastSecondaryDraft + LongestWait;
+
     /// <summary>
     /// The draft files hold the June drafts alone. Until 1986 a player who did not sign in June could be drafted again in
     /// January or a secondary draft, and that is the draft he came out of: Carlton Fisk is a 1967 pick, not a 1965 one.
     /// Asks for every draft of the players from those years and puts the right one in <paramref name="picks"/>.
     /// </summary>
-    private async Task ReadSignedDraftsAsync(IReadOnlyDictionary<string, MlbPerson> people, IEnumerable<string> played, Dictionary<string, DraftPick> picks, CancellationToken ct)
+    private async Task ReadSignedDraftsAsync(IReadOnlyDictionary<string, MlbPerson> people, Dictionary<string, List<TeamLine>> lines, Dictionary<string, DraftPick> picks, CancellationToken ct)
     {
         var opts = options.Value;
-        var ids = played
-            .Where(id => (picks.GetValueOrDefault(id)?.Year ?? people.GetValueOrDefault(id)?.DraftYear) <= LastSecondaryDraft)
+        var ids = lines
+            .Where(p => MayHaveSecondaryDraft(picks.GetValueOrDefault(p.Key)?.Year ?? people.GetValueOrDefault(p.Key)?.DraftYear, p.Value.Min(l => l.Season)))
+            .Select(p => p.Key)
             .Order(StringComparer.Ordinal)
             .ToList();
         var moved = 0;
@@ -793,7 +804,7 @@ public sealed class MlbStatsHistorySource(HttpClient http, IOptions<MlbStatsOpti
     {
         var last = MlbStatsFiles.Array(person, "drafts")
             .Select(d => (Year: MlbStatsFiles.Int(d, "year"), Code: MlbStatsFiles.Str(MlbStatsFiles.Obj(d, "draftType"), "code")))
-            .Where(d => d.Code == JuneDraft || d.Code is not null && d.Year <= LastSecondaryDraft)
+            .Where(d => d.Code == JuneDraft || d.Code is not null && SecondaryDrafts.Contains(d.Code) && d.Year <= LastSecondaryDraft)
             .OrderBy(d => d.Year).ThenBy(d => d.Code == JuneDraft ? 1 : 0)
             .LastOrDefault();
         return last.Year is not { } year || last.Code == JuneDraft || year < june?.Year ? june : new DraftPick(year, null, june?.College);
@@ -801,6 +812,12 @@ public sealed class MlbStatsHistorySource(HttpClient http, IOptions<MlbStatsOpti
 
     /// <summary>The API's code for the main June draft ("Rule 4").</summary>
     private const string JuneDraft = "JR";
+
+    /// <summary>
+    /// The other amateur drafts: January's two phases, June's secondary and delayed ones, and the August Legion draft. The
+    /// Rule V drafts are left out, since they move players who are already professionals.
+    /// </summary>
+    private static readonly HashSet<string> SecondaryDrafts = ["NR", "NS", "JS", "JD", "AL"];
 
     internal static IEnumerable<(string Id, DraftPick Pick)> DraftPicks(JsonElement root, int year)
     {
