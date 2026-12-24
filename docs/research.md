@@ -210,6 +210,11 @@ reads only fields it checks and fails loudly on a bad answer. Tested 2026-11-26.
 | `api-web.nhle.com/v1/player/{id}/landing` | One player: bio, birth country, draft, sweater number, Hall of Fame flag, headshot URL, every season line by league with the order of a traded season's teams (`sequence`), trophies by season and career totals |
 | `api-web.nhle.com/v1/roster/{team}/current` | Today's forwards, defencemen and goalies for one of the 32 teams (804 players on 2026-11-26) |
 
+In December 2026 the stats API began to answer 400 "Unsupported request" to a report asked for in any other form than
+this one (checked 2026-12-24): the parameters in the order `isAggregate`, `isGame`, `sort`, `start`, `limit`,
+`factCayenneExp`, `cayenneExp`, and the seasons as a range even for one, `gameTypeId=2 and seasonId<=20262027 and
+seasonId>=20262027`.
+
 The site answers 429 to a client that asks too fast (it began after about 2,000 requests in a minute or two), so
 the importer reads at five requests a second and asks again later for the few that still fail. The stats API names
 a team by its full name, with the year for a reused one ("Winnipeg Jets (1979)"); `nhl-teams.json` maps those names

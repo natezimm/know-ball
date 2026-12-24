@@ -234,8 +234,17 @@ internal static class NhlApiFiles
     }
 
     /// <summary>
+    /// The filter for the seasons from <paramref name="first"/> through <paramref name="last"/>. The API takes seasons
+    /// only as a range, even for one season, and only in this order.
+    /// </summary>
+    /// <param name="gameType">2 for the regular season, 3 for the playoffs.</param>
+    public static string SeasonFilter(int first, int last, int gameType) =>
+        $"gameTypeId={gameType} and seasonId<={NhlCalendar.SeasonId(last)} and seasonId>={NhlCalendar.SeasonId(first)}";
+
+    /// <summary>
     /// Every row of a stats report: <paramref name="report"/> such as "skater/summary", filtered by a cayenne
-    /// expression. Offline, the rows are the "data" array of <paramref name="file"/>.
+    /// expression from <see cref="SeasonFilter"/>. Offline, the rows are the "data" array of <paramref name="file"/>.
+    /// Since December 2026 the API answers 400 "Unsupported request" unless the parameters come in the order below.
     /// </summary>
     public static async Task<List<JsonElement>> ReportAsync(
         HttpClient http, NhlApiOptions opts, string file, string report, string filter, string? factFilter, CancellationToken ct)
@@ -247,9 +256,9 @@ internal static class NhlApiFiles
         var sort = Uri.EscapeDataString($$"""[{"property":"{{(teamReport ? "teamId" : "playerId")}}","direction":"ASC"}]""");
         for (var start = 0; ; start += page)
         {
-            var url = $"{opts.StatsUrl}{report}?isAggregate={(teamReport ? "false" : "true")}&isGame=false&limit={page}&start={start}&sort={sort}"
-                      + $"&cayenneExp={Uri.EscapeDataString(filter)}"
-                      + (factFilter is null ? "" : $"&factCayenneExp={Uri.EscapeDataString(factFilter)}");
+            var url = $"{opts.StatsUrl}{report}?isAggregate={(teamReport ? "false" : "true")}&isGame=false&sort={sort}&start={start}&limit={page}"
+                      + (factFilter is null ? "" : $"&factCayenneExp={Uri.EscapeDataString(factFilter)}")
+                      + $"&cayenneExp={Uri.EscapeDataString(filter)}";
             using var doc = await OpenAsync(http, opts, file, url, ct);
             if (doc is null) return rows;
             var data = doc.RootElement.GetProperty("data");
@@ -439,8 +448,8 @@ public sealed class NhlHistorySource(HttpClient http, IOptions<NhlApiOptions> op
     /// <summary>Everyone with enough games since the first season, and everyone who has played this season.</summary>
     private async Task<List<string>> PlayerIdsAsync(NhlApiOptions opts, int latest, CancellationToken ct)
     {
-        var range = $"seasonId>={NhlCalendar.SeasonId(opts.FirstSeason)} and seasonId<={NhlCalendar.SeasonId(latest)} and gameTypeId=2";
-        var season = $"seasonId={NhlCalendar.SeasonId(latest)} and gameTypeId=2";
+        var range = NhlApiFiles.SeasonFilter(opts.FirstSeason, latest, 2);
+        var season = NhlApiFiles.SeasonFilter(latest, latest, 2);
         var games = $"gamesPlayed>={opts.MinGames}";
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -667,17 +676,17 @@ public sealed class NhlHistorySource(HttpClient http, IOptions<NhlApiOptions> op
         var records = new List<HistoryTeamSeason>();
         for (var season = opts.FirstSeason; season <= latestSeason; season++)
         {
-            var filter = $"seasonId={NhlCalendar.SeasonId(season)} and gameTypeId=";
-            var regular = await TeamRowsAsync(opts, season, 2, filter + "2", ct);
-            var playoffs = (await TeamRowsAsync(opts, season, 3, filter + "3", ct))
+            var regular = await TeamRowsAsync(opts, season, 2, ct);
+            var playoffs = (await TeamRowsAsync(opts, season, 3, ct))
                 .Select(r => teams.Key(r.Str("teamFullName"))).OfType<string>().ToHashSet();
             records.AddRange(Records(regular, playoffs, season, teams));
         }
         return records;
     }
 
-    private Task<List<JsonElement>> TeamRowsAsync(NhlApiOptions opts, int season, int gameType, string filter, CancellationToken ct) =>
-        NhlApiFiles.ReportAsync(http, opts, NhlApiFiles.TeamSeasons(season, gameType), "team/summary", filter, null, ct);
+    private Task<List<JsonElement>> TeamRowsAsync(NhlApiOptions opts, int season, int gameType, CancellationToken ct) =>
+        NhlApiFiles.ReportAsync(http, opts, NhlApiFiles.TeamSeasons(season, gameType), "team/summary",
+            NhlApiFiles.SeasonFilter(season, season, gameType), null, ct);
 
     internal static IEnumerable<HistoryTeamSeason> Records(IEnumerable<JsonElement> rows, IReadOnlySet<string> playoffs, int season, NhlTeams teams)
     {
