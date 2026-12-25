@@ -596,7 +596,7 @@ public sealed class MlbStatsHistorySource(HttpClient http, IOptions<MlbStatsOpti
             if (seasons.Count < minSeasons && last < latestSeason) continue;
 
             var won = awards.GetValueOrDefault(id)?.Distinct().OrderBy(a => a.Season).ThenBy(a => a.Type, StringComparer.Ordinal).ToList() ?? [];
-            var position = PositionOf(person.Position, played);
+            var position = PositionOf(person.Position, played, latestSeason);
             var (first, lastName) = BrefCsvSource.SplitName(person.FullName);
             draft.TryGetValue(id, out var pick);
             var hof = hallOfFame.Contains(id);
@@ -684,16 +684,18 @@ public sealed class MlbStatsHistorySource(HttpClient http, IOptions<MlbStatsOpti
     }
 
     /// <summary>
-    /// A pitcher is filed as a starter (SP) or a reliever (RP) by his last three seasons; a two-way player stays TWP.
+    /// A pitcher is filed as a starter (SP) or a reliever (RP): an active one by his last three seasons, which is what he
+    /// is now, and a retired one by his whole career, so a starter who finished in the bullpen is remembered as a
+    /// starter. One missed season, as after surgery, does not count as retired. A two-way player stays TWP.
     /// Anyone else keeps the API's position.
     /// </summary>
-    internal static string? PositionOf(string? position, IReadOnlyList<TeamLine> lines)
+    internal static string? PositionOf(string? position, IReadOnlyList<TeamLine> lines, int latestSeason)
     {
         if (position != "P") return position;
         var newest = lines.Select(l => l.Season).DefaultIfEmpty().Max();
-        var recent = lines.Where(l => l.Season > newest - 3).ToList();
-        var games = recent.Sum(l => l.PitchGames);
-        var starts = recent.Sum(l => l.Totals.GetValueOrDefault("gs"));
+        var counted = newest >= latestSeason - 1 ? lines.Where(l => l.Season > newest - 3).ToList() : lines;
+        var games = counted.Sum(l => l.PitchGames);
+        var starts = counted.Sum(l => l.Totals.GetValueOrDefault("gs"));
         return games == 0 ? "P" : starts * 2 >= games ? "SP" : "RP";
     }
 

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using KnowBall.Application.Text;
 using KnowBall.Domain;
 
 namespace KnowBall.Application.Games.BornAndRaised;
@@ -122,7 +123,7 @@ public sealed class BornAndRaisedGame(ITriviaDb db) : IPlaceGame
         // The best-known player goes first, to ease the player in.
         picked = picked.OrderByDescending(p => p.Player.Popularity).ThenBy(p => p.Player.Id).ToList();
         var payload = new BornPayload(picked.Select(p => new BornPlayer(
-            p.Player.Id, p.Player.FullName, p.Player.HeadshotUrl, p.Player.Position, p.Player.FromYear, p.Player.ToYear, p.Player.College)).ToList());
+            p.Player.Id, p.Player.FullName, p.Player.HeadshotUrl, p.Player.Position, p.Player.FromYear, p.Player.ToYear, Colleges.Main(p.Player.College))).ToList());
         var secret = new BornSecret(picked.Select(p => new BornAnswer(
             p.Player.Id, p.Player.FullName, p.Player.HeadshotUrl, p.State.Code, p.State.Name, Town(p.Player.BirthPlace),
             p.Player.BirthLatitude!.Value, p.Player.BirthLongitude!.Value)).ToList(), hockey ? NorthAmericaMap : null);

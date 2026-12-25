@@ -162,10 +162,10 @@ export function photoRows(
         @if (hockey()) {
           <p>
             This is the team photo of one NHL team that played in the Stanley Cup Final, with the faces left blank. Name
-            its starting six: a left wing, centre and right wing, two defencemen and the goalie.
+            its starting six: a left wing, center and right wing, two defensemen and the goalie.
           </p>
           <p>
-            The forwards are the team's three top scorers up front, the defencemen its two top scorers on the blue line,
+            The forwards are the team's three top scorers up front, the defensemen its two top scorers on the blue line,
             and the goalie the one who started the most games. Under each blank is his position and his season totals.
           </p>
           <p>
@@ -454,9 +454,14 @@ export class TeamPhoto {
   }
 
   /** "Curry"; "Jr." and the like stay with the name before them. */
-  protected lastName(name: string): string {
-    const parts = name.trim().split(/\s+/);
-    const last = parts.at(-1) ?? name;
-    return parts.length > 2 && /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(last) ? parts.slice(-2).join(' ') : last;
-  }
+  protected readonly lastName = lastName;
+}
+
+/** A player's whole surname: "Van Horn", "St. Brown", "De La Cruz", "Hardaway Jr.". The first word is never part of it. */
+export function lastName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  let start = parts.length - 1;
+  if (start > 1 && /^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(parts[start])) start--;
+  while (start > 1 && /^(st\.?|van|von|der|den|de|del|della|la|le|da|dos|di|du)$/i.test(parts[start - 1])) start--;
+  return parts.slice(start).join(' ');
 }

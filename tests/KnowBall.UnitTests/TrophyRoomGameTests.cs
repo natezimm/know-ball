@@ -207,6 +207,33 @@ public class TrophyRoomGameTests : IDisposable
         }
     }
 
+    /// <summary>The NHL and MLB imports read awards from before their first season with teams and stat lines.</summary>
+    [Fact]
+    public async Task A_season_with_no_teams_to_hint_at_is_never_a_shelf()
+    {
+        using (var ctx = _db.NewContext())
+        {
+            var nba = ctx.Leagues.Single(l => l.Code == "nba");
+            foreach (var (name, type) in new[] { ("Old One", AwardTypes.Mvp), ("Old Two", AwardTypes.Rookie), ("Old Three", AwardTypes.DefensivePlayer), ("Old Four", AwardTypes.SixthMan) })
+            {
+                var player = new Player { League = nba, ExternalId = name, FullName = name, NormalizedName = name.ToLowerInvariant(), Position = "C", Popularity = 60 };
+                player.Awards.Add(new Award { Season = 1960, Type = type });
+                ctx.Add(player);
+            }
+            ctx.SaveChanges();
+        }
+        for (var seed = 1; seed <= 10; seed++)
+        {
+            var (service, ctx) = Engine(seed);
+            using (ctx)
+            {
+                var outcome = await service.StartPracticeAsync(Slug, default, "nba");
+                Assert.True(outcome.Ok, outcome.Error);
+                Assert.Equal(2022, outcome.Result!.Payload["season"]!.GetValue<int>());
+            }
+        }
+    }
+
     [Fact]
     public void A_shelf_counts_each_award_once_except_baseballs_one_per_league()
     {
@@ -231,6 +258,7 @@ public class TrophyRoomGameTests : IDisposable
     [InlineData("nfl", "RB", """{"ryd":2097,"rtd":12}""", "2,097 rush yds · 12 TD")]
     [InlineData("nfl", "TE", """{"wyd":1400,"wtd":10}""", "1,400 rec yds · 10 TD")]
     [InlineData("nfl", "LB", """{"tkl":48,"sk":15.5,"dint":2}""", "48 tkl · 15.5 sacks · 2 INT")]
+    [InlineData("nfl", "S", """{"tkl":54,"sk":1,"dint":7}""", "54 tkl · 1 sack · 7 INT")]
     [InlineData("nfl", "OT", "{}", null)]
     [InlineData("mlb", "SP", """{"w":19,"l":5,"er":55,"outs":587,"k":197}""", "19–5 · 2.53 ERA · 197 K")]
     [InlineData("mlb", "CF", """{"ab":500,"h":146,"hr":39,"rbi":102}""", ".292 avg · 39 HR · 102 RBI")]
@@ -240,6 +268,18 @@ public class TrophyRoomGameTests : IDisposable
     {
         Assert.Equal(expected, TrophyRoomGame.Line(league, position, new PlayerSeasonStat { Season = 2020, StatsJson = stats }));
     }
+
+    [Theory]
+    // Robin Yount moved from shortstop to center field, and won his second MVP there.
+    [InlineData("mlb", "SS", """{"ab":614,"fpos":{"CF":144,"DH":16},"pos":"CF"}""", "CF")]
+    [InlineData("mlb", "SP", """{"pg":44,"gs":2,"outs":300,"fpos":{"P":44},"pos":"P"}""", "RP")]
+    [InlineData("mlb", "RP", """{"pg":28,"gs":28,"outs":574,"fpos":{"P":28},"pos":"P"}""", "SP")]
+    [InlineData("mlb", "TWP", """{"pg":23,"gs":23,"ab":497,"fpos":{"DH":133,"P":23},"pos":"DH"}""", "TWP")]
+    [InlineData("mlb", "C", """{"ab":530}""", "C")]
+    [InlineData("nba", "G-F", "{}", "G-F")]
+    [InlineData("nba", null, "{}", null)]
+    public void A_baseball_winners_position_is_the_one_he_played_that_season(string league, string? career, string stats, string? expected) =>
+        Assert.Equal(expected, TrophyRoomGame.PositionThen(league, career, new PlayerSeasonStat { Season = 1989, StatsJson = stats }));
 
     [Fact]
     public void Each_league_has_a_shelf_of_at_least_the_minimum()

@@ -47,8 +47,8 @@ Every player game also has an MLB edition (`?league=mlb`, live when `Games:Leagu
 `/scouting-report/mlb`, `/career-path/mlb`, `/back-of-the-card/mlb` and `/team-photo/mlb`. In MLB Scouting Report the conference is the league (`AL` or `NL`), the
 division is named with it (`AL East`), and a position is close when it is in the same part of the field (pitchers,
 infielders, outfielders; a two-way player is close to a pitcher and to a designated hitter). An MLB Career Path stop is
-named for its seasons' years (`2019–2023`), like the NFL's, and a player who went to no college has a `Born` hint
-with his birthplace in place of `From`.
+named for its seasons' years (`2019–2023`), like the NFL's, and a player drafted out of high school has a `High school` hint in place of `College`. One with
+no school on record has a `Born` hint with his birthplace in place of `From`.
 
 Every player game also has an NHL edition (`?league=nhl`), live when `Games:Leagues` lists `nhl`. Its pages are
 `/scouting-report/nhl`, `/career-path/nhl`, `/back-of-the-card/nhl` and `/team-photo/nhl`. NHL Career Path answers began their careers in 1979-80 or

@@ -302,18 +302,19 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
     .misses app-avatar { --size: 26px; }
     .misses s { flex: 1; min-width: 0; font-weight: 700; text-decoration-color: var(--bad); text-decoration-thickness: 2px; overflow-wrap: anywhere; }
 
-    @media (max-width: 380px) {
-      table { font-size: var(--fs-xs); }
+    /* On a phone the short stamps leave room for the numbers; the full name stays for screen readers. */
+    @media (max-width: 480px) {
       td, tfoot th { padding: 3px 2px; }
-      /* Short stamps keep each season on one line; the full name stays for screen readers. */
-      td.club { white-space: nowrap; }
       .stamp { margin-left: 3px; padding: 1px 2px 0; letter-spacing: -.02em; }
       .stamp .short { display: inline; }
       .stamp .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     }
-    /* Below 350px even short stamps don't fit beside the club, so they drop under it: two lines, not three. */
-    @media (max-width: 349px) {
-      td.club { white-space: normal; }
+    @media (max-width: 400px) { table { font-size: var(--fs-xs); } }
+    /* The narrowest phones: a quarterback's or a hitter's seven columns need the card's own margins too. */
+    @media (max-width: 365px) {
+      .back { padding: 8px 5px 10px; }
+      thead th { padding: 4px 1px 5px; letter-spacing: 0; }
+      td, tfoot th { padding: 3px 1px; }
       .stamp { margin-left: 0; }
     }
   `,

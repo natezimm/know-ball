@@ -6,7 +6,7 @@ using KnowBall.Domain;
 
 namespace KnowBall.Application.Players;
 
-/// <param name="Years">First and last calendar years of the career, "1996–2016"; open-ended while still playing.</param>
+/// <param name="Years">First and last calendar years of the career, "1996–2016", or one year for a one-season NFL or MLB career; open-ended while still playing.</param>
 public sealed record PlayerSearchResult(
     int Id,
     string FullName,
@@ -64,7 +64,10 @@ public sealed class PlayerSearchService(ITriviaDb db, TimeProvider? clock = null
             candidates = candidates.Where(p => ids.Contains(p.Id));
         }
         var rows = await candidates
-            .OrderByDescending(p => p.NormalizedName.StartsWith(term))
+            // A whole surname comes first ("brown" before "Browning"), then whoever is best known: most people type a
+            // surname, so a first name gets no head start ("will" still offers Willie Mays).
+            .OrderByDescending(p => p.NormalizedName == term
+                || p.NormalizedName.EndsWith(wordStart) || p.NormalizedName.Contains(wordStart + " "))
             .ThenByDescending(p => p.Popularity)
             .ThenBy(p => p.FullName)
             .Take(limit)
@@ -85,17 +88,22 @@ public sealed class PlayerSearchService(ITriviaDb db, TimeProvider? clock = null
         return rows
             .Select(p => new PlayerSearchResult(
                 p.Id, p.FullName, p.Position, p.TeamAbbreviation, p.TeamName, p.HeadshotUrl, p.IsActive,
-                CareerYears(p.FromYear, p.ToYear, p.IsActive)))
+                CareerYears(p.FromYear, p.ToYear, p.IsActive, leagueCode)))
             .Select(p => snapshot?.Roster is { } saved && saved.TryGetValue(p.Id, out var profile)
                 ? p with { Position = profile.Position, TeamAbbreviation = profile.Team, TeamName = profile.TeamName }
                 : p)
             .ToList();
     }
 
-    /// <summary>Seasons are stored by start year; a career that ended with the 2015-16 season ended in 2016.</summary>
-    internal static string? CareerYears(int? from, int? to, bool isActive)
+    /// <summary>
+    /// Seasons are stored by start year; an NBA or NHL career that ended with the 2015-16 season ended in 2016, and an
+    /// NFL or MLB one that ended with the 2015 season ended in 2015.
+    /// </summary>
+    internal static string? CareerYears(int? from, int? to, bool isActive, string leagueCode)
     {
         if (from is null) return null;
-        return isActive || to is null ? $"{from}–" : $"{from}–{to + 1}";
+        if (isActive || to is null) return $"{from}–";
+        var last = LeagueCodes.SeasonEndsNextYear(leagueCode) ? to + 1 : to;
+        return last == from ? $"{from}" : $"{from}–{last}";
     }
 }

@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GuessRecord } from '../../core/game-api';
 import { gameState, guess } from '../../core/testing';
-import { PhotoPayload, TeamPhoto, photoRows, seasonName, statLine, superBowl } from './team-photo';
+import { PhotoPayload, TeamPhoto, lastName, photoRows, seasonName, statLine, superBowl } from './team-photo';
 
 const slot = (position: string, row: 'back' | 'front', points: number) => ({ position, row, games: 80, points, rebounds: 5, assists: 3 });
 const payload: PhotoPayload = {
@@ -233,4 +233,18 @@ describe('Team Photo helpers', () => {
     expect([rows.back.length, rows.middle.length, rows.front.length]).toEqual([3, 4, 2]);
     expect(rows.middle.map((s) => s.slot.position)).toEqual(['3B', 'SS', '2B', '1B']);
   });
+});
+
+describe('A name plate', () => {
+  it.each([
+    ['Stephen Curry', 'Curry'],
+    ['Keith Van Horn', 'Van Horn'],
+    ['Amon-Ra St. Brown', 'St. Brown'],
+    ['Elly De La Cruz', 'De La Cruz'],
+    ['Van Jefferson', 'Jefferson'],
+    ['Tim Hardaway Jr.', 'Hardaway Jr.'],
+    ['Robert Griffin III', 'Griffin III'],
+    ['Marvin Van Dyke V', 'Van Dyke V'],
+    ['Nenê', 'Nenê'],
+  ])('shows all of %s\'s surname', (name, expected) => expect(lastName(name)).toBe(expected));
 });

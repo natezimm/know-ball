@@ -262,4 +262,23 @@ public class MlbStatsSourceTests
         public string Name => MlbStatsRosterSource.SourceName;
         public Task<SourceSnapshot> FetchAsync(CancellationToken cancellationToken) => Task.FromResult(snapshot);
     }
+
+    [Fact]
+    public void A_retired_pitcher_is_filed_by_his_career_and_an_active_one_by_his_last_three_seasons()
+    {
+        // Ten years of starts, then three in the bullpen.
+        var lines = Enumerable.Range(2010, 13).Select(year =>
+        {
+            var line = new MlbStatsHistorySource.TeamLine(year, "139", 0) { PitchGames = year < 2020 ? 32 : 50 };
+            line.Totals["gs"] = year < 2020 ? 32 : 0;
+            return line;
+        }).ToList();
+
+        Assert.Equal("RP", MlbStatsHistorySource.PositionOf("P", lines, latestSeason: 2022));
+        // A year out injured does not retire him.
+        Assert.Equal("RP", MlbStatsHistorySource.PositionOf("P", lines, latestSeason: 2023));
+        Assert.Equal("SP", MlbStatsHistorySource.PositionOf("P", lines, latestSeason: 2024));
+        Assert.Equal("SS", MlbStatsHistorySource.PositionOf("SS", lines, latestSeason: 2024));
+        Assert.Equal("P", MlbStatsHistorySource.PositionOf("P", [], latestSeason: 2024));
+    }
 }

@@ -138,10 +138,8 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
             .ToList();
         if (seasons.Count == 0) return null;
 
-        if (context.Practice) return await BuildAsync(context.League, seasons[context.Random.Next(seasons.Count)], shelf, cancellationToken);
-
         var lastUsed = new Dictionary<string, int>();
-        var recent = context.RecentSecrets ?? [];
+        var recent = context.Practice ? [] : context.RecentSecrets ?? [];
         for (var i = 0; i < recent.Count; i++)
         {
             if (KeyOf(recent[i]) is { } key) lastUsed[key] = i;
@@ -240,12 +238,16 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
             var mine = rows.Where(r => r.PlayerId == player.Id).ToList();
             var team = TeamOf(mine, stints.Where(s => s.PlayerId == player.Id));
             var total = mine.FirstOrDefault(r => r.IsSeasonTotal) ?? mine.OrderByDescending(r => r.Games ?? 0).FirstOrDefault();
+            var position = PositionThen(league.Code, player.Position, total);
             winners[player.Id] = new TrophyWinner(
                 player.Id, player.FullName, player.HeadshotUrl,
                 team is null ? null : new TrophyTeam(team.City, team.Name, team.Abbreviation, team.LogoUrl),
-                string.IsNullOrWhiteSpace(player.Position) ? null : player.Position,
-                total is null ? null : Line(league.Code, player.Position, total));
+                position,
+                total is null ? null : Line(league.Code, position, total));
         }
+
+        // Awards go back further than the seasons read, and a winner with no team has only a position to hint at.
+        if (winners.Values.Any(w => w.Team is null)) return null;
 
         var trophies = new List<ShelfTrophy>();
         var order = new List<TrophyWinner>();
@@ -276,6 +278,25 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
         rows.FirstOrDefault(r => r.IsSeasonTotal && r.Team is not null)?.Team
         ?? rows.Where(r => !r.IsSeasonTotal && r.Team is not null).OrderByDescending(r => r.Games ?? 0).ThenBy(r => r.Id).FirstOrDefault()?.Team
         ?? stints.Where(s => s.Team is not null).OrderBy(s => s.Order).FirstOrDefault()?.Team;
+
+    /// <summary>
+    /// The position he won it at. A baseball player's record has one position for his whole career, so Robin Yount would
+    /// be the shortstop he once was in the year he won the MVP in center field; the season's own line says where he
+    /// played, and a pitcher's starts whether he was a starter. A two-way player stays one.
+    /// </summary>
+    internal static string? PositionThen(string league, string? position, PlayerSeasonStat? season)
+    {
+        if (string.IsNullOrWhiteSpace(position)) return null;
+        if (league != LeagueCodes.Mlb || position == "TWP" || season is null || PlayedAt(season.StatsJson) is not { } played) return position;
+        if (played != "P") return played;
+        var t = Totals(season.StatsJson);
+        return t.GetValueOrDefault("gs") * 2 >= t.GetValueOrDefault("pg") ? "SP" : "RP";
+    }
+
+    private static string? PlayedAt(string statsJson) =>
+        !string.IsNullOrWhiteSpace(statsJson) && JsonNode.Parse(statsJson) is JsonObject json && json["pos"] is JsonValue v && v.TryGetValue<string>(out var position)
+            ? position
+            : null;
 
     /// <summary>
     /// "AL" or "NL" for a baseball winner, by the league of the team he played the most games for. The Astros played in
@@ -317,7 +338,7 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
                     "RB" or "HB" or "FB" => $"{N(T("ryd"))} rush yds · {N(T("rtd"))} TD",
                     "WR" or "TE" => $"{N(T("wyd"))} rec yds · {N(T("wtd"))} TD",
                     _ when t.ContainsKey("tkl") || t.ContainsKey("sk") =>
-                        $"{N(T("tkl"))} tkl · {T("sk").ToString("0.#", CultureInfo.InvariantCulture)} sacks · {N(T("dint"))} INT",
+                        $"{N(T("tkl"))} tkl · {T("sk").ToString("0.#", CultureInfo.InvariantCulture)} {(T("sk") == 1 ? "sack" : "sacks")} · {N(T("dint"))} INT",
                     _ => null,
                 };
             case LeagueCodes.Mlb:
