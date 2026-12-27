@@ -22,6 +22,11 @@ public sealed class NhlApiOptions
     /// stats/skaters.json). Used by tests and offline runs.
     /// </summary>
     public string? Directory { get; set; }
+    /// <summary>
+    /// Says who is asking. The site turns a client that does not say away for a minute (429) after about 80 requests,
+    /// which made a full load take nearly two hours; one that does is served at the importer's whole pace.
+    /// </summary>
+    public string UserAgent { get; set; } = "KnowBall/1.0 (personal sports trivia project)";
     public int TimeoutSeconds { get; set; } = 60;
     /// <summary>The first season read, by the year it starts: 1979-80 is the first after the WHA merger.</summary>
     public int FirstSeason { get; set; } = 1979;

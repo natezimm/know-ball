@@ -216,7 +216,9 @@ this one (checked 2026-12-24): the parameters in the order `isAggregate`, `isGam
 seasonId>=20262027`.
 
 The site answers 429 to a client that asks too fast (it began after about 2,000 requests in a minute or two), so
-the importer reads at five requests a second and asks again later for the few that still fail. The stats API names
+the importer reads at five requests a second and asks again later for the few that still fail. It is far stricter
+with a client that sends no `User-Agent`: at five requests a second it turned one away after 83 player records, with
+`Retry-After: 60`, and served all 400 to the same client once it gave a name (measured 2026-12-27). The stats API names
 a team by its full name, with the year for a reused one ("Winnipeg Jets (1979)"); `nhl-teams.json` maps those names
 to our team keys and each former team to the franchise it became.
 

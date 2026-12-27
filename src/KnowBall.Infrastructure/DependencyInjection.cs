@@ -65,13 +65,19 @@ public static class DependencyInjection
         services.AddHttpClient<NflverseRosterSource>()
             .AddSourceResilience(sp => sp.GetRequiredService<IOptions<NflverseOptions>>().Value.TimeoutSeconds);
 
+        static void AsNhlClient(IServiceProvider sp, HttpClient http)
+        {
+            http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(sp.GetRequiredService<IOptions<NhlApiOptions>>().Value.UserAgent);
+        }
+
         // The throttle sits inside the retries, so a retried request waits its turn too.
         services.AddSingleton<NhlThrottle>();
         services.AddTransient<NhlThrottleHandler>();
-        services.AddHttpClient<NhlHistorySource>(http => http.DefaultRequestHeaders.Accept.ParseAdd("application/json"))
+        services.AddHttpClient<NhlHistorySource>(AsNhlClient)
             .AddSourceResilience(sp => sp.GetRequiredService<IOptions<NhlApiOptions>>().Value.TimeoutSeconds)
             .AddHttpMessageHandler<NhlThrottleHandler>();
-        services.AddHttpClient<NhlRosterSource>(http => http.DefaultRequestHeaders.Accept.ParseAdd("application/json"))
+        services.AddHttpClient<NhlRosterSource>(AsNhlClient)
             .AddSourceResilience(sp => sp.GetRequiredService<IOptions<NhlApiOptions>>().Value.TimeoutSeconds)
             .AddHttpMessageHandler<NhlThrottleHandler>();
         services.AddHttpClient<MlbStatsHistorySource>(http => http.DefaultRequestHeaders.Accept.ParseAdd("application/json"))
