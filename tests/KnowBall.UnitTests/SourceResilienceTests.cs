@@ -117,6 +117,40 @@ public class SourceResilienceTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Espn(server, timeoutSeconds: 1).GetAsync("https://example.test/teams"));
     }
 
+    private sealed class Records : HttpMessageHandler
+    {
+        public string? UserAgent;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            UserAgent = request.Headers.UserAgent.ToString();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        }
+    }
+
+    [Theory]
+    [InlineData(nameof(NhlHistorySource), null, "KnowBall/1.0 (personal sports trivia project)")]
+    [InlineData(nameof(NhlRosterSource), null, "KnowBall/1.0 (personal sports trivia project)")]
+    [InlineData(nameof(NhlRosterSource), "Fork/2.0", "Fork/2.0")]
+    public async Task The_NHL_is_told_who_is_asking(string client, string? setting, string expected)
+    {
+        var server = new Records();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Database:Provider"] = "Sqlite",
+            ["ConnectionStrings:Trivia"] = "Data Source=:memory:",
+        }).Build();
+        if (setting is not null) config["Sources:Nhl:UserAgent"] = setting;
+        var services = new ServiceCollection().AddLogging();
+        services.AddInfrastructure(config);
+        services.AddHttpClient(client).ConfigurePrimaryHttpMessageHandler(() => server);
+        await using var provider = services.BuildServiceProvider();
+
+        using var response = await provider.GetRequiredService<IHttpClientFactory>().CreateClient(client).GetAsync("https://example.test/roster");
+
+        Assert.Equal(expected, server.UserAgent);
+    }
+
     private sealed class StallingStream : Stream
     {
         public override bool CanRead => true;

@@ -92,7 +92,8 @@ Watt") and a different first name on the same team ("Darius" and "Shaquille Leon
 not place, and names them at debug level (4 of about 4,800 on the 2026-11 load).
 
 The NHL history is one request per player, so the importer keeps to `Sources:Nhl:RequestsPerSecond` (5) across
-both NHL sources, because the site answers 429 to a client that asks faster for long. A request still turned away after the
+both NHL sources, and says who it is with `Sources:Nhl:UserAgent`: the site turns a client that does not away for a
+minute (429) after about 80 requests. A request still turned away after the
 quick retries is tried once more after `RetryPauseSeconds`, and the player records still missing after that are asked
 for again, one at a time; the load fails only if more than `MaxFailedShare` (2%) are still missing. A season split by
 a trade gets a line per team in the order he played for them and a combined line with no team, like a basketball one.
@@ -136,6 +137,7 @@ More on each source, and the ones that were rejected, in [research.md](research.
 | `Sources:Nhl:Directory` | empty | Read the NHL's answers from a folder of saved files (`stats/skaters.json`, `players/{id}.json`, `rosters/{team}.json`; see `tests/fixtures/nhl`) |
 | `Sources:Nhl:FirstSeason` / `MinGames` | `1979` / `50` | First season read, and the fewest games since then for a player who is not playing this season |
 | `Sources:Nhl:Parallelism` / `RequestsPerSecond` | `4` / `5` | Player records read at once, and the most requests a second to the NHL's sites |
+| `Sources:Nhl:UserAgent` | `KnowBall/1.0 (personal sports trivia project)` | How the importer names itself to the NHL's sites, which soon turn away a client that does not |
 | `Sources:Nhl:RetryPauseSeconds` / `MaxFailedShare` | `60` / `0.02` | Rest before asking again when the site turns requests away, and the share of player records that may still be missing |
 | `NumbersDontLie:QueueEnabled` | `false` | Queue approved Numbers Don't Lie snapshots (needs `CatalogueId` and `LaunchDate`) |
 
