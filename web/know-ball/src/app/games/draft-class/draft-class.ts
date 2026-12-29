@@ -307,6 +307,7 @@ const FIRST_CLASS: Record<League, number> = { nba: 1980, nfl: 1999, mlb: 1965, n
     .slot.selected { border-color: var(--mustard); background: rgb(224 165 38 / .2); }
     .slot.locked { background: var(--mustard); }
     .slot.locked .rank, .slot.locked .who { color: var(--mustard-ink); }
+    .slot.locked .rank { opacity: 1; }
     .slot.locked .who app-avatar { border-color: var(--mustard-ink); }
     .slot.locked .lock { background: var(--print-navy); color: var(--print-cream); }
     .slot[data-mark="near"] { border-left-color: var(--teal); }
@@ -341,8 +342,10 @@ const FIRST_CLASS: Record<League, number> = { nba: 1980, nfl: 1999, mlb: 1965, n
       .who app-avatar { --size: 44px; }
     }
     @media (max-width: 360px) {
-      .slot { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 4px; }
-      .who app-avatar { --size: 40px; }
+      .slot { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px; }
+      .rank { font-size: var(--fs-xs); }
+      .who { padding-inline: 2px; }
+      .who app-avatar { --size: 36px; }
       .move { width: 32px; height: 32px; }
     }
   `,

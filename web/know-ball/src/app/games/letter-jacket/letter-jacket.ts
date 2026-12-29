@@ -524,6 +524,10 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
       .hints { gap: 6px; }
       .hints > .kb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .lengths { gap: 6px; }
+      .stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+      .stats.four div { padding-inline: 0; }
+      .stats.four dd { font-size: var(--fs-md); }
+      .stats.four dt { letter-spacing: 0; }
       .status { font-size: var(--fs-sm); }
     }
   `,

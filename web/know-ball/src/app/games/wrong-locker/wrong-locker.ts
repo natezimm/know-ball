@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
-import { GameState, GuessRecord, LEAGUE_NAMES, League } from '../../core/game-api';
+import { GameState, GuessRecord, LEAGUE_NAMES, League, isMiss } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { noticeOnMiss } from '../../core/miss-notice';
 import { loadFromRoute } from '../../core/puzzle-route';
@@ -90,7 +90,7 @@ export function shareMarks(rooms: LockerRoom[]): string {
   template: `
     <app-game-shell
       name="Wrong Locker" trim="var(--teal)" limitsMisses taps includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
-      [shareRows]="share()" resultName="Wrong Locker" [resultArt]="false"
+      [shareRows]="share()" resultName="Wrong Locker" [resultArt]="false" [verdictText]="verdict()"
     >
       <div help>
         <p>
@@ -192,7 +192,7 @@ export function shareMarks(rooms: LockerRoom[]): string {
     /* A row of steel lockers: vents at the top, the player's face, and a name plate. */
     .lockers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
     .locker {
-      position: relative; width: 100%; min-height: 168px; display: grid; justify-items: center; align-content: start; gap: var(--space-2);
+      position: relative; width: 100%; height: 100%; min-height: 168px; display: grid; justify-items: center; align-content: start; gap: var(--space-2);
       padding: var(--space-3) var(--space-1) var(--space-2); border-radius: var(--radius-md); cursor: pointer;
       border: 3px solid var(--navy); color: var(--print-cream); font: inherit;
       background:
@@ -233,7 +233,6 @@ export function shareMarks(rooms: LockerRoom[]): string {
     .cleared .why { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
     .three { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; margin-top: var(--space-1); }
     .three app-avatar { --size: 26px; border-width: 1px; }
-    .three .others { margin-left: var(--space-1); }
     .cleared .logo { --size: 44px; border-color: var(--gold); }
     .cleared small { font-size: var(--fs-sm); }
     .cleared .others { color: var(--muted); font-size: var(--fs-xs); }
@@ -268,6 +267,13 @@ export class WrongLocker {
   /** Rooms cleared so far, or every room once the game is over. */
   protected readonly done = computed(() => (this.state()?.answer ? this.rooms() : this.rooms().filter((r) => r.found)));
   protected readonly cleared = computed(() => this.rooms().filter((r) => r.found).length);
+  /** The shell counts names; this game clears rooms. */
+  protected readonly verdict = computed(() => {
+    const s = this.state();
+    if (s?.status !== 'won') return '';
+    const misses = s.guesses.filter(isMiss).length;
+    return misses === 0 ? 'Every room, no misses' : `Every room, ${misses} ${misses === 1 ? 'miss' : 'misses'}`;
+  });
   protected readonly share = computed(() => [shareMarks(this.rooms())]);
 
   constructor() {

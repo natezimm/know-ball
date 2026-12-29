@@ -145,6 +145,9 @@ describe('Both Benches', () => {
       expect(cells()[0].querySelector('.pct')?.classList).toContain('rare');
       expect(cells()[4].querySelector('.pct')?.textContent).toBe('60%');
       expect(cells()[1].textContent).toContain('21 fit');
+      // Each square is named by what it shows, then where it is.
+      expect(cells()[1].getAttribute('aria-label')).toMatch(/^21 fit: /);
+      expect(cells()[0].getAttribute('aria-label')).toMatch(/^Rajon Rondo 4%: /);
       expect(el.querySelector('.deep')?.textContent).toContain('136 deep cuts');
       expect(el.querySelector('.deep')?.textContent).toContain('25 other players finished this grid');
       // The best-known names stay, with the crowd's picks under them.

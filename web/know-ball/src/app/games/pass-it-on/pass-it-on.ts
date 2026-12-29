@@ -257,7 +257,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
     /* The two ends as cards on the table, a dotted pass between them. */
     .ends { display: grid; grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); align-items: center; gap: 4px; }
     .end {
-      display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 10px 8px; text-align: center;
+      display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 3px; min-width: 0; padding: 10px 8px; text-align: center;
       border: 3px solid var(--teal); border-radius: var(--radius-md); background: var(--surface);
       box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--navy);
     }
@@ -278,7 +278,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
       font-size: var(--fs-xs); font-weight: 700; white-space: nowrap;
     }
     /* Logos sit beside the abbreviation, never in place of it, so a broken or missing one changes nothing else. */
-    .logo { width: 16px; height: 16px; object-fit: contain; flex: none; }
+    .logo { width: 16px; height: 16px; padding: calc(1px * var(--logo-pad)); border-radius: var(--radius-sm); object-fit: contain; flex: none; background: var(--logo-ground); }
     .teams .logo { width: 14px; height: 14px; }
 
     .count { margin: 0; text-align: center; font-weight: 700; color: var(--muted); }
@@ -310,10 +310,10 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
       font-size: var(--fs-xs); font-weight: 700; letter-spacing: .03em;
     }
 
-    .note { margin: 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
+    .note { text-wrap: pretty; margin: 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
     .note.free { border-left-color: var(--teal); }
     .hint { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-weight: 700; color: var(--teal); }
-    .via .logo, .hint .logo { padding: 1px; border-radius: 50%; background: var(--cream); }
+    .via .logo, .hint .logo { padding: 1px; border-radius: 50%; background: var(--print-cream); }
 
     .misses { list-style: none; margin: 0; padding: 0; display: grid; }
     .misses li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px dashed var(--miss-line); }
@@ -329,7 +329,9 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
     @media (max-width: 360px) {
       .ends { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); }
       .arrow { flex-direction: column; align-items: center; }
+      .end { padding-inline: 5px; }
       .end app-avatar { --size: 48px; }
+      .end .teams li { gap: 2px; padding: 0 3px; letter-spacing: -.01em; }
     }
   `,
 })

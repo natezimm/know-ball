@@ -69,6 +69,14 @@ describe('Trophy Room', () => {
     expect([...el.querySelectorAll('.misses s')].map((s) => s.textContent)).toEqual(['Jamal Murray']);
   });
 
+  it('keeps the dot at the end of a stat, so a wrapped line never starts with one', async () => {
+    const clues: TrophyClues = { open: 3, hints: payload.trophies.map(() => ({ team, position: 'C', line: '33.1 pts · 10.2 reb · 4.2 ast' })) };
+    await open({ clues, guesses: ['A', 'BB', 'CCC'].map((n, i) => guess(n, false, null, i)) });
+
+    const parts = [...el.querySelector('.part')!.parentElement!.querySelectorAll('.part')];
+    expect(parts.map((p) => p.textContent)).toEqual(['33.1 pts ·', '10.2 reb ·', '4.2 ast']);
+  });
+
   it('fills the empty plates in red after a loss', async () => {
     const misses = ['A', 'BB', 'CCC', 'DDDD'].map((n, i) => guess(n, false, null, i));
     const clues: TrophyClues = { open: 3, hints: payload.trophies.map(() => ({ team, position: 'C', line: '33.1 pts · 10.2 reb · 4.2 ast' })) };

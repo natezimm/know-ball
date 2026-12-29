@@ -57,7 +57,7 @@ for (const league of ['nba', 'nfl'] as const) {
         if (i < 4) await expect(page.locator('.cleared li')).toHaveCount(i + 1);
       }
       const result = page.locator('.result');
-      await expect(result).toContainText('Every name, 1 miss');
+      await expect(result).toContainText('Every room, 1 miss');
       await expect(result).toContainText('5 of 5 rooms cleared');
       await expect(page.locator('.cleared li')).toHaveCount(5);
       await expect(page.locator('.cleared li').first()).toContainText('All three');

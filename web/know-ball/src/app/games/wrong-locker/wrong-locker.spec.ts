@@ -64,6 +64,12 @@ describe('Wrong Locker', () => {
     expect(el.querySelector('.cleared')).toBeNull();
   });
 
+  it('counts rooms in a win, since no names are typed', async () => {
+    await open({ status: 'won', guesses: [wrong(0, 1), ...[0, 1, 2, 3, 4].map(right)], answer });
+
+    expect(el.querySelector('.kb-result-who .kb-label')?.textContent).toBe('Every room, 1 miss');
+  });
+
   it('sends a tap as a guess', async () => {
     await open();
 

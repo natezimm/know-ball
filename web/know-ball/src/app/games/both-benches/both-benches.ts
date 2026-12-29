@@ -136,7 +136,7 @@ const GRID = 'data:image/svg+xml,' + encodeURIComponent(
         <div class="board" [class.busy]="store.busy()" role="group" aria-label="Grid">
           <div class="corner">
             @if (live) {
-              <span class="strikes" [attr.aria-label]="missesLeft() + ' of ' + maxMisses() + ' misses left'">
+              <span class="strikes" role="img" [attr.aria-label]="missesLeft() + ' of ' + maxMisses() + ' misses left'">
                 @for (m of strikes(); track $index) { <i [class.used]="m"></i> }
               </span>
             } @else {
@@ -155,7 +155,7 @@ const GRID = 'data:image/svg+xml,' + encodeURIComponent(
             @for (cell of sq.slice(row * 3, row * 3 + 3); track cell.index) {
               <button
                 type="button" class="cell"
-                [class.filled]="cell.filled" [class.on]="live && selected() === cell.index" [class.missed]="!cell.filled && cell.missed.length"
+                [class.filled]="cell.filled" [class.scored]="!!crowdFor(cell.index)" [class.on]="live && selected() === cell.index" [class.missed]="!cell.filled && cell.missed.length"
                 [attr.aria-label]="cellLabel(cell)" [attr.aria-pressed]="live && !cell.filled ? selected() === cell.index : null"
                 [disabled]="!live && !cell.filled" (click)="choose(cell)"
               >
@@ -247,7 +247,7 @@ const GRID = 'data:image/svg+xml,' + encodeURIComponent(
     .strikes i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--red); }
     .strikes i.used { background: var(--red); }
     .team { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; padding: var(--space-1) 2px; text-align: center; }
-    .team img { width: 40px; height: 40px; object-fit: contain; }
+    .team img { width: 40px; height: 40px; padding: calc(3px * var(--logo-pad)); border-radius: var(--radius-sm); object-fit: contain; background: var(--logo-ground); }
     .abbr {
       display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: var(--cream);
       font: 700 var(--fs-xs)/1 var(--font); letter-spacing: .04em;
@@ -266,7 +266,7 @@ const GRID = 'data:image/svg+xml,' + encodeURIComponent(
     .cell app-avatar { --size: 44px; }
     .nm { font-size: var(--fs-xs); font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
     .pct { position: absolute; top: 3px; right: 3px; padding: 1px 5px; border-radius: var(--radius-pill); background: var(--navy); color: var(--cream); font-size: var(--fs-xs); font-weight: 700; }
-    .pct.rare { background: var(--gold); color: var(--navy); }
+    .pct.rare { background: var(--gold); color: var(--mustard-ink); }
     .plus { font: 400 var(--fs-2xl)/1 var(--display); color: var(--muted); }
     .none { font-size: var(--fs-xs); color: var(--muted); }
     @keyframes bb-fill { from { transform: scale(.92); } }
@@ -289,6 +289,19 @@ const GRID = 'data:image/svg+xml,' + encodeURIComponent(
       .team img, .abbr { width: 30px; height: 30px; }
       .tn { display: none; }
       .cell app-avatar { --size: 32px; }
+      /* The share sits beside the face here, where there is no corner to spare. */
+      .cell.scored app-avatar { justify-self: start; }
+      .pct { padding: 1px 3px; }
+    }
+    /* Room for "Thompson" on one line. */
+    @media (max-width: 360px) {
+      .board { grid-template-columns: 34px repeat(3, minmax(0, 1fr)); }
+      .strikes { gap: 2px; }
+      .strikes i { width: 10px; height: 10px; }
+      .corner b { font-size: var(--fs-md); }
+      .cell { padding: 2px 0; }
+      .cell.scored app-avatar { --size: 30px; margin-left: 2px; }
+      .pct { top: 2px; right: 1px; }
     }
   `,
 })
@@ -427,7 +440,12 @@ export class BothBenches {
 
   protected cellLabel(square: BenchSquare): string {
     const where = squareName(square);
-    if (square.filled) return `${where}: ${square.filled.name}`;
+    // Each label starts with what the square shows, so voice control finds it by the words on screen.
+    if (square.filled) {
+      const crowd = this.crowdFor(square.index);
+      return `${square.filled.name}${crowd ? ` ${crowd.percent}%` : ''}: ${where}`;
+    }
+    if (this.state()?.status !== 'playing') return `${this.answerCount(square.index)} fit: ${where}`;
     return square.missed.length ? `${where}: empty, ${square.missed.length} tried` : `${where}: empty`;
   }
 }

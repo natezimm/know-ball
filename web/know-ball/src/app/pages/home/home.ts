@@ -199,7 +199,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
       list-style: none; margin: 0; padding: 0;
       display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px 18px;
     }
-    @media (min-width: 761px) {
+    @media (min-width: 901px) {
       .grid > .card { grid-column: span 2; }
       .grid > .card:nth-child(3n+1):nth-last-child(2),
       .grid > .card:nth-child(3n+1):nth-last-child(2) ~ .card,
@@ -207,7 +207,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
       .grid > .card:nth-child(3n+1):nth-last-child(4) ~ .card { grid-column: span 3; }
     }
     /* Two across on a tablet. With an odd number of games the first card runs the full width, so no card sits alone. */
-    @media (max-width: 760px) {
+    @media (max-width: 900px) {
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid > .card:first-child:nth-last-child(odd) { grid-column: 1 / -1; min-height: 0; }
     }

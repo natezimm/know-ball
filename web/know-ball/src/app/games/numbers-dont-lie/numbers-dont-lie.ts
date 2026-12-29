@@ -206,7 +206,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
   styles: `
     :host {display:block;padding-bottom:calc(24px + env(safe-area-inset-bottom));}
     .nd {max-width:620px;margin:0 auto;display:grid;gap:12px;--trim:var(--navy);}
-    .kb-game-top .kb-wordmark {font-size:clamp(27px,8vw,44px);}
+    .kb-game-top .kb-wordmark {font-size:clamp(25px,8vw,44px);}
     h2 {font:400 var(--fs-xl)/1.3 var(--display);margin:4px 0 0;overflow-wrap:anywhere;text-wrap:balance;}
     p,label {font-size:var(--fs-base);line-height:1.45;} p {margin:0;}
     .muted {color:var(--muted);font-size:var(--fs-sm);}

@@ -254,7 +254,7 @@ export function photoRows(
                         <b class="initials" [attr.aria-label]="'Initials ' + spot.initials">{{ spot.initials }}</b>
                       }
                       <small>{{ line(spot.slot)[0] }}</small>
-                      <small>@for (part of line(spot.slot)[1].split(' · '); track $index) {@if ($index) {{{ ' ' }}}<span class="part">{{ $index ? '· ' + part : part }}</span>}</small>
+                      <small>@for (part of line(spot.slot)[1].split(' · '); track $index) {@if ($index) {{{ ' ' }}}<span class="part">{{ $last ? part : part + ' ·' }}</span>}</small>
                     }
                   </span>
                 </li>
@@ -342,9 +342,10 @@ export function photoRows(
     .figure { position: relative; width: 70%; height: 78%; opacity: .35; }
     .figure i { position: absolute; left: 32%; top: 6%; width: 36%; aspect-ratio: 1; border-radius: 50%; background: var(--print-cream); }
     .figure u { position: absolute; left: 6%; right: 6%; bottom: -4%; height: 46%; border-radius: 50% 50% 0 0; background: var(--print-cream); }
+    /* At the foot of the frame, off the face or the initials. */
     .pos {
-      position: absolute; top: 5px; left: 50%; transform: translateX(-50%); padding: 0 4px; border-radius: var(--radius-sm);
-      font: 400 var(--fs-xs)/1.3 var(--display); letter-spacing: .03em; color: var(--print-cream); background: rgb(29 43 83 / .55);
+      position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); padding: 0 4px; border-radius: var(--radius-sm);
+      font: 400 var(--fs-xs)/1.3 var(--display); letter-spacing: .03em; color: var(--print-cream); background: rgb(29 43 83 / .8);
     }
     .plate {
       display: grid; max-width: 104px; padding: 2px 6px; border-radius: var(--radius-sm); text-align: center; line-height: 1.15;
