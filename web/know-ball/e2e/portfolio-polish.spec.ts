@@ -68,6 +68,23 @@ test("Numbers Don't Lie says what it is to a crawler that cannot reach the API",
   await expect(page.locator('.intro')).toContainText('Five questions a day about sports records');
 });
 
+test('every game page in the sitemap says what it is to a crawler that cannot reach the API', async ({ page, request }) => {
+  // Without its description on the page, every game and league renders for Google as the same "could not be loaded" page.
+  test.setTimeout(120_000);
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  const paths = [...sitemap.matchAll(/<loc>https:\/\/knowball\.nathanzimmerman\.com(\/[^<]+)<\/loc>/g)].map((m) => m[1]).filter((p) => p !== '/about');
+  expect(paths.length).toBeGreaterThan(40);
+  await page.route('**/api/**', (route) => route.abort());
+  const seen = new Set<string>();
+  for (const path of paths) {
+    await page.goto(path);
+    const intro = page.locator('.intro');
+    await expect(intro, path).toBeVisible();
+    seen.add((await intro.innerText()).trim());
+  }
+  expect(seen.size).toBe(paths.length);
+});
+
 test('the first archive entry opens its explicit puzzle even from the daily URL', async ({ page }) => {
   const daily = page.waitForResponse((r) => r.url().endsWith('/api/scouting-report/daily'));
   await page.goto('/scouting-report');

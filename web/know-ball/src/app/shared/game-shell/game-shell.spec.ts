@@ -2,7 +2,7 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { GameStore } from '../../core/game-store';
 import { gameState, guess } from '../../core/testing';
 import { GameShell } from './game-shell';
@@ -56,6 +56,18 @@ describe('GameShell', () => {
     expect(el.querySelector('.board')?.textContent).toBe('The board');
     expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Guess 1 of 8: type a name');
     expect(el.querySelector('.result')).toBeNull();
+  });
+
+  it('says what the game is when the puzzle cannot be loaded, and not once it can', async () => {
+    TestBed.inject(ActivatedRoute).snapshot.data = { description: 'Scouting Report: guess the player.' };
+    http.expectOne('/api/scouting-report/daily').flush('', { status: 504, statusText: 'Gateway Timeout' });
+    await fixture.whenStable();
+    expect(el.querySelector('.intro')?.textContent).toBe('Scouting Report: guess the player.');
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+
+    store.retry();
+    await flushDaily();
+    expect(el.querySelector('.intro')).toBeNull();
   });
 
   it('marks one dot per guess used', async () => {

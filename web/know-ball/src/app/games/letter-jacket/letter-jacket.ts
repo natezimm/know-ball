@@ -5,6 +5,7 @@ import { ArchiveEntry, GameApi, GameStats } from '../../core/game-api';
 import { firstVisit } from '../../core/first-visit';
 import { shareHeadline, shareText } from '../../core/share';
 import { Countdown } from '../../shared/countdown/countdown';
+import { GameIntro } from '../../shared/game-intro/game-intro';
 import { NextGame } from '../../shared/next-game/next-game';
 import { Tilt } from '../../shared/tilt/tilt';
 import { LetterJacketKeyboard } from './keyboard';
@@ -39,7 +40,7 @@ export function shareResult(attempts: readonly Attempt[], won: boolean, wordLeng
 import { TodayRail } from '../../shared/today-rail/today-rail';
 @Component({
   selector: 'app-letter-jacket',
-  imports: [Countdown, DatePipe, NextGame, LetterJacketGrid, LetterJacketKeyboard, RouterLink, Tilt, TodayRail],
+  imports: [Countdown, DatePipe, GameIntro, NextGame, LetterJacketGrid, LetterJacketKeyboard, RouterLink, Tilt, TodayRail],
   providers: [LetterJacketGame],
   host: { '(window:keydown)': 'onKeydown($event)' },
   template: `
@@ -121,6 +122,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
       }
 
       @if (game.status() === 'error') {
+        <app-game-intro />
         <div class="expired" role="alert">
           @if (game.gameId()) {
             <p>Your game could not be loaded. Your round is saved, so nothing is lost.</p>

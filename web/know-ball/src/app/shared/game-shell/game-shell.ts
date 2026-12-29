@@ -7,6 +7,7 @@ import { GameStore } from '../../core/game-store';
 import { missHeadline, pointsHeadline, shareHeadline, shareText } from '../../core/share';
 import { Avatar } from '../avatar/avatar';
 import { Countdown } from '../countdown/countdown';
+import { GameIntro } from '../game-intro/game-intro';
 import { NextGame } from '../next-game/next-game';
 import { PlayerSearch } from '../player-search/player-search';
 import { Tilt } from '../tilt/tilt';
@@ -33,7 +34,7 @@ function atRest(): boolean {
  */
 @Component({
   selector: 'app-game-shell',
-  imports: [Avatar, Countdown, DatePipe, NextGame, PlayerSearch, RouterLink, Tilt, TodayRail],
+  imports: [Avatar, Countdown, DatePipe, GameIntro, NextGame, PlayerSearch, RouterLink, Tilt, TodayRail],
   template: `
     <div class="layout">
     <section class="game" [style.--trim]="trim()" [attr.aria-label]="name()">
@@ -72,6 +73,7 @@ function atRest(): boolean {
           </div>
         }
         @case ('error') {
+          <app-game-intro />
           <div class="state" role="alert">
             <p>The puzzle could not be loaded.</p>
             <button type="button" class="kb-btn primary" (click)="store.retry()">Try again</button>
