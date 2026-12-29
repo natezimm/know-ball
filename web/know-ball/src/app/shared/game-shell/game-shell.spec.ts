@@ -29,6 +29,7 @@ describe('GameShell', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(withXhr()), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.inject(ActivatedRoute).snapshot.data = { description: 'Scouting Report: guess the player.' };
     fixture = TestBed.createComponent(Host);
     http = TestBed.inject(HttpTestingController);
     store = fixture.debugElement.children[0].injector.get(GameStore);
@@ -59,7 +60,6 @@ describe('GameShell', () => {
   });
 
   it('says what the game is when the puzzle cannot be loaded, and not once it can', async () => {
-    TestBed.inject(ActivatedRoute).snapshot.data = { description: 'Scouting Report: guess the player.' };
     http.expectOne('/api/scouting-report/daily').flush('', { status: 504, statusText: 'Gateway Timeout' });
     await fixture.whenStable();
     expect(el.querySelector('.intro')?.textContent).toBe('Scouting Report: guess the player.');

@@ -14,18 +14,15 @@ export interface PageMetaData {
   noindex?: boolean;
 }
 
-/**
- * Every route is served the same index.html, so this sets the canonical link, description
- * and robots tag for the page the router lands on. Search engines that run the app (Google
- * does) then file each game under its own address instead of the home page's, and skip the
- * design lab and archive puzzles.
- */
+/** Keep the server's initial metadata in step with client-side navigation. */
 export function providePageMeta(): EnvironmentProviders {
   return provideEnvironmentInitializer(() => {
     const router = inject(Router);
     const meta = inject(Meta);
     const document = inject(DOCUMENT);
-    const homeDescription = meta.getTag('name="description"')?.content ?? '';
+    const description = meta.getTag('name="description"');
+    // On a direct game visit the server has already filled in that game's description.
+    const homeDescription = description?.dataset['home'] ?? description?.content ?? '';
 
     router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       const data = pageData(router.routerState.snapshot.root);

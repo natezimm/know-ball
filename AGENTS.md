@@ -125,10 +125,11 @@ load fixtures and make gameplay writes.
 
 The web app (`web/know-ball/src/app/`) is standalone and zoneless: `core/` holds the API client, the anonymous id
 and shared stores, `shared/` the game shell and player search, `games/` one folder per game, and `mockups/` the
-design lab for games not built yet. Every route gets the same `index.html`, so `core/page-meta.ts` sets each
-page's canonical link, description and `noindex` from route `data`. Keep `public/sitemap.xml` and
-`public/robots.txt` in step with the indexed routes. Add a new top-level route to the page list in
-`Api/Endpoints/SiteShell.cs`, and give a new game a link preview, a card and a JSON-LD entry in `index.html`.
+design lab for games not built yet. After `ng build`, `npm run build` runs `scripts/export-page-meta.mjs`
+to check `public/sitemap.xml` and export public titles and descriptions from `app.routes.ts`.
+`Api/Endpoints/SiteShell.cs` uses them in the initial HTML. `core/page-meta.ts` updates the canonical,
+description and robots tag on navigation. Keep the server's route patterns and `public/robots.txt`
+in step with the routes. Give a new game a link preview, a card and a JSON-LD entry in `index.html`.
 Components keep templates and styles inline. Colours, fonts and the type, space, radius and motion scales
 (`--fs-*`, `--space-*`, `--radius-*`, `--dur-*`) are CSS variables in `src/styles.css`. Pick the nearest step
 rather than a new pixel value. Shared `kb-` classes such as `kb-btn` and `kb-dialog` are there too. Components use

@@ -73,6 +73,36 @@ public sealed class StaticSiteTests(ApiFactory factory) : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("/both-benches/not-a-league")]
+    [InlineData("/trophy-room/mlb/extra")]
+    [InlineData("/letter-jacket/nfl")]
+    [InlineData("/numbers-dont-lie/puzzle/12")]
+    [InlineData("/stats/extra")]
+    public async Task Unknown_paths_under_real_pages_are_not_soft_404s(string path)
+    {
+        var response = await Site().GetAsync(path);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("<app-root>", html);
+        Assert.DoesNotContain("rel=\"canonical\"", html);
+    }
+
+    [Theory]
+    [InlineData("/stats")]
+    [InlineData("/mockups/themes")]
+    [InlineData("/letter-jacket/practice")]
+    [InlineData("/both-benches/puzzle/123")]
+    public async Task Unlisted_pages_are_noindex_even_without_javascript(string path)
+    {
+        var client = Site();
+        File.WriteAllText(Path.Combine(_webRoot, "index.html"),
+            "<!doctype html><head><title>Know Ball</title></head><body><app-root></app-root></body>");
+        var html = await client.GetStringAsync(path);
+        Assert.Contains("""<meta name="robots" content="noindex">""", html);
+        Assert.DoesNotContain("rel=\"canonical\"", html);
+    }
+
     [Fact]
     public async Task A_game_address_carries_its_own_link_preview()
     {

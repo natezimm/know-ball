@@ -1,11 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild, ChangeDetectionStrategy } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ArchiveEntry, GameApi, GameStats } from '../../core/game-api';
 import { firstVisit } from '../../core/first-visit';
 import { shareHeadline, shareText } from '../../core/share';
 import { Countdown } from '../../shared/countdown/countdown';
-import { GameIntro } from '../../shared/game-intro/game-intro';
 import { NextGame } from '../../shared/next-game/next-game';
 import { Tilt } from '../../shared/tilt/tilt';
 import { LetterJacketKeyboard } from './keyboard';
@@ -40,7 +39,7 @@ export function shareResult(attempts: readonly Attempt[], won: boolean, wordLeng
 import { TodayRail } from '../../shared/today-rail/today-rail';
 @Component({
   selector: 'app-letter-jacket',
-  imports: [Countdown, DatePipe, GameIntro, NextGame, LetterJacketGrid, LetterJacketKeyboard, RouterLink, Tilt, TodayRail],
+  imports: [Countdown, DatePipe, NextGame, LetterJacketGrid, LetterJacketKeyboard, RouterLink, Tilt, TodayRail],
   providers: [LetterJacketGame],
   host: { '(window:keydown)': 'onKeydown($event)' },
   template: `
@@ -122,7 +121,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
       }
 
       @if (game.status() === 'error') {
-        <app-game-intro />
+        @if (intro) { <p class="intro">{{ intro }}</p> }
         <div class="expired" role="alert">
           @if (game.gameId()) {
             <p>Your game could not be loaded. Your round is saved, so nothing is lost.</p>
@@ -445,6 +444,7 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     }
     .outcome.won .tile-mark { background: var(--ok); color: var(--ok-ink); }
     .outcome strong { letter-spacing: .08em; text-transform: uppercase; }
+    .intro { margin: var(--space-4) 0 0; font-size: var(--fs-md); }
     .expired { padding: 12px; border: 2px solid var(--accent); border-radius: var(--radius); background: var(--surface); }
     .expired p { margin: 0 0 10px; }
 
@@ -529,6 +529,8 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
   `,
 })
 export class LetterJacket {
+  /** What the game is, for a page whose word could not be loaded; crawlers, kept off /api/, always see that page. */
+  protected readonly intro: string | undefined = inject(ActivatedRoute).snapshot.data['description'];
   /** A past daily's puzzle id, from "/letter-jacket/puzzle/:puzzleId". */
   readonly puzzleId = input<string>();
   /** "practice" on "/letter-jacket/practice", from the route's data; today's word otherwise. */
