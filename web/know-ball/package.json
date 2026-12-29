@@ -6,7 +6,7 @@
     "ng": "ng",
     "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build",
-    "postbuild": "node scripts/package-numbers-preview.mjs",
+    "postbuild": "node scripts/package-numbers-preview.mjs && node scripts/export-page-meta.mjs",
     "social-card": "node scripts/render-social-card.mjs",
     "test": "ng test --watch=false",
     "e2e": "npm run build && playwright test --project=chromium",

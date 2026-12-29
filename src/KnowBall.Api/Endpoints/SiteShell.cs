@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Net.Http.Headers;
 
@@ -7,8 +8,8 @@ namespace KnowBall.Api.Endpoints;
 
 /// <summary>
 /// How the API answers page addresses when it serves the built Angular app: browser safety headers on
-/// every response, and the app shell for any page address, with a 404 status when the address starts
-/// with no page the app has, so search engines do not file a typo as a copy of the home page.
+/// every response, and the app shell for any page address, with metadata for each public edition and a real
+/// 404 status for an address the router does not recognize.
 /// </summary>
 public static partial class SiteShell
 {
@@ -16,7 +17,7 @@ public static partial class SiteShell
     /// The first path segment of every page in web/know-ball/src/app/app.routes.ts, plus "" for home.
     /// Keep in step with the routes; StaticSiteTests checks the two match.
     /// </summary>
-    public static readonly IReadOnlySet<string> PageSegments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    public static readonly IReadOnlySet<string> PageSegments = new HashSet<string>(StringComparer.Ordinal)
     {
         "", "about", "stats", "letter-jacket", "scouting-report", "career-path", "back-of-the-card", "team-photo",
         "pass-it-on", "trophy-room", "wrong-locker", "draft-class", "born-and-raised", "who-had-more", "home-field", "both-benches", "numbers-dont-lie", "mockups",
@@ -33,7 +34,7 @@ public static partial class SiteShell
     /// Each game's title, description and card (web/know-ball/public/social, drawn by scripts/render-social-card.mjs).
     /// Every address under a game, any league or archive puzzle, shares its game's card.
     /// </summary>
-    public static readonly IReadOnlyDictionary<string, SharePreview> Previews = new Dictionary<string, SharePreview>(StringComparer.OrdinalIgnoreCase)
+    public static readonly IReadOnlyDictionary<string, SharePreview> Previews = new Dictionary<string, SharePreview>(StringComparer.Ordinal)
     {
         ["letter-jacket"] = new("Letter Jacket — Know Ball", "Six guesses to find the daily sports word of 4, 5 or 6 letters. A new word every day, and practice as often as you like.", "letter-jacket"),
         ["scouting-report"] = new("Scouting Report — Know Ball", "Guess the player in 8 tries with team, position, height, age and number clues. A new NBA, NFL, MLB and NHL puzzle every day.", "scouting-report"),
@@ -51,24 +52,54 @@ public static partial class SiteShell
         ["numbers-dont-lie"] = new("Numbers Don't Lie — Know Ball", "Five questions about sports records, nicknames, famous numbers and history. A new quiz every day.", "numbers-dont-lie"),
     };
 
-    private static string FirstSegment(PathString path) => (path.Value ?? "").TrimStart('/').Split('/', 2)[0];
+    // The web build exports these from the same route data Angular uses on navigation.
+    private sealed record PageMeta(string Title, string? Description);
 
-    /// <summary>The shell with a game's own title, description, address and card in place of the site's.</summary>
-    public static string WithPreview(string shell, string segment, string path)
+    private static Dictionary<string, PageMeta> ReadPages(IWebHostEnvironment env)
     {
-        if (!Previews.TryGetValue(segment, out var preview)) return shell;
-        var title = WebUtility.HtmlEncode(preview.Title);
-        var description = WebUtility.HtmlEncode(preview.Description);
-        var image = $"{Origin}/social/{preview.Image}.png";
-        var html = TitleTag().Replace(shell, $"<title>{title}</title>", 1);
-        // The page description stays the site's: the app reads it as the home page's and sets each page's own.
+        var file = env.WebRootFileProvider.GetFileInfo("page-meta.json");
+        // A plain ng build has only the game's generic link preview.
+        if (!file.Exists) return [];
+        using var stream = file.CreateReadStream();
+        return JsonSerializer.Deserialize<Dictionary<string, PageMeta>>(stream, JsonSerializerOptions.Web)!;
+    }
+
+    private static string Render(string shell, string segment, string path, PageMeta? page, bool noindex)
+    {
+        var directive = noindex ? """<meta name="robots" content="noindex">"""
+            : $"""<link rel="canonical" href="{Origin}{WebUtility.HtmlEncode(path)}">""";
+        var html = shell.Replace("</head>", directive + "</head>");
+        Previews.TryGetValue(segment, out var preview);
+        if (page is null && preview is null) return html;
+
+        var title = WebUtility.HtmlEncode(page?.Title ?? preview!.Title);
+        html = TitleTag().Replace(html, _ => $"<title>{title}</title>", 1);
         html = SetMeta(html, "property", "og:title", title);
-        html = SetMeta(html, "property", "og:description", description);
-        html = SetMeta(html, "property", "og:url", WebUtility.HtmlEncode(Origin + path));
-        html = SetMeta(html, "property", "og:image", image);
-        html = SetMeta(html, "property", "og:image:alt", $"{title}. {description}");
+        // Archives share the game's card. Public editions have their own URL and copy.
+        var sharePath = page is null ? "/" + segment : path;
+        html = SetMeta(html, "property", "og:url", WebUtility.HtmlEncode(Origin + sharePath));
+        if (page?.Description is { } snippet)
+        {
+            var encoded = WebUtility.HtmlEncode(snippet);
+            html = DescriptionTag().Replace(html, m =>
+                $"""<meta name="description" content="{encoded}" data-home="{m.Groups[1].Value}">""", 1);
+            // Angular replaces this introduction when the game boots. It remains readable if scripts fail.
+            html = html.Replace("<app-root></app-root>",
+                $"""<app-root><main class="kb-hero"><h1>{title}</h1><p class="kb-lede">{encoded}</p></main></app-root>""");
+        }
+        var description = WebUtility.HtmlEncode(page?.Description ?? preview?.Description);
+        if (description is not null)
+            html = SetMeta(html, "property", "og:description", description);
+        if (preview is not null)
+        {
+            html = SetMeta(html, "property", "og:image", $"{Origin}/social/{preview.Image}.png");
+            html = SetMeta(html, "property", "og:image:alt", $"{title}. {description}");
+        }
         return html;
     }
+
+    [GeneratedRegex("""<meta name="description" content="([^"]*)">""")]
+    private static partial Regex DescriptionTag();
 
     private static string SetMeta(string html, string attribute, string name, string content) =>
         Regex.Replace(html, $@"(<meta {attribute}=""{Regex.Escape(name)}"" content="")[^""]*("")", m => m.Groups[1].Value + content + m.Groups[2].Value);
@@ -76,10 +107,16 @@ public static partial class SiteShell
     [GeneratedRegex("<title>[^<]*</title>")]
     private static partial Regex TitleTag();
 
-    public static bool IsPage(PathString path)
+    // The router uses one segment for today's NBA game and a second for other leagues.
+    // Do not accept arbitrary suffixes just because the first segment is a game.
+    private static bool IsPage(string[] parts) => parts switch
     {
-        return PageSegments.Contains(FirstSegment(path));
-    }
+        [var name] => PageSegments.Contains(name),
+        ["mockups", _] or ["letter-jacket", "practice"] => true,
+        [var game, "nfl" or "mlb" or "nhl"] => Previews.ContainsKey(game) && game is not ("letter-jacket" or "numbers-dont-lie"),
+        [var game, "puzzle", { Length: > 0 }] => game == "whos-that" || (Previews.ContainsKey(game) && game != "numbers-dont-lie"),
+        _ => false,
+    };
 
     /// <summary>
     /// Headers that stop the site being framed, sniffed or handed powers it never uses. No full content
@@ -109,28 +146,34 @@ public static partial class SiteShell
     /// </summary>
     public static IEndpointConventionBuilder MapSiteShell(this IEndpointRouteBuilder endpoints, string pattern)
     {
-        var shells = new ConcurrentDictionary<(string Segment, DateTimeOffset Built), string>();
-        return endpoints.MapFallback(pattern, async context =>
+        var env = endpoints.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
+        var pages = ReadPages(env);
+        var shells = new ConcurrentDictionary<(string Path, DateTimeOffset Built), string>();
+        // Map / explicitly so default-file middleware cannot serve the unmodified index there.
+        // The static /index.html still needs to match Angular's service worker manifest.
+        endpoints.MapMethods("/", [HttpMethods.Get, HttpMethods.Head], Serve);
+        return endpoints.MapFallback(pattern, Serve);
+
+        async Task Serve(HttpContext context)
         {
-            var env = context.RequestServices.GetRequiredService<IWebHostEnvironment>();
             var file = env.WebRootFileProvider.GetFileInfo("index.html");
-            var segment = FirstSegment(context.Request.Path);
-            context.Response.StatusCode = PageSegments.Contains(segment) ? StatusCodes.Status200OK : StatusCodes.Status404NotFound;
+            var parts = (context.Request.Path.Value ?? "").Trim('/').Split('/');
+            var segment = parts[0];
+            var known = IsPage(parts);
+            context.Response.StatusCode = known ? StatusCodes.Status200OK : StatusCodes.Status404NotFound;
             context.Response.ContentType = "text/html; charset=utf-8";
-            // The shell names the current scripts, so a browser checks for a new one each visit.
             context.Response.Headers.CacheControl = "no-cache";
-            if (!Previews.ContainsKey(segment))
-            {
-                await context.Response.SendFileAsync(file);
-                return;
-            }
-            var key = (segment.ToLowerInvariant(), file.LastModified);
-            var html = shells.GetOrAdd(key, _ =>
+
+            // Only fixed public paths get separate cache entries. Never cache by a puzzle id or a typo.
+            var noindex = !known || segment is "stats" or "mockups" or "admin" or "whos-that"
+                || parts is [_, "practice"] or [_, "puzzle", _];
+            var key = !known ? "404" : noindex ? "private:" + segment : "/" + string.Join('/', parts);
+            var html = shells.GetOrAdd((key, file.LastModified), _ =>
             {
                 using var reader = new StreamReader(file.CreateReadStream());
-                return WithPreview(reader.ReadToEnd(), key.Item1, "/" + key.Item1);
+                return Render(reader.ReadToEnd(), known ? segment : "", key, pages.GetValueOrDefault(key), noindex);
             });
             await context.Response.WriteAsync(html);
-        });
+        }
     }
 }

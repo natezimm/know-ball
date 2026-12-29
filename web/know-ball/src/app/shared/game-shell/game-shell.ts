@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, afterRenderEffect, booleanAttribute, computed, effect, inject, input, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArchiveEntry, GameApi, GameState, GameStats, LEAGUE_NAMES, League, dailyLink, isHint, isMiss } from '../../core/game-api';
 import { firstVisit } from '../../core/first-visit';
 import { GameStore } from '../../core/game-store';
@@ -58,6 +58,10 @@ function atRest(): boolean {
             <a class="kb-tap" [routerLink]="dailyLink(store.game(), l)" [class.on]="store.league() === l" [attr.aria-current]="store.league() === l ? 'page' : null">{{ leagueNames[l] }}</a>
           }
         </nav>
+      }
+
+      @if (intro && (store.phase() === 'error' || store.phase() === 'unavailable')) {
+        <p class="intro">{{ intro }}</p>
       }
 
       @switch (store.phase()) {
@@ -317,6 +321,7 @@ function atRest(): boolean {
       .practice { flex-direction: column; align-items: flex-start; gap: 8px; }
     }
 
+    .intro { margin: var(--space-4) 0 0; font-size: var(--fs-md); }
     .state { margin: 40px 0; text-align: center; font-size: var(--fs-lg); }
     .state p { margin: 0 0 14px; }
     /* "All games" and "Practice round" side by side, apart, wrapping on a narrow phone. */
@@ -433,6 +438,8 @@ export class GameShell {
   protected readonly archive = signal<ArchiveEntry[] | null>(null);
   protected readonly dialogError = signal('');
   protected readonly shareLabel = signal('Share');
+  // Explain the edition even if the daily API is offline or excluded by robots.txt.
+  protected readonly intro: string | undefined = inject(ActivatedRoute).snapshot.data['description'];
   protected readonly leagueNames = LEAGUE_NAMES;
   protected readonly dailyLink = dailyLink;
   /** The puzzle on screen, named as the side rail names today's puzzles. */

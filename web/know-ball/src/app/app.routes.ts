@@ -1,5 +1,5 @@
-import { Routes } from '@angular/router';
-import { PageMetaData } from './core/page-meta';
+import type { Routes } from '@angular/router';
+import type { PageMetaData } from './core/page-meta';
 
 const letterJacket = () => import('./games/letter-jacket/letter-jacket').then((m) => m.LetterJacket);
 const scoutingReport = () => import('./games/scouting-report/scouting-report').then((m) => m.ScoutingReport);
