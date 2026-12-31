@@ -100,24 +100,27 @@ public sealed partial class TeamPhotoGame
     /// A playoff team since 1999 with a clear five, weighted towards famous ones, leaving the Super Bowl teams to the
     /// dailies. Only finished seasons: the NFL's ends with the Super Bowl in February.
     /// </summary>
-    private async Task<GeneratedPuzzle?> FootballPracticeAsync(GenerationContext context, List<Team> teams, CancellationToken ct)
+    private Task<GeneratedPuzzle?> FootballPracticeAsync(GenerationContext context, List<Team> teams, CancellationToken ct) =>
+        PracticeFromAsync(context, context.AsOf.Month >= 3 ? context.AsOf.Year - 1 : context.AsOf.Year - 2, c => FootballCandidatesAsync(context.League.Id, teams, c),
+            (teamId, season) => BuildFootballAsync(teams.First(t => t.Id == teamId), season, null, null, ct), ct);
+
+    private async Task<List<PhotoCandidate>> FootballCandidatesAsync(int leagueId, List<Team> teams, CancellationToken ct)
     {
-        var finished = context.AsOf.Month >= 3 ? context.AsOf.Year - 1 : context.AsOf.Year - 2;
         var superBowl = SuperBowlTeams
             .Select(f => FindTeam(teams, f.Team, f.Season) is { } t ? (t.Id, f.Season) : (0, 0))
             .ToHashSet();
         var playoffs = (await db.TeamSeasons.AsNoTracking()
-                .Where(t => t.Team!.LeagueId == context.League.Id && t.Season >= FirstFootballSeason)
+                .Where(t => t.Team!.LeagueId == leagueId && t.Season >= FirstFootballSeason)
                 .Select(t => new { t.TeamId, t.Season, t.MadePlayoffs })
                 .ToListAsync(ct))
             .ToDictionary(t => (t.TeamId, t.Season), t => t.MadePlayoffs);
 
         var rows = await db.PlayerSeasonStats.AsNoTracking()
-            .Where(s => s.TeamId != null && s.Season >= FirstFootballSeason && s.Season <= finished && s.Player!.LeagueId == context.League.Id)
+            .Where(s => s.TeamId != null && s.Season >= FirstFootballSeason && s.Player!.LeagueId == leagueId)
             .Select(s => new { s.PlayerId, TeamId = s.TeamId!.Value, s.Season, s.Games, s.StatsJson, s.Player!.Position, s.Player.Popularity })
             .ToListAsync(ct);
 
-        var candidates = new List<((int TeamId, int Season) Key, double Fame)>();
+        var candidates = new List<PhotoCandidate>();
         foreach (var group in rows.GroupBy(r => (r.TeamId, r.Season)))
         {
             if (superBowl.Contains(group.Key)) continue;
@@ -127,12 +130,9 @@ public sealed partial class TeamPhotoGame
             var lines = group.Select(r => FootballLine(r.PlayerId, r.Position, r.Games, r.StatsJson)).ToList();
             if (!IsClearFootball(lines)) continue;
             var five = FootballLineup(lines, null)!.Select(f => f.Line.PlayerId).ToHashSet();
-            candidates.Add((group.Key, group.Where(r => five.Contains(r.PlayerId)).Sum(r => r.Popularity)));
+            candidates.Add(new PhotoCandidate(group.Key.TeamId, group.Key.Season, group.Where(r => five.Contains(r.PlayerId)).Sum(r => r.Popularity)));
         }
-        if (candidates.Count == 0) return null;
-
-        var pick = WeightedPick.From(candidates.OrderBy(c => c.Key).ToList(), c => c.Fame * c.Fame, context.Random).Key;
-        return await BuildFootballAsync(teams.First(t => t.Id == pick.TeamId), pick.Season, null, null, ct);
+        return candidates;
     }
 
     /// <summary>

@@ -31,9 +31,11 @@ public sealed record PassSecret(string Key, int StartId, int EndId, int Par, IRe
 /// <see cref="MaxLinks"/> names, and three names that do not link lose. Par is the shortest chain, which the scheduler
 /// works out with a breadth-first search over every team-season in the league and keeps in the secret.
 /// </summary>
-/// <param name="graphs">Keeps each league's teammate graph between requests; without one, every call builds its own.</param>
-public sealed class PassItOnGame(ITriviaDb db, TeammateGraphCache? graphs = null) : IGame
+/// <param name="leagues">Keeps each league's teammate graph between requests; without one, this game keeps its own.</param>
+public sealed class PassItOnGame(ITriviaDb db, LeagueCache? leagues = null) : IGame
 {
+    private readonly LeagueCache _leagues = leagues ?? new();
+
     public const string GameSlug = "pass-it-on";
     public const int MaxLinks = 6;
     /// <summary>A daily's shortest chain is this many links...</summary>
@@ -250,32 +252,9 @@ public sealed class PassItOnGame(ITriviaDb db, TeammateGraphCache? graphs = null
     }
 
     /// <summary>The league's teammate graph and fame: kept between requests when there is a cache, until the player data changes.</summary>
-    private async Task<LeagueTeammates> LeagueAsync(int leagueId, CancellationToken ct)
-    {
-        if (graphs is null) return await BuildLeagueAsync(leagueId, "", ct);
-        var stamp = await StampAsync(ct);
-        return await graphs.GetAsync(leagueId, stamp, c => BuildLeagueAsync(leagueId, stamp, c), ct);
-    }
-
-    private async Task<LeagueTeammates> BuildLeagueAsync(int leagueId, string stamp, CancellationToken ct) =>
-        new(stamp, new TeammateGraph(await SpellsAsync(leagueId, ct)), await PopularityAsync(leagueId, ct));
-
-    /// <summary>
-    /// Changes whenever the player data does: every import adds a run when it starts and finishes it at the end, and new
-    /// players, season lines and stints get new ids. The count of finished runs matters because an import also corrects
-    /// rows in place, which changes no id: a graph built while a run was still going is rebuilt once that run finishes.
-    /// The id parts are the largest key of their table, which the database reads from the index without a scan; the
-    /// run table holds a few rows a night.
-    /// </summary>
-    private async Task<string> StampAsync(CancellationToken ct)
-    {
-        var run = await db.ImportRuns.MaxAsync(r => (int?)r.Id, ct) ?? 0;
-        var finished = await db.ImportRuns.CountAsync(r => r.FinishedAt != null, ct);
-        var player = await db.Players.MaxAsync(p => (int?)p.Id, ct) ?? 0;
-        var line = await db.PlayerSeasonStats.MaxAsync(s => (int?)s.Id, ct) ?? 0;
-        var stint = await db.PlayerTeamStints.MaxAsync(s => (int?)s.Id, ct) ?? 0;
-        return $"{run}:{finished}:{player}:{line}:{stint}";
-    }
+    private Task<LeagueTeammates> LeagueAsync(int leagueId, CancellationToken ct) =>
+        _leagues.GetAsync(db, GameSlug, leagueId, async c =>
+            new LeagueTeammates(new TeammateGraph(await SpellsAsync(leagueId, c)), await PopularityAsync(leagueId, c)), ct);
 
     /// <summary>
     /// Every team-season of the league's players: per-team season lines, and the seasons of each stint, which also

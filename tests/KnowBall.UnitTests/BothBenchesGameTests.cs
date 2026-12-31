@@ -384,4 +384,82 @@ public class BothBenchesGameTests : IDisposable
         var second = await game.GenerateAsync(new GenerationContext(league, new DateOnly(2026, 1, 2), new HashSet<int>(), new Random(3), [first!.SecretJson]), CancellationToken.None);
         Assert.NotNull(second);
     }
+
+    [Fact]
+    public async Task A_second_practice_round_reuses_the_league_until_an_import_changes_it()
+    {
+        var reads = QueryCounter.WholeLeagueLines();
+        await using var app = AppServices.Build(_db, _clock, reads);
+        Task<GameOutcome<GameState>> Practice() => app.RequestAsync((GameService s) => s.StartPracticeAsync(Slug, CancellationToken.None));
+
+        Assert.True((await Practice()).Ok);
+        var first = reads.Count;
+        Assert.True(first > 0);
+        Assert.True((await Practice()).Ok);
+        Assert.Equal(first, reads.Count);
+
+        await using (var db = _db.NewContext())
+        {
+            db.ImportRuns.Add(new ImportRun { Source = "history", LeagueCode = "nba", StartedAt = GameWorld.Start, FinishedAt = GameWorld.Start, Status = ImportStatus.Succeeded });
+            await db.SaveChangesAsync();
+        }
+        Assert.True((await Practice()).Ok);
+        Assert.True(reads.Count > first);
+    }
+
+    /// <summary>Finishes the grid for <paramref name="count"/> other players, each naming the same player in square 0 and nothing else.</summary>
+    private async Task OthersFinish(GameState state, string prefix, int count, int playerId)
+    {
+        await using var db = _db.NewContext();
+        var guesses = JsonSerializer.Serialize(new[] { new GuessRecord(playerId, "Popular", null, true, null, Place: "0") }, Web);
+        for (var i = 0; i < count; i++)
+            db.UserResults.Add(new UserResult { UserKey = $"{prefix}-{i}", PuzzleId = state.PuzzleId, GuessesJson = guesses, StartedAt = GameWorld.Start, CompletedAt = GameWorld.Start });
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task A_big_crowd_is_added_up_once_a_minute_and_never_counts_the_player_asking()
+    {
+        var (service, _, _) = Engine();
+        var state = (await service.GetDailyAsync(Slug, Me, CancellationToken.None)).Result!;
+        await OthersFinish(state, "early", 200, Fits(state, 0));
+        await Guess(service, state, 0, Fits(state, 0));
+        await service.GiveUpAsync(Slug, state.PuzzleId, Me, CancellationToken.None);
+
+        var reads = QueryCounter.EveryonesResults();
+        await using var app = AppServices.Build(_db, _clock, reads);
+        async Task<GridCrowd> Crowd(string who) => (await app.RequestAsync((BothBenchesCrowd c) => c.GetAsync(state.PuzzleId, who, CancellationToken.None))).Result!;
+
+        // My own grid is in the totals, and taken out of what I see.
+        var mine = await Crowd(Me);
+        Assert.Equal((200, 200, 100), (mine.Plays, mine.Squares[0].Filled, mine.Squares[0].Percent));
+        Assert.Equal(200, mine.Squares[0].Mine!.Count);
+        Assert.Equal(1, reads.Count);
+
+        // Someone who finishes after the totals were read sees everyone in them, with a pick of their own nobody named.
+        await Guess(service, state, 0, Fits(state, 0, 2), You);
+        await service.GiveUpAsync(Slug, state.PuzzleId, You, CancellationToken.None);
+        var yours = await Crowd(You);
+        Assert.Equal((201, 0, 100), (yours.Plays, yours.Squares[0].Mine!.Count, yours.DeepCuts));
+        Assert.Equal(1, reads.Count);
+
+        _clock.Advance(TimeSpan.FromMinutes(2));
+        Assert.Equal(201, (await Crowd(Me)).Plays);
+        Assert.Equal(2, reads.Count);
+    }
+
+    [Fact]
+    public async Task A_small_crowd_counts_a_grid_as_soon_as_it_is_finished()
+    {
+        var (service, _, _) = Engine();
+        var state = (await service.GetDailyAsync(Slug, Me, CancellationToken.None)).Result!;
+        await Guess(service, state, 0, Fits(state, 0));
+        await service.GiveUpAsync(Slug, state.PuzzleId, Me, CancellationToken.None);
+        await using var app = AppServices.Build(_db, _clock);
+        async Task<GridCrowd> Crowd() => (await app.RequestAsync((BothBenchesCrowd c) => c.GetAsync(state.PuzzleId, Me, CancellationToken.None))).Result!;
+
+        Assert.Equal(0, (await Crowd()).Plays);
+        await OthersFinish(state, "friend", 1, Fits(state, 0));
+        Assert.Equal(1, (await Crowd()).Plays);
+    }
 }

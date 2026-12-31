@@ -22,7 +22,7 @@ What Know Ball protects, from whom, and which risks it accepts on purpose. A cha
 ## Defenses
 
 - **Answers.** Public and secret puzzle data are separate columns. The answer is attached only after a win or loss, and a daily cannot be opened before its Eastern date ([ADR 0002](adr/0002-answers-stay-on-the-server.md)).
-- **Abuse.** Every request is limited per address, with tighter limits on guesses and practice rounds. `X-Forwarded-For` counts only from trusted proxies ([rate limits](api.md#rate-limits)). Old practice rounds are deleted.
+- **Abuse.** Every request is limited per address, with tighter limits on guesses and practice rounds, and only a few practice rounds are made at once across all visitors, so a handful of addresses can hold up practice for a while but not the dailies. `X-Forwarded-For` counts only from trusted proxies ([rate limits](api.md#rate-limits)). Old practice rounds are deleted.
 - **Input.** Ids and bodies are checked, database access goes through EF Core, and Angular escapes what it renders. Imported names are data like any other input: no `innerHTML`, no raw SQL built from them.
 - **Headers.** No framing, no sniffing, HSTS over HTTPS (`SiteShell.cs`).
 - **Containers.** The app runs as a non-root user, read-only, with no capabilities and a memory cap (`deploy/docker-compose.yml`).

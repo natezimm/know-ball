@@ -34,6 +34,9 @@ public sealed record FinalsTeam(int Season, string Team, string Finals, IReadOnl
 /// <summary>One player's line for one team in one season: what a lineup is worked out from.</summary>
 public sealed record RosterLine(int PlayerId, int Games, double Minutes, int? Started, string? Position, double Points, double Rebounds, double Assists);
 
+/// <summary>A team-season practice may draw, and how well known its lineup is.</summary>
+internal sealed record PhotoCandidate(int TeamId, int Season, double Fame);
+
 /// <summary>
 /// A blank team photo of one team-season: name its five starters. Starters are free and so are
 /// bench players; four names that were not on the team end the round. Daily puzzles are the teams
@@ -41,8 +44,11 @@ public sealed record RosterLine(int PlayerId, int Games, double Minutes, int? St
 /// 1981-82 whose starting five is clear. The NFL edition is in TeamPhotoGame.Football.cs, the MLB one in
 /// TeamPhotoGame.Baseball.cs and the NHL's in TeamPhotoGame.Hockey.cs.
 /// </summary>
-public sealed partial class TeamPhotoGame(ITriviaDb db) : IGame
+/// <param name="leagues">Keeps each league's practice candidates between requests; without one, this game keeps its own.</param>
+public sealed partial class TeamPhotoGame(ITriviaDb db, LeagueCache? leagues = null) : IGame
 {
+    private readonly LeagueCache _leagues = leagues ?? new();
+
     public const string GameSlug = "team-photo";
     public const int Starters = 5;
     /// <summary>Games started were first recorded in 1981-82; practice rounds start there.</summary>
@@ -167,24 +173,27 @@ public sealed partial class TeamPhotoGame(ITriviaDb db) : IGame
     }
 
     /// <summary>A playoff team since 1981-82 with a clear starting five, weighted towards famous lineups. Finals teams are left to the dailies.</summary>
-    private async Task<GeneratedPuzzle?> PracticeAsync(GenerationContext context, List<Team> teams, CancellationToken ct)
+    private Task<GeneratedPuzzle?> PracticeAsync(GenerationContext context, List<Team> teams, CancellationToken ct) =>
+        PracticeFromAsync(context, context.AsOf.Month >= 10 ? context.AsOf.Year - 1 : context.AsOf.Year - 2, c => CandidatesAsync(context.League.Id, teams, c),
+            (teamId, season) => BuildAsync(teams.First(t => t.Id == teamId), season, null, null, ct), ct);
+
+    private async Task<List<PhotoCandidate>> CandidatesAsync(int leagueId, List<Team> teams, CancellationToken ct)
     {
-        var current = context.AsOf.Month >= 10 ? context.AsOf.Year : context.AsOf.Year - 1;
         var finals = FinalsTeams
             .Select(f => FindTeam(teams, f.Team, f.Season) is { } t ? (t.Id, f.Season) : (0, 0))
             .ToHashSet();
         var playoffs = (await db.TeamSeasons.AsNoTracking()
-                .Where(t => t.Team!.LeagueId == context.League.Id && t.Season >= FirstStartsSeason)
+                .Where(t => t.Team!.LeagueId == leagueId && t.Season >= FirstStartsSeason)
                 .Select(t => new { t.TeamId, t.Season, t.MadePlayoffs })
                 .ToListAsync(ct))
             .ToDictionary(t => (t.TeamId, t.Season), t => t.MadePlayoffs);
 
         var rows = await db.PlayerSeasonStats.AsNoTracking()
-            .Where(s => s.TeamId != null && s.Season >= FirstStartsSeason && s.Season < current && s.Player!.LeagueId == context.League.Id)
+            .Where(s => s.TeamId != null && s.Season >= FirstStartsSeason && s.Player!.LeagueId == leagueId)
             .Select(s => new { s.PlayerId, TeamId = s.TeamId!.Value, s.Season, s.Games, s.MinutesPerGame, s.StatsJson, s.Player!.Popularity })
             .ToListAsync(ct);
 
-        var candidates = new List<((int TeamId, int Season) Key, double Fame)>();
+        var candidates = new List<PhotoCandidate>();
         foreach (var group in rows.GroupBy(r => (r.TeamId, r.Season)))
         {
             if (finals.Contains(group.Key)) continue;
@@ -194,12 +203,25 @@ public sealed partial class TeamPhotoGame(ITriviaDb db) : IGame
             var lines = group.Select(r => Line(r.PlayerId, r.Games, r.MinutesPerGame, r.StatsJson, null, 0, 0, 0)).ToList();
             if (!IsClear(lines)) continue;
             var five = Lineup(lines, null).Select(l => l.PlayerId).ToHashSet();
-            candidates.Add((group.Key, group.Where(r => five.Contains(r.PlayerId)).Sum(r => r.Popularity)));
+            candidates.Add(new PhotoCandidate(group.Key.TeamId, group.Key.Season, group.Where(r => five.Contains(r.PlayerId)).Sum(r => r.Popularity)));
         }
+        return candidates;
+    }
+
+    /// <summary>
+    /// A practice photo drawn from the league's candidates, weighted towards famous lineups. Finding them reads every
+    /// season line in the league, so the list is kept between rounds.
+    /// </summary>
+    /// <param name="lastSeason">The latest season that has finished; one still under way has no settled lineup.</param>
+    private async Task<GeneratedPuzzle?> PracticeFromAsync(GenerationContext context, int lastSeason,
+        Func<CancellationToken, Task<List<PhotoCandidate>>> find, Func<int, int, Task<GeneratedPuzzle?>> build, CancellationToken ct)
+    {
+        var all = await _leagues.GetAsync(db, GameSlug, context.League.Id, find, ct);
+        var candidates = all.Where(c => c.Season <= lastSeason).OrderBy(c => c.TeamId).ThenBy(c => c.Season).ToList();
         if (candidates.Count == 0) return null;
 
-        var pick = WeightedPick.From(candidates.OrderBy(c => c.Key).ToList(), c => c.Fame * c.Fame, context.Random).Key;
-        return await BuildAsync(teams.First(t => t.Id == pick.TeamId), pick.Season, null, null, ct);
+        var pick = WeightedPick.From(candidates, c => c.Fame * c.Fame, context.Random);
+        return await build(pick.TeamId, pick.Season);
     }
 
     private async Task<GeneratedPuzzle?> BuildAsync(Team team, int season, string? finals, IReadOnlyDictionary<string, string>? swap, CancellationToken ct)

@@ -260,8 +260,8 @@ public class WhoHadMoreGameTests : IDisposable
         var games = StatCategory.For("nba").Single(s => s.Key == "nba:gp");
         var best = StatCategory.For("nba").Single(s => s.Key == "nba:best");
         // 20 a game over 80 games a season: 1,600 points a year, so about 500 in the month a puzzle can wait.
-        Career Scorer(int from, int to) => new(new Player { FullName = "P" },
-            Enumerable.Range(from, to - from + 1).Select(y => new SeasonLine(y, 80, 20, 5, 5, new Dictionary<string, double>())).ToList(), 0);
+        Contender Scorer(int from, int to) => Contender.From(new Career(new Player { FullName = "P" },
+            Enumerable.Range(from, to - from + 1).Select(y => new SeasonLine(y, 80, 20, 5, 5, new Dictionary<string, double>())).ToList(), 0), StatCategory.For("nba"));
         var active = Scorer(2020, 2026);
         var retired = Scorer(2008, 2015);
 
@@ -296,5 +296,27 @@ public class WhoHadMoreGameTests : IDisposable
         ctx.Leagues.Add(mlb);
         await ctx.SaveChangesAsync();
         Assert.Null(await game.GenerateAsync(new GenerationContext(mlb, new DateOnly(2026, 1, 1), new HashSet<int>(), new Random(1)), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_second_practice_round_reuses_the_league_until_an_import_changes_it()
+    {
+        var reads = QueryCounter.WholeLeagueLines();
+        await using var app = AppServices.Build(_db, _clock, reads);
+        Task<GameOutcome<GameState>> Practice() => app.RequestAsync((GameService s) => s.StartPracticeAsync(Slug, CancellationToken.None));
+
+        Assert.True((await Practice()).Ok);
+        var first = reads.Count;
+        Assert.True(first > 0);
+        Assert.True((await Practice()).Ok);
+        Assert.Equal(first, reads.Count);
+
+        await using (var db = _db.NewContext())
+        {
+            db.ImportRuns.Add(new ImportRun { Source = "history", LeagueCode = "nba", StartedAt = GameWorld.Start, FinishedAt = GameWorld.Start, Status = ImportStatus.Succeeded });
+            await db.SaveChangesAsync();
+        }
+        Assert.True((await Practice()).Ok);
+        Assert.True(reads.Count > first);
     }
 }

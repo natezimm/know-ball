@@ -3,6 +3,9 @@ namespace KnowBall.Application.Games.PassItOn;
 /// <summary>One player on one team in one season: two players who share a spell were teammates.</summary>
 public sealed record Spell(int PlayerId, int TeamId, int Season);
 
+/// <summary>A league's whole teammate graph and each player's fame, kept in <see cref="LeagueCache"/>.</summary>
+public sealed record LeagueTeammates(TeammateGraph Graph, IReadOnlyDictionary<int, double> Popularity);
+
 /// <summary>
 /// Who played with whom, built from team-season spells. Players are joined through the team-seasons they share, so a
 /// breadth-first search over it finds the fewest teammate links between any two players.

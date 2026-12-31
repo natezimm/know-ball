@@ -325,4 +325,26 @@ public class TeamPhotoGameTests : IDisposable
     }
 
     public void Dispose() => _db.Dispose();
+
+    [Fact]
+    public async Task A_second_practice_round_reuses_the_league_until_an_import_changes_it()
+    {
+        var reads = QueryCounter.WholeLeagueLines();
+        await using var app = AppServices.Build(_db, _clock, reads);
+        Task<GameOutcome<GameState>> Practice() => app.RequestAsync((GameService s) => s.StartPracticeAsync(Slug, CancellationToken.None));
+
+        Assert.True((await Practice()).Ok);
+        var first = reads.Count;
+        Assert.True(first > 0);
+        Assert.True((await Practice()).Ok);
+        Assert.Equal(first, reads.Count);
+
+        await using (var db = _db.NewContext())
+        {
+            db.ImportRuns.Add(new ImportRun { Source = "history", LeagueCode = "nba", StartedAt = GameWorld.Start, FinishedAt = GameWorld.Start, Status = ImportStatus.Succeeded });
+            await db.SaveChangesAsync();
+        }
+        Assert.True((await Practice()).Ok);
+        Assert.True(reads.Count > first);
+    }
 }

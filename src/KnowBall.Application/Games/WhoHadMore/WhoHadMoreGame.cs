@@ -36,8 +36,11 @@ public sealed record MatchupSecret(IReadOnlyList<MatchupAnswer> Rounds);
 /// <see cref="ClosestGap"/> apart, far more than that rounding.
 /// </para>
 /// </summary>
-public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
+/// <param name="leagues">Keeps each league's players and their numbers between requests; without one, this game keeps its own.</param>
+public sealed class WhoHadMoreGame(ITriviaDb db, LeagueCache? leagues = null) : IPlaceGame
 {
+    private readonly LeagueCache _leagues = leagues ?? new();
+
     public const string GameSlug = "who-had-more";
     public const int Rounds = 10;
     /// <summary>The right picks that win the day and keep a streak going.</summary>
@@ -90,7 +93,10 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
     {
         var stats = StatCategory.For(context.League.Code);
         if (stats.Count == 0) return null;
-        var careers = await LoadAsync(context.League, context.Practice ? PracticePool : DailyPool, cancellationToken);
+        // Kept apart, so the importer, which only makes dailies, never reads the larger pool.
+        var size = context.Practice ? PracticePool : DailyPool;
+        var careers = await _leagues.GetAsync(db, $"{GameSlug}:{size}", context.League.Id, async c =>
+            (await LoadAsync(context.League, size, c)).Select(career => Contender.From(career, stats)).ToList(), cancellationToken);
         if (careers.Count < Rounds * 2) return null;
 
         var resting = (context.RecentSecrets ?? []).TakeLast(PlayerRestPuzzles)
@@ -106,14 +112,11 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
             ?? Attempts(() => Build(careers, stats, context.Random, new HashSet<int>(), sameEra: false, asOfYear: null));
         if (rounds is null) return null;
 
-        var payload = new MatchupPayload(rounds.Select(r => new Matchup(r.Stat.Label, r.Sides.Select(Side).ToList())).ToList());
+        var payload = new MatchupPayload(rounds.Select(r => new Matchup(r.Stat.Label, r.Sides.Select(c => c.Player).ToList())).ToList());
         var secret = new MatchupSecret(rounds.Select(r => new MatchupAnswer(
-            r.Stat.Label, r.Stat.Key, r.Sides.Select(s => s.Player.Id).ToList(), r.Values.Select(v => r.Stat.Format(v)).ToList(),
+            r.Stat.Label, r.Stat.Key, r.Sides.Select(s => s.Player.PlayerId).ToList(), r.Values.Select(v => r.Stat.Format(v)).ToList(),
             r.Stat.Approximate, r.Values[0] > r.Values[1] ? 0 : 1)).ToList());
         return new GeneratedPuzzle(null, GameJson.Write(payload), GameJson.Write(secret));
-
-        static MatchupPlayer Side(Career c) =>
-            new(c.Player.Id, c.Player.FullName, c.Player.HeadshotUrl, c.Player.Position, c.FirstSeason, c.LastSeason);
     }
 
     /// <summary>How many times each pass of the generator starts the day again before it gives up on that pass.</summary>
@@ -128,9 +131,9 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
         return null;
     }
 
-    private sealed record Round(StatCategory Stat, IReadOnlyList<Career> Sides, IReadOnlyList<double> Values);
+    private sealed record Round(StatCategory Stat, IReadOnlyList<Contender> Sides, IReadOnlyList<double> Values);
 
-    private static List<Round>? Build(IReadOnlyList<Career> careers, IReadOnlyList<StatCategory> stats, Random random, IReadOnlySet<int> resting, bool sameEra, int? asOfYear)
+    private static List<Round>? Build(IReadOnlyList<Contender> careers, IReadOnlyList<StatCategory> stats, Random random, IReadOnlySet<int> resting, bool sameEra, int? asOfYear)
     {
         var used = new HashSet<int>();
         var rounds = new List<Round>();
@@ -146,24 +149,22 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
             foreach (var stat in open)
             {
                 var pool = careers
-                    .Where(c => !used.Contains(c.Player.Id) && !resting.Contains(c.Player.Id))
-                    .Select(c => (Career: c, Value: stat.Shown(c)))
-                    .Where(c => c.Value is { } v && v >= stat.Minimum)
-                    .Select(c => (c.Career, Value: c.Value!.Value))
+                    .Where(c => !used.Contains(c.Player.PlayerId) && !resting.Contains(c.Player.PlayerId) && c.Numbers.ContainsKey(stat.Key))
+                    .Select(c => (Career: c, c.Numbers[stat.Key].Value))
                     .ToList();
                 if (pool.Count < 2) continue;
 
                 // A few tries at a first player, each looking for a second the right distance away.
                 for (var attempt = 0; attempt < 8 && made is null; attempt++)
                 {
-                    var first = WeightedPick.From(pool, c => c.Career.Player.Popularity + 5, random);
+                    var first = WeightedPick.From(pool, c => c.Career.Popularity + 5, random);
                     var partners = pool
-                        .Where(c => c.Career.Player.Id != first.Career.Player.Id && InRange(Gap(first.Value, c.Value), min, max))
+                        .Where(c => c.Career.Player.PlayerId != first.Career.Player.PlayerId && InRange(Gap(first.Value, c.Value), min, max))
                         .Where(c => !sameEra || Math.Abs(c.Career.Middle - first.Career.Middle) <= MaxEraGap)
                         .Where(c => asOfYear is not { } now || LeadHolds(stat, first, c, now))
                         .ToList();
                     if (partners.Count == 0) continue;
-                    var second = WeightedPick.From(partners, c => c.Career.Player.Popularity + 5, random);
+                    var second = WeightedPick.From(partners, c => c.Career.Popularity + 5, random);
                     var sides = random.Next(2) == 0 ? new[] { first, second } : [second, first];
                     made = new Round(stat, sides.Select(s => s.Career).ToList(), sides.Select(s => s.Value).ToList());
                 }
@@ -171,7 +172,7 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
             }
             if (made is null) return null;
             rounds.Add(made);
-            foreach (var side in made.Sides) used.Add(side.Player.Id);
+            foreach (var side in made.Sides) used.Add(side.Player.PlayerId);
         }
         return rounds;
     }
@@ -180,12 +181,11 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
     /// Whether the leader will still lead when the puzzle is played. A player who has retired, or a stat that is not a
     /// running total, never moves; one still playing must be further behind than he could make up by then.
     /// </summary>
-    internal static bool LeadHolds(StatCategory stat, (Career Career, double Value) a, (Career Career, double Value) b, int asOfYear)
+    internal static bool LeadHolds(StatCategory stat, (Contender Career, double Value) a, (Contender Career, double Value) b, int asOfYear)
     {
         var (behind, ahead) = a.Value < b.Value ? (a, b) : (b, a);
         if (!stat.RunningTotal || behind.Career.LastSeason < asOfYear - 1) return true;
-        var bestSeason = behind.Career.Seasons.Max(s => stat.Value(behind.Career with { Seasons = [s] }) ?? 0);
-        return ahead.Value - behind.Value >= AddedBeforePlay * bestSeason;
+        return ahead.Value - behind.Value >= AddedBeforePlay * behind.Career.Numbers[stat.Key].BestSeason;
     }
 
     private static bool InRange(double gap, double min, double max) => gap >= min && gap <= max;
@@ -324,6 +324,30 @@ internal sealed record Career(Player Player, IReadOnlyList<SeasonLine> Seasons, 
     }
 
     public double Sum(string key) => Seasons.Sum(s => s[key]);
+}
+
+/// <param name="Value">The career number as the page shows it.</param>
+/// <param name="BestSeason">The most one season added, for a stat that is a running total; 0 for the others.</param>
+internal readonly record struct ContenderNumber(double Value, double BestSeason);
+
+/// <summary>A player who can be in a matchup and his numbers, worked out once so his season lines need not be kept.</summary>
+/// <param name="Numbers">By stat key, only the stats he has enough of to be compared on.</param>
+internal sealed record Contender(MatchupPlayer Player, double Popularity, double Middle, int LastSeason, IReadOnlyDictionary<string, ContenderNumber> Numbers)
+{
+    public static Contender From(Career career, IReadOnlyList<StatCategory> stats)
+    {
+        var numbers = new Dictionary<string, ContenderNumber>();
+        foreach (var stat in stats)
+        {
+            if (stat.Shown(career) is not { } value || value < stat.Minimum) continue;
+            var best = stat.RunningTotal ? career.Seasons.Max(s => stat.Value(career with { Seasons = [s] }) ?? 0) : 0;
+            numbers[stat.Key] = new ContenderNumber(value, best);
+        }
+        var player = career.Player;
+        return new Contender(
+            new MatchupPlayer(player.Id, player.FullName, player.HeadshotUrl, player.Position, career.FirstSeason, career.LastSeason),
+            player.Popularity, career.Middle, career.LastSeason, numbers);
+    }
 }
 
 /// <summary>A stat a matchup can compare, and how to work it out from a career.</summary>

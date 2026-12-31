@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using KnowBall.Api.Endpoints;
 using KnowBall.Application;
 using KnowBall.Domain;
 
@@ -614,6 +615,36 @@ public sealed class GameApiTests(ApiFactory factory) : IAsyncLifetime
         var history = await Json(await client.GetAsync("/api/me/history"));
         Assert.Equal(("draft-class", "won", 2, 3), (history[0].GetProperty("game").GetString(), history[0].GetProperty("status").GetString(),
             history[0].GetProperty("guesses").GetInt32(), history[0].GetProperty("maxGuesses").GetInt32()));
+    }
+
+    [Fact]
+    public async Task Practice_rounds_wait_for_a_turn_and_a_full_queue_gets_503()
+    {
+        var one = factory.WithWebHostBuilder(builder => builder.UseSetting(PracticeGate.AtOnceKey, "1"));
+        var gate = one.Services.GetRequiredService<PracticeGate>();
+        var client = one.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Anon-Id", Guid.NewGuid().ToString());
+        Task<HttpResponseMessage> Practice() => client.PostAsync("/api/career-path/practice", null);
+
+        // Others hold the only turn and every place in the queue.
+        var held = (await gate.EnterAsync(CancellationToken.None))!;
+        using var leaving = new CancellationTokenSource();
+        var queue = Enumerable.Range(0, PracticeGate.Waiting).Select(_ => gate.EnterAsync(leaving.Token).AsTask()).ToList();
+        var refused = await Practice();
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+        Assert.Equal("5", Assert.Single(refused.Headers.GetValues("Retry-After")));
+        Assert.Contains("practice rounds", JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement.GetProperty("error").GetString());
+        // Playing goes on meanwhile.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/career-path/daily")).StatusCode);
+
+        // They leave the queue: a round now waits for the turn, and is made once it is free.
+        await leaving.CancelAsync();
+        foreach (var gone in queue) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => gone);
+        var waiting = Practice();
+        Assert.NotSame(waiting, await Task.WhenAny(waiting, Task.Delay(300)));
+        held.Dispose();
+        Assert.Equal(HttpStatusCode.OK, (await waiting).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Practice()).StatusCode);
     }
 
     [Fact]
