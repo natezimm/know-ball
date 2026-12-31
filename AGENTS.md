@@ -102,8 +102,11 @@ load fixtures and make gameplay writes.
 - **Answers never leave early.** `Puzzle.PayloadJson` is public and `Puzzle.SecretJson` is not. Return the answer
   only once a result is won or lost, and keep daily puzzles unplayable before their date
   ([ADR 0002](docs/adr/0002-answers-stay-on-the-server.md)).
-- **Guesses are idempotent.** Keep `requestId` handling and the compare-and-swap in `GameService.GuessAsync`
+- **Guesses are idempotent.** Keep `requestId` handling and the compare-and-swap in `GameService.SaveProgressAsync`
   when changing guesses ([ADR 0004](docs/adr/0004-idempotent-guesses.md)).
+- **Database work can run twice.** Postgres queries and saves are retried after a lost connection
+  (`BriefOutageRetryStrategy`), so a write must be safe to repeat, and a transaction opened by hand must run inside
+  `Database.CreateExecutionStrategy()`, as in `NumbersQueue`.
 - **Players are anonymous.** The browser's `X-Anon-Id` is identity, not authentication. Do not build features
   that treat it as a secret ([ADR 0003](docs/adr/0003-anonymous-players.md)).
 - **The importer is defensive.** Keep imports repeatable (CI runs it twice and expects no changes) and keep the

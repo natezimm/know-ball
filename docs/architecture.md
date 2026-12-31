@@ -74,7 +74,9 @@ Dotted lines are OpenTelemetry, sent only when an endpoint is configured ([obser
   referrer and permissions policies, and HSTS over HTTPS. Endpoints are listed in [api.md](api.md).
 - **Importer.** The same image with a different entry point. It reloads the history every 30 days, loads rosters
   nightly and keeps 30 days of daily puzzles queued ahead. See [importer.md](importer.md).
-- **Database.** PostgreSQL in production. Tests and quick local runs use SQLite through the same EF Core model.
+- **Database.** PostgreSQL in production. Tests and quick local runs use SQLite through the same EF Core model. On
+  Postgres, work cut off by a lost connection runs again for up to about nine seconds (`BriefOutageRetryStrategy`), so a
+  restart is a slow page rather than an error; timeouts are not retried.
 
 ### Source boundaries
 

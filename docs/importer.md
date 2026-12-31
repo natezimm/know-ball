@@ -43,7 +43,8 @@ nothing half-applied and keeps only the failed run record. A history run saves p
 (`HistoryImportService.BatchSize`) so the NFL's 12,000-odd players fit on the small VM; one that fails part way
 keeps the batches already saved, and the next run carries on from there. On Postgres one run goes at a time
 (`ImportLock`, an advisory lock): a reload started by hand while the container is importing says so in its log and starts
-when that run finishes, or after two hours if it never does. `--once` and `--nightly` exit non-zero if
+when that run finishes, or after two hours if it never does. An import whose database connection was cut takes the lock
+again before its next league, and one that was only waiting fails. `--once` and `--nightly` exit non-zero if
 any league's roster run failed.
 
 The [nightly import check](../.github/workflows/nightly-import-check.yml) runs the same import against the live

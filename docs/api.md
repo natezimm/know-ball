@@ -304,7 +304,7 @@ draws only questions marked daily-eligible. See
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /health` | Database health check; never rate limited |
+| `GET /health` | Database health check, answered within five seconds; never rate limited |
 | `GET /api/import-runs/latest` | The last importer run, for monitoring: its source, times, status and counts, and `failed`. The error text stays in the importer's log |
 | `GET /api/stats/summary` | Counts of leagues, teams, players and headshots |
 | `GET /api/games/paused` | The slugs of games paused by their feature flags; usually `[]` |

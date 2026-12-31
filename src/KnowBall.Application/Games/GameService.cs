@@ -15,6 +15,8 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
     public const int ArchiveLimit = 120;
     /// <summary>How many finished dailies the recent results list goes back.</summary>
     public const int HistoryLimit = 30;
+    /// <summary>How many times one request starts again because another saved first, before it gives up with a 409.</summary>
+    private const int MaxSaveAttempts = 8;
 
     /// <param name="league">The edition, such as "nfl"; null for the game's default.</param>
     public async Task<GameOutcome<GameState>> GetDailyAsync(string slug, string userKey, CancellationToken ct, string? league = null)
@@ -68,16 +70,16 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             judge: async guesses =>
             {
                 if (!game.RetriesMisses && guesses.Any(g => g.PlayerId == playerId))
-                    return GameOutcome<(GuessRecord, bool)>.Invalid($"You already guessed {player.FullName}.");
+                    return GameOutcome<JudgedGuess>.Invalid($"You already guessed {player.FullName}.");
                 if (game is ScoutingReport.ScoutingReportGame &&
                     GameJson.Read<ScoutingReport.ScoutingSecret>(puzzle.SecretJson).Roster is { } roster && !roster.ContainsKey(playerId))
-                    return GameOutcome<(GuessRecord, bool)>.Invalid("Choose a player from this puzzle's saved roster.");
+                    return GameOutcome<JudgedGuess>.Invalid("Choose a player from this puzzle's saved roster.");
 
                 var evaluation = await game.EvaluateAsync(puzzle, player, guesses, ct);
                 // Stored only when it differs from the default, so the other games' saved guesses are unchanged.
                 var miss = evaluation.Miss is { } m && m != !evaluation.Correct ? m : (bool?)null;
-                return GameOutcome<(GuessRecord, bool)>.Success(
-                    (new GuessRecord(player.Id, player.FullName, player.HeadshotUrl, evaluation.Correct, evaluation.Feedback, requestId, miss), evaluation.EndsRound));
+                return GameOutcome<JudgedGuess>.Success(
+                    new(new GuessRecord(player.Id, player.FullName, player.HeadshotUrl, evaluation.Correct, evaluation.Feedback, requestId, miss), evaluation.EndsRound));
             });
     }
 
@@ -98,8 +100,8 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             sameRequest: previous => OrderKey(previous.Feedback) == key,
             reused: "Request ID already used for another order.",
             judge: guesses => Task.FromResult(guesses.Any(g => OrderKey(g.Feedback) == key)
-                ? GameOutcome<(GuessRecord, bool)>.Invalid("You already tried that order.")
-                : GameOutcome<(GuessRecord, bool)>.Success((new GuessRecord(0, "", null, evaluation.Correct, evaluation.Feedback, requestId), evaluation.EndsRound))));
+                ? GameOutcome<JudgedGuess>.Invalid("You already tried that order.")
+                : GameOutcome<JudgedGuess>.Success(new(new GuessRecord(0, "", null, evaluation.Correct, evaluation.Feedback, requestId), evaluation.EndsRound))));
     }
 
     /// <summary>
@@ -122,10 +124,10 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
             {
                 var spent = game.LimitsMisses ? guesses.Count(g => g.IsMiss) : guesses.Count;
                 if (game.Hint(puzzle, guesses) is not { } detail)
-                    return Task.FromResult(GameOutcome<(GuessRecord, bool)>.Invalid("There is no hint left to open."));
+                    return Task.FromResult(GameOutcome<JudgedGuess>.Invalid("There is no hint left to open."));
                 if (spent + 1 >= game.MaxGuesses)
-                    return Task.FromResult(GameOutcome<(GuessRecord, bool)>.Invalid("No hints on your last guess."));
-                return Task.FromResult(GameOutcome<(GuessRecord, bool)>.Success((GuessRecord.ForHint(detail, requestId), false)));
+                    return Task.FromResult(GameOutcome<JudgedGuess>.Invalid("No hints on your last guess."));
+                return Task.FromResult(GameOutcome<JudgedGuess>.Success(new(GuessRecord.ForHint(detail, requestId))));
             });
     }
 
@@ -139,37 +141,25 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (!game.OffersGiveUp) return GameOutcome<GameState>.Invalid($"{game.Name} has no give up.");
         if (await FindPlayableAsync(game, puzzleId, ct) is not { } puzzle) return GameOutcome<GameState>.NotFound("Puzzle not found.");
 
-        for (var attempt = 0; attempt < 8; attempt++)
-        {
-            db.ClearTracked();
-            var result = await db.UserResults.AsNoTracking().FirstOrDefaultAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct);
-            if (result?.CompletedAt is not null)
-                return result.GaveUp
-                    ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
-                    : GameOutcome<GameState>.Conflict("This puzzle is finished.");
-
-            var original = result?.GuessesJson;
-            var isNew = result is null;
-            result ??= new UserResult { UserKey = userKey, PuzzleId = puzzle.Id, StartedAt = clock.GetUtcNow() };
-            var guesses = ReadGuesses(result);
-            result.HintsUsed = guesses.Count(g => g.IsMiss);
-            result.GaveUp = true;
-            result.Solved = false;
-            result.Score = 0;
-            // A grid ended early keeps what is filled: its points count, and enough of them still win.
-            if (game is IGridGame grid)
+        return await SaveProgressAsync(game, puzzle, userKey, ct,
+            change: (result, guesses) =>
             {
-                var stop = grid.Stop(guesses);
-                result.Score = stop.Points;
-                result.Solved = stop.Solved;
-            }
-            result.CompletedAt = clock.GetUtcNow();
-            if (!await SaveAsync(result, isNew, original, ct)) continue;
-            KnowBallTelemetry.GamesFinished.Add(1, new("knowball.game", game.Slug),
-                new("knowball.outcome", game is IGridGame ? "stopped" : "gave-up"), new("knowball.practice", puzzle.Status == PuzzleStatus.Practice));
-            return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
-        }
-        return GameOutcome<GameState>.Conflict("Progress changed. Reload your saved puzzle and retry.");
+                if (result.CompletedAt is not null)
+                    return Task.FromResult<GameOutcome<GameState>?>(result.GaveUp
+                        ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
+                        : GameOutcome<GameState>.Conflict("This puzzle is finished."));
+
+                // A grid ended early keeps what is filled: its points count, and enough of them still win.
+                var stop = game is IGridGame grid ? grid.Stop(guesses) : null;
+                result.HintsUsed = guesses.Count(g => g.IsMiss);
+                result.GaveUp = true;
+                result.Solved = stop?.Solved ?? false;
+                result.Score = stop?.Points ?? 0;
+                result.CompletedAt = clock.GetUtcNow();
+                return Task.FromResult<GameOutcome<GameState>?>(null);
+            },
+            saved: _ => KnowBallTelemetry.GamesFinished.Add(1, new("knowball.game", game.Slug),
+                new("knowball.outcome", game is IGridGame ? "stopped" : "gave-up"), new("knowball.practice", puzzle.Status == PuzzleStatus.Practice)));
     }
 
     /// <summary>"12,7,3": a submitted order, or the order saved in a guess's feedback, for telling two orders apart.</summary>
@@ -178,44 +168,96 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
     private static string? OrderKey(JsonNode? feedback) =>
         feedback?["order"] is JsonArray ids ? OrderKey(ids.Select(id => id?.GetValue<int>() ?? 0)) : null;
 
+    /// <summary>A guess as the game judged it. <c>EndsRound</c> is <see cref="GuessEvaluation.EndsRound"/>.</summary>
+    private sealed record JudgedGuess(GuessRecord Guess, bool EndsRound = false);
+
     /// <summary>
-    /// Adds one guess to the player's saved result. The existing JSON is compared and swapped rather than replaced,
-    /// so a newer guess list is never overwritten: no schema change is needed and separate API instances share the guard.
-    /// A retried request (same <paramref name="requestId"/>) gets the saved state back instead of a second guess.
+    /// Adds one guess, or one hint, to the player's saved result, in every kind of game; <see cref="StandingOf"/> says
+    /// where it leaves the round. A retried request (same <paramref name="requestId"/>) gets the saved state back instead
+    /// of a second guess.
     /// </summary>
     private async Task<GameOutcome<GameState>> SaveGuessAsync(
         IGame game, Puzzle puzzle, string userKey, Guid? requestId, CancellationToken ct,
-        Func<GuessRecord, bool> sameRequest, string reused, Func<List<GuessRecord>, Task<GameOutcome<(GuessRecord Guess, bool EndsRound)>>> judge)
+        Func<GuessRecord, bool> sameRequest, string reused, Func<List<GuessRecord>, Task<GameOutcome<JudgedGuess>>> judge)
     {
-        for (var attempt = 0; attempt < 8; attempt++)
+        GuessRecord? added = null;
+        return await SaveProgressAsync(game, puzzle, userKey, ct,
+            change: async (result, guesses) =>
+            {
+                if (requestId is { } receipt && guesses.FirstOrDefault(g => g.RequestId == receipt) is { } previous)
+                    return sameRequest(previous)
+                        ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
+                        : GameOutcome<GameState>.Conflict(reused);
+                if (result.CompletedAt is not null) return GameOutcome<GameState>.Conflict("This puzzle is finished.");
+
+                var judged = await judge(guesses);
+                if (!judged.Ok) return new GameOutcome<GameState>(null, judged.Failure, judged.Error);
+                added = judged.Result!.Guess;
+                guesses.Add(added);
+
+                var standing = StandingOf(game, puzzle, guesses, judged.Result.EndsRound);
+                result.GuessesJson = GameJson.Write(guesses);
+                result.HintsUsed = standing.HintsUsed;
+                result.Solved = standing.Solved;
+                result.Score = standing.Score;
+                result.CompletedAt = standing.Complete ? clock.GetUtcNow() : null;
+                return null;
+            },
+            saved: result =>
+            {
+                // A free hint in a word game is not a guess.
+                if (game is not IWordGame || !added!.IsHint) Record(game, puzzle, added!.Correct, result);
+            });
+    }
+
+    /// <summary>What a list of guesses comes to, as <see cref="UserResult"/> keeps it.</summary>
+    private readonly record struct Standing(bool Solved, bool Complete, int Score, int HintsUsed);
+
+    /// <summary>Where the round stands after its newest guess, by how the game is scored.</summary>
+    private static Standing StandingOf(IGame game, Puzzle puzzle, List<GuessRecord> guesses, bool endsRound)
+    {
+        var newest = guesses[^1];
+        var misses = guesses.Count(g => g.IsMiss);
+        switch (game)
+        {
+            case IPointsGame points:
+                // Points, so the stats count wins by points on the same 1-to-MaxGuesses scale.
+                var score = points.Score(guesses);
+                return new(score.Solved, score.Complete, score.Points, misses);
+            case IWordGame:
+                // Only words count: the round is won by the right word and lost when the words reach the limit.
+                var words = Words(guesses);
+                var named = !newest.IsHint && newest.Correct;
+                return new(named, named || words >= game.MaxGuesses, named ? words : 0, guesses.Count(g => g.IsHint));
+            default:
+                var solved = newest.Correct && guesses.Count(g => g.Correct) >= game.AnswersIn(puzzle);
+                var spent = game.LimitsMisses ? misses : guesses.Count;
+                // A game that limits misses scores a win by its misses (1 is flawless), so it fits the same distribution.
+                return new(solved, solved || spent >= game.MaxGuesses || endsRound,
+                    solved ? (game.LimitsMisses ? misses + 1 : guesses.Count) : 0, misses);
+        }
+    }
+
+    /// <summary>
+    /// The one place a player's progress is written. Reads the saved result (a new one if there is none), lets
+    /// <paramref name="change"/> alter it, and saves it only if nobody else has since; when someone has, it starts again from
+    /// what they saved. No schema change is needed and separate API instances share the guard.
+    /// </summary>
+    /// <param name="change">Alters the result it is given and returns null to save it, or returns the answer to give without saving. Runs once per try.</param>
+    /// <param name="saved">Runs once, after the save.</param>
+    private async Task<GameOutcome<GameState>> SaveProgressAsync(
+        IGame game, Puzzle puzzle, string userKey, CancellationToken ct,
+        Func<UserResult, List<GuessRecord>, Task<GameOutcome<GameState>?>> change, Action<UserResult> saved)
+    {
+        for (var attempt = 0; attempt < MaxSaveAttempts; attempt++)
         {
             db.ClearTracked();
-            var result = await db.UserResults.AsNoTracking().FirstOrDefaultAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct);
-            var guesses = result is null ? [] : ReadGuesses(result);
-            if (requestId is { } receipt && guesses.FirstOrDefault(g => g.RequestId == receipt) is { } previous)
-                return sameRequest(previous)
-                    ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
-                    : GameOutcome<GameState>.Conflict(reused);
-            if (result?.CompletedAt is not null) return GameOutcome<GameState>.Conflict("This puzzle is finished.");
-
-            var judged = await judge(guesses);
-            if (!judged.Ok) return new GameOutcome<GameState>(null, judged.Failure, judged.Error);
-            var (guess, endsRound) = judged.Result;
-            guesses.Add(guess);
-            var original = result?.GuessesJson;
-            var isNew = result is null;
-            result ??= new UserResult { UserKey = userKey, PuzzleId = puzzle.Id, StartedAt = clock.GetUtcNow() };
-            var misses = guesses.Count(g => g.IsMiss);
-            var solved = guess.Correct && guesses.Count(g => g.Correct) >= game.AnswersIn(puzzle);
-            var spent = game.LimitsMisses ? misses : guesses.Count;
-            result.GuessesJson = GameJson.Write(guesses);
-            result.HintsUsed = misses;
-            result.Solved = solved;
-            // A game that limits misses scores a win by its misses (1 is flawless), so it fits the same distribution.
-            result.Score = solved ? (game.LimitsMisses ? misses + 1 : guesses.Count) : 0;
-            result.CompletedAt = solved || spent >= game.MaxGuesses || endsRound ? clock.GetUtcNow() : null;
-            if (!await SaveAsync(result, isNew, original, ct)) continue;
-            Record(game, puzzle, guess.Correct, result);
+            var existing = await db.UserResults.AsNoTracking().FirstOrDefaultAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct);
+            var original = existing?.GuessesJson;
+            var result = existing ?? new UserResult { UserKey = userKey, PuzzleId = puzzle.Id, StartedAt = clock.GetUtcNow() };
+            if (await change(result, ReadGuesses(result)) is { } answer) return answer;
+            if (!await TrySaveAsync(result, existing is null, original, ct)) continue;
+            saved(result);
             return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
         }
         return GameOutcome<GameState>.Conflict("Progress changed. Reload your saved puzzle and retry.");
@@ -230,11 +272,10 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (requestId == Guid.Empty) return GameOutcome<GameState>.Invalid("Invalid request ID.");
         place = game.Normalize(place.Trim().ToUpperInvariant());
 
-        return await SavePointsGuessAsync(game, puzzle, userKey, requestId, ct,
+        return await SaveGuessAsync(game, puzzle, userKey, requestId, ct,
             sameRequest: previous => previous.Place == place,
             reused: "Request ID already used for another place.",
-            judge: guesses => Task.FromResult(game.Judge(puzzle, guesses, place, requestId)),
-            fallback: "Pick a place on the map.");
+            judge: guesses => Task.FromResult(Judged(game.Judge(puzzle, guesses, place, requestId), "Pick a place on the map.")));
     }
 
     /// <summary>
@@ -251,51 +292,14 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (player is null) return GameOutcome<GameState>.Invalid("Pick a player from the list.");
         var cell = square.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-        return await SavePointsGuessAsync(game, puzzle, userKey, requestId, ct,
+        return await SaveGuessAsync(game, puzzle, userKey, requestId, ct,
             sameRequest: previous => previous.Place == cell && previous.PlayerId == playerId,
             reused: "Request ID already used for another guess.",
-            judge: guesses => game.JudgeAsync(puzzle, guesses, square, player, requestId, ct),
-            fallback: "Pick a square on the grid.");
+            judge: async guesses => Judged(await game.JudgeAsync(puzzle, guesses, square, player, requestId, ct), "Pick a square on the grid."));
     }
 
-    /// <summary>
-    /// Adds one guess to a points game's saved result, with the same request-id and compare-and-swap guard as
-    /// <see cref="SaveGuessAsync"/>; the game's own score says when the day is over and whether it was won.
-    /// </summary>
-    private async Task<GameOutcome<GameState>> SavePointsGuessAsync(
-        IPointsGame game, Puzzle puzzle, string userKey, Guid? requestId, CancellationToken ct,
-        Func<GuessRecord, bool> sameRequest, string reused, Func<List<GuessRecord>, Task<PlaceJudgement>> judge, string fallback)
-    {
-        for (var attempt = 0; attempt < 8; attempt++)
-        {
-            db.ClearTracked();
-            var result = await db.UserResults.AsNoTracking().FirstOrDefaultAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct);
-            var guesses = result is null ? [] : ReadGuesses(result);
-            if (requestId is { } receipt && guesses.FirstOrDefault(g => g.RequestId == receipt) is { } previous)
-                return sameRequest(previous)
-                    ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
-                    : GameOutcome<GameState>.Conflict(reused);
-            if (result?.CompletedAt is not null) return GameOutcome<GameState>.Conflict("This puzzle is finished.");
-
-            var judgement = await judge(guesses);
-            if (judgement.Guess is not { } guess) return GameOutcome<GameState>.Invalid(judgement.Error ?? fallback);
-            guesses.Add(guess);
-            var score = game.Score(guesses);
-            var original = result?.GuessesJson;
-            var isNew = result is null;
-            result ??= new UserResult { UserKey = userKey, PuzzleId = puzzle.Id, StartedAt = clock.GetUtcNow() };
-            result.GuessesJson = GameJson.Write(guesses);
-            result.HintsUsed = guesses.Count(g => g.IsMiss);
-            result.Solved = score.Solved;
-            // Points, so the stats count wins by points on the same 1-to-MaxGuesses scale.
-            result.Score = score.Points;
-            result.CompletedAt = score.Complete ? clock.GetUtcNow() : null;
-            if (!await SaveAsync(result, isNew, original, ct)) continue;
-            Record(game, puzzle, guess.Correct, result);
-            return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
-        }
-        return GameOutcome<GameState>.Conflict("Progress changed. Reload your saved puzzle and retry.");
-    }
+    private static GameOutcome<JudgedGuess> Judged(PlaceJudgement judgement, string fallback) =>
+        judgement.Guess is { } guess ? GameOutcome<JudgedGuess>.Success(new(guess)) : GameOutcome<JudgedGuess>.Invalid(judgement.Error ?? fallback);
 
     /// <summary>
     /// A typed word, in a game played with words (<see cref="IWordGame"/>). A word the game turns away (not a real word,
@@ -311,14 +315,15 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (word.Length > 20) return GameOutcome<GameState>.Invalid("Type a word using letters only.");
         word = word.Trim().ToLowerInvariant();
 
-        return await SaveWordAsync(game, puzzle, userKey, requestId, ct,
+        return await SaveGuessAsync(game, puzzle, userKey, requestId, ct,
             sameRequest: previous => !previous.IsHint && previous.Name == word,
             reused: "Request ID already used for another word.",
             judge: guesses =>
             {
                 var judged = game.Judge(puzzle, word);
-                if (judged.Error is { } error) return GameOutcome<GuessRecord>.Invalid(error);
-                return GameOutcome<GuessRecord>.Success(new GuessRecord(0, word, null, judged.Correct, judged.Feedback, requestId));
+                return Task.FromResult(judged.Error is { } error
+                    ? GameOutcome<JudgedGuess>.Invalid(error)
+                    : GameOutcome<JudgedGuess>.Success(new(new GuessRecord(0, word, null, judged.Correct, judged.Feedback, requestId))));
             });
     }
 
@@ -342,56 +347,17 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
         if (before.Any(g => OfType(g, type)))
             return GameOutcome<GameState>.Success(BuildState(game, puzzle, saved));
 
-        return await SaveWordAsync(game, puzzle, userKey, requestId, ct,
+        return await SaveGuessAsync(game, puzzle, userKey, requestId, ct,
             // A request id already spent on the other kind of hint is a different request, not a retry.
             sameRequest: previous => OfType(previous, type),
             reused: "Request ID already used for a guess.",
             judge: guesses =>
             {
                 var hint = game.OpenHint(puzzle, guesses, type);
-                if (hint.Detail is not { } detail) return GameOutcome<GuessRecord>.Invalid(hint.Error ?? "There is no hint left to open.");
-                return GameOutcome<GuessRecord>.Success(GuessRecord.ForHint(detail, requestId) with { Miss = false });
+                return Task.FromResult(hint.Detail is { } detail
+                    ? GameOutcome<JudgedGuess>.Success(new(GuessRecord.ForHint(detail, requestId) with { Miss = false }))
+                    : GameOutcome<JudgedGuess>.Invalid(hint.Error ?? "There is no hint left to open."));
             });
-    }
-
-    /// <summary>
-    /// Adds one word or free hint to the player's saved result, compare-and-swap like <see cref="SaveGuessAsync"/>. Only
-    /// words count: the round is won by the right word and lost when the words reach the limit.
-    /// </summary>
-    private async Task<GameOutcome<GameState>> SaveWordAsync(
-        IWordGame game, Puzzle puzzle, string userKey, Guid? requestId, CancellationToken ct,
-        Func<GuessRecord, bool> sameRequest, string reused, Func<List<GuessRecord>, GameOutcome<GuessRecord>> judge)
-    {
-        for (var attempt = 0; attempt < 8; attempt++)
-        {
-            db.ClearTracked();
-            var result = await db.UserResults.AsNoTracking().FirstOrDefaultAsync(r => r.PuzzleId == puzzle.Id && r.UserKey == userKey, ct);
-            var guesses = result is null ? [] : ReadGuesses(result);
-            if (requestId is { } receipt && guesses.FirstOrDefault(g => g.RequestId == receipt) is { } previous)
-                return sameRequest(previous)
-                    ? GameOutcome<GameState>.Success(BuildState(game, puzzle, result))
-                    : GameOutcome<GameState>.Conflict(reused);
-            if (result?.CompletedAt is not null) return GameOutcome<GameState>.Conflict("This puzzle is finished.");
-
-            var judged = judge(guesses);
-            if (!judged.Ok) return new GameOutcome<GameState>(null, judged.Failure, judged.Error);
-            var guess = judged.Result!;
-            guesses.Add(guess);
-            var original = result?.GuessesJson;
-            var isNew = result is null;
-            result ??= new UserResult { UserKey = userKey, PuzzleId = puzzle.Id, StartedAt = clock.GetUtcNow() };
-            var words = Words(guesses);
-            var solved = !guess.IsHint && guess.Correct;
-            result.GuessesJson = GameJson.Write(guesses);
-            result.HintsUsed = guesses.Count(g => g.IsHint);
-            result.Solved = solved;
-            result.Score = solved ? words : 0;
-            result.CompletedAt = solved || words >= game.MaxGuesses ? clock.GetUtcNow() : null;
-            if (!await SaveAsync(result, isNew, original, ct)) continue;
-            if (!guess.IsHint) Record(game, puzzle, guess.Correct, result);
-            return GameOutcome<GameState>.Success(BuildState(game, puzzle, result));
-        }
-        return GameOutcome<GameState>.Conflict("Progress changed. Reload your saved puzzle and retry.");
     }
 
     /// <summary>The words guessed, leaving out free hints.</summary>
@@ -401,7 +367,7 @@ public sealed class GameService(ITriviaDb db, GameRegistry games, PuzzleSchedule
     /// Saves a guess list over the one it was read from (<paramref name="original"/>), compare-and-swap, so separate API
     /// instances share the same guard. False when another request got there first and the caller should read again.
     /// </summary>
-    private async Task<bool> SaveAsync(UserResult result, bool isNew, string? original, CancellationToken ct)
+    private async Task<bool> TrySaveAsync(UserResult result, bool isNew, string? original, CancellationToken ct)
     {
         if (isNew)
         {

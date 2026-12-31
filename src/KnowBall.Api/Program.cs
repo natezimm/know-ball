@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.FeatureManagement;
@@ -23,6 +24,12 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 builder.Services.AddOpenApi();
 #endif
 builder.Services.AddHealthChecks().AddDbContextCheck<TriviaDbContext>("database");
+// The check retries a lost connection as every query does (BriefOutageRetryStrategy). A real outage is reported within
+// five seconds rather than after the last retry, inside the ten that the uptime checks wait.
+builder.Services.Configure<HealthCheckServiceOptions>(o =>
+{
+    foreach (var check in o.Registrations) check.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddApiRateLimits();
 
 // Keeps the first visitor after a deploy or a quiet spell from waiting on a cold site (WarmupWorker).

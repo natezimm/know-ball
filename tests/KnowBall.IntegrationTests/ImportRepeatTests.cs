@@ -33,6 +33,13 @@ public sealed class ImportRepeatTests(ApiFactory factory) : IAsyncLifetime
         var again = await ReloadAsync();
 
         Assert.Equal((ImportStatus.Succeeded, 0, 0), (again.Status, again.PlayersInserted, again.PlayersUpdated));
+
+        // The history alone moves traded players back to their old teams, and other tests play dailies made with the seed
+        // roster on top (Pass It On linked two players by this season's team), so put the roster back.
+        await using var scope = factory.Services.CreateAsyncScope();
+        var roster = await scope.ServiceProvider.GetRequiredService<PlayerImportService>()
+            .RunAsync(scope.ServiceProvider.GetRequiredService<PlayerSourceResolver>().Get("seed"));
+        Assert.Equal(ImportStatus.Succeeded, roster.Status);
     }
 
     [Fact]
