@@ -111,6 +111,10 @@ services:
     environment:
       <<: *telemetry
       ConnectionStrings__Trivia: Host=db;Port=5432;Database=know_ball;Username=knowball;Password=${KNOWBALL_DB_PASSWORD}
+    # Keeps a heavy night from starving the other apps on the VM; .NET sizes its heap to this limit. A full
+    # history load was killed at 320 MB; under this cap all four leagues' peaked at 394 MB (docs/importer.md, "Memory").
+    # An import that is killed leaves the container up, and the next night tries again.
+    mem_limit: 448m
     depends_on:
       site:
         condition: service_started

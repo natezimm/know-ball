@@ -50,6 +50,30 @@ The [nightly import check](../.github/workflows/nightly-import-check.yml) runs t
 sources every night on a throwaway SQLite database, so an upstream format change shows up before the production
 run hits it.
 
+## Memory
+
+`deploy/docker-compose.yml` caps the importer's container at 448 MB, so a heavy night cannot starve the other apps on
+the VM. The heaviest night is one when every league's full history is due. Measured on 2026-12-31 in the production
+container's setup (two processors, no swap, a Postgres with 32 MB of buffers), as Docker counts memory:
+
+| Limit | Leagues with history | Result |
+| --- | --- | --- |
+| none | all four | finished, 490 MB at the peak |
+| 448 MB | all four, telemetry on | finished, 390 MB on an empty database and 383 MB on a loaded one |
+| 448 MB | the same, with database retries turned on | finished, 394 MB and 381 MB |
+| 384 MB | NBA, NFL and MLB | finished, 350 MB |
+| 320 MB and 256 MB | NBA, NFL and MLB | killed during MLB |
+
+ESPN's NBA rosters (about 500 players) could not be reached there, so that step is not in the figures. An import that
+goes over the cap first uses the VM's swap, then is killed: the log says `Import exited with status 137`, the container
+stays up and the next night tries again. To see the VM's own peak since the container last started, and whether anything was killed:
+
+```sh
+cd ~/know-ball && docker compose exec importer sh -c 'cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events'
+```
+
+The first number is the peak in bytes, file cache included, so it can sit at the cap without harm; `oom_kill` should be 0.
+
 ## Sources
 
 | Source | Gives | When |
