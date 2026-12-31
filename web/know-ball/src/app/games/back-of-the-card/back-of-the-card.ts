@@ -173,7 +173,7 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
           <table>
             <thead>
               <tr>
-                <th scope="col">Year</th><th scope="col">Club</th><th scope="col">G</th>
+                <th scope="col">Year</th><th scope="col">Club</th><th scope="col">{{ gamesHeading() }}</th>
                 @for (heading of table()?.headings ?? []; track $index) { <th scope="col">{{ heading }}</th> }
               </tr>
             </thead>
@@ -346,10 +346,12 @@ export class BackOfTheCard {
   /** "Skip for a clue" while part of the card is still covered. */
   protected readonly hintLabel = computed(() => ((this.clues()?.steps ?? []).some((step) => !step.open) ? 'Skip for a clue' : ''));
   /** Position, height, draft and college, which every finished game has uncovered. */
+  /** On a hockey card G is goals, so games are GP. */
+  protected readonly gamesHeading = computed(() => (this.table()?.headings.includes('G') ? 'GP' : 'G'));
   protected readonly answerLine = computed(() => {
     const c = this.clues();
     if (!c) return '';
-    return [c.position, c.height, c.drafted && `Drafted ${c.drafted}`, c.origin?.value].filter(Boolean).join(' · ');
+    return [c.position, c.height, c.drafted && (/^\d/.test(c.drafted) ? `Drafted ${c.drafted}` : c.drafted), c.origin?.value].filter(Boolean).join(' · ');
   });
   /** Steps already open when the puzzle loaded stay still; only those opened since turn over. */
   private readonly loaded = signal<{ puzzleId: number; open: number } | null>(null);

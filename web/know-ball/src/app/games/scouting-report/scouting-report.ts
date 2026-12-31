@@ -162,7 +162,8 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
     .board { display: grid; gap: 8px; }
     .cols, .row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
     .cols {
-      position: sticky; top: 0; z-index: 1; padding: 4px 0; background: var(--bg);
+      /* Tucked under the site bar, with room above the words for the bar's stripes. */
+      position: sticky; top: 53px; z-index: 1; margin-top: -11px; padding: 15px 0 4px; background: var(--bg);
       font: 700 var(--fs-xs)/1 var(--font); letter-spacing: .08em; text-transform: uppercase; text-align: center; color: var(--muted);
     }
     .who { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -185,7 +186,7 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
     .row.right .who b::after { content: " ✓"; color: var(--ok); }
     @keyframes win-jump { 40% { transform: translateY(-8px) scale(1.02); } }
     .value { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cell img { width: 26px; height: 26px; object-fit: contain; }
+    .cell img { width: 26px; height: 26px; padding: calc(2px * var(--logo-pad)); border-radius: var(--radius-sm); object-fit: contain; background: var(--logo-ground); }
     .cell small { font-size: var(--fs-xs); letter-spacing: 0; }
 
     /* The arrow keeps nudging toward the answer: up for higher, down for lower. */
@@ -280,7 +281,9 @@ export class ScoutingReport {
 
   /** What fits in the cell. */
   protected short(key: ClueKey, clue: Clue): string {
-    return key === 'division' ? shortDivision(clue.value) : clue.value;
+    if (key === 'division') return shortDivision(clue.value);
+    // Hockey's "Eastern" and "Western" are cut off in a phone's cell.
+    return key === 'conference' ? clue.value.replace(/^(East|West)ern$/, '$1') : clue.value;
   }
 
   /** The clue, its colour and its arrow in words, for screen readers. */

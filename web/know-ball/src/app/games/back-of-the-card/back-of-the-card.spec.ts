@@ -92,6 +92,23 @@ describe('Back of the Card', () => {
     expect(el.querySelector('.kb-result-detail')?.textContent).toBe('F-G · 6′11″ · Drafted 2007, pick 2 · Texas');
   });
 
+  it('heads games GP on a hockey card, where G is goals', async () => {
+    const columns = ['G', 'A', 'PTS', '+/-'].map((label) => ({ label, decimals: 0 }));
+    const line = { games: 80, values: [43, 47, 90, 44] };
+    await open({ payload: { columns, seasons: [{ season: 1982, ...line }], career: { seasons: 1, ...line }, splitYears: true } });
+
+    expect([...el.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual(['Year', 'Club', 'GP', 'G', 'A', 'PTS', '+/-']);
+  });
+
+  it('says Undrafted once, not Drafted Undrafted', async () => {
+    await open({
+      status: 'won', clues: { ...clues(4), drafted: 'Undrafted' }, guesses: [guess('Ben Wallace', true)],
+      answer: { playerId: 1, name: 'Ben Wallace', headshotUrl: null },
+    });
+
+    expect(el.querySelector('.kb-result-detail')?.textContent).toBe('F-G · 6′11″ · Undrafted · Texas');
+  });
+
   it('labels a season across the century', () => {
     expect(seasonLabel(1999)).toBe('99–00');
     expect(seasonLabel(2005)).toBe('05–06');

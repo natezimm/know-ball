@@ -82,8 +82,8 @@ test('NHL Back of the Card prints a skater or goalie line by two-year season and
   await openNhl(page, 'back-of-the-card');
   await expect(page.getByRole('heading', { name: 'Whose card is this?' })).toBeVisible();
   const headings = await page.locator('.back thead th').allTextContents();
-  expect(headings.slice(0, 3)).toEqual(['Year', 'Club', 'G']);
-  expect([['G', 'A', 'Pts', '+/-'], ['W', 'GAA', 'Sv%', 'SO']]).toContainEqual(headings.slice(3));
+  // A skater's card already has a G for goals, so its games are GP.
+  expect([['Year', 'Club', 'GP', 'G', 'A', 'Pts', '+/-'], ['Year', 'Club', 'G', 'W', 'GAA', 'Sv%', 'SO']]).toContainEqual(headings);
   await expect(page.locator('.back tbody tr td:first-child').first()).toHaveText(/^\d\d–\d\d$/);
 
   await guessPlayer(page, card.wrong[0].fullName);

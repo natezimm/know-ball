@@ -171,7 +171,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
                       <li>{{ p }}</li>
                     }
                     @if (spot.hint.line; as l) {
-                      <li class="line">@for (part of l.split(' · '); track $index) {@if ($index) {{{ ' ' }}}<span class="part">{{ $index ? '· ' + part : part }}</span>}</li>
+                      <li class="line">@for (part of l.split(' · '); track $index) {@if ($index) {{{ ' ' }}}<span class="part">{{ $last ? part : part + ' ·' }}</span>}</li>
                     }
                   </ul>
                 }
@@ -233,7 +233,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
     }
     .cup svg { display: block; fill: rgb(246 236 210 / .35); stroke: rgb(246 236 210 / .35); }
     .found .cup svg { fill: var(--mustard); stroke: var(--mustard); filter: drop-shadow(0 0 6px rgb(224 165 38 / .55)); animation: shine var(--dur-slow, .45s) ease-out both; }
-    .missed .cup svg { fill: var(--tan); stroke: var(--tan); }
+    .missed .cup svg { fill: var(--print-cream); stroke: var(--print-cream); opacity: .75; }
     @keyframes shine { from { transform: scale(.6); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .found .cup svg { animation: none; } }
 
@@ -244,7 +244,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
 
     .plate {
       display: grid; justify-items: center; gap: 2px; width: 100%; max-width: 120px; min-height: 30px; padding: var(--space-1) var(--space-2); align-content: center;
-      border-radius: var(--radius-sm); background: linear-gradient(180deg, #d8b45a, #a9862f); color: var(--navy);
+      border-radius: var(--radius-sm); background: linear-gradient(180deg, #d8b45a, #a9862f); color: var(--print-navy);
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
     }
     .plate b { font-size: var(--fs-xs); line-height: 1.15; overflow-wrap: anywhere; }

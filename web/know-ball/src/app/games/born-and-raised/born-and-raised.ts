@@ -231,11 +231,13 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
             @for (p of pins(); track p.index) {
               <g class="pin" [attr.transform]="'translate(' + p.x + ' ' + p.y + ')'">
                 <title>{{ p.label }}</title>
-                <g class="drop">
-                  <line y2="-16" />
-                  <circle class="dot" r="4" />
-                  <g class="tag" transform="translate(0 -26)">
-                    <circle r="12" /><text dy="5">{{ p.index + 1 }}</text>
+                <g class="mark">
+                  <g class="drop">
+                    <line y2="-16" />
+                    <circle class="dot" r="4" />
+                    <g class="tag" transform="translate(0 -26)">
+                      <circle r="12" /><text dy="5">{{ p.index + 1 }}</text>
+                    </g>
                   </g>
                 </g>
               </g>
@@ -301,7 +303,8 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
     .note.hit { border-left-color: var(--teal); }
 
     .map { margin: 0; padding: var(--space-1); border-radius: var(--radius-md); background: var(--surface); border: 2px solid var(--navy); }
-    .map svg { display: block; width: 100%; height: auto; }
+    /* A pin near the top edge may stand above the map; the sides stay clipped, since Alaska's islands run past the edge. */
+    .map svg { display: block; width: 100%; height: auto; overflow: visible; clip-path: inset(-60px 0 0); }
     .map path {
       fill: var(--tan); stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; cursor: pointer;
       transition: fill var(--dur-fast) ease;
@@ -312,6 +315,8 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
     .map path.answer { fill: var(--teal); }
     .map.busy path, .map.over path { pointer-events: none; }
     .pin { pointer-events: none; }
+    /* Drawn larger on a phone, where the map is small, so the number on a pin can be read. */
+    @media (max-width: 480px) { .pin .mark { transform: scale(1.8); } }
     .pin .drop { animation: bar-drop var(--dur-base) ease-out both; }
     .pin line { stroke: var(--navy); stroke-width: 2.5; }
     .pin .dot { fill: var(--mustard); stroke: var(--navy); stroke-width: 2; }

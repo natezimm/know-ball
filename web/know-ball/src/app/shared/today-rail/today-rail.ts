@@ -41,7 +41,7 @@ export const RAIL_QUERY = '(min-width: 1100px)';
             }
           </ul>
           @if (upNext(); as next) {
-            <a class="kb-btn primary go" [routerLink]="next.link">{{ next.status.playing ? 'Carry on' : 'Up next' }}: {{ next.title }} <span aria-hidden="true">→</span></a>
+            <a class="kb-btn primary go" [routerLink]="next.link">{{ next.status.playing ? 'Carry on' : 'Up next' }}: {{ next.title }}<span aria-hidden="true">&nbsp;→</span></a>
           } @else {
             <p class="done">That's every puzzle for today.</p>
           }

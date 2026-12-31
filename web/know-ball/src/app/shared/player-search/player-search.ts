@@ -104,7 +104,7 @@ let nextId = 0;
     .team {
       font-weight: 700; letter-spacing: .06em; color: var(--accent);
     }
-    .hint { margin: 8px 4px 0; color: var(--muted); font-size: var(--fs-sm); }
+    .hint { margin: 8px 4px 0; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
     .hint.error { color: var(--bad); font-weight: 700; }
   `,
 })

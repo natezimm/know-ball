@@ -69,6 +69,14 @@ describe('Scouting Report', () => {
     expect(cells[5].querySelector('.arrow.down')).not.toBeNull();
   });
 
+  it("shortens hockey's conferences to fit the cell, and reads them out whole", async () => {
+    await open(gameState({ guesses: [guess('Brad Marchand', false, feedback({ conference: { value: 'Eastern', state: 'ok' } }))] }));
+
+    const cell = el.querySelectorAll('.row:not(.blank) .cell')[1];
+    expect(cell.querySelector('.value')?.textContent).toBe('East');
+    expect(cell.querySelector('.visually-hidden')?.textContent).toBe('Conference: Eastern, right');
+  });
+
   it('shows the team abbreviation when there is no logo or it fails to load', async () => {
     await open(gameState({ guesses: [guess('Jalen Brunson', false, feedback({ team: { value: 'NYK', state: 'miss', image: 'https://logos/nyk.svg' } }))] }));
 
