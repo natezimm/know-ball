@@ -54,7 +54,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
   providers: [GameStore],
   template: `
     <app-game-shell name="Career Path" trim="var(--mustard)" includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']" [shareRows]="rows()" giveUp [hint]="hintLabel()">
-      <div help>
+      <ng-template #help><div>
         <p>These are all the teams one {{ leagueName() }} player has been on, in order. Name him in six guesses.</p>
         <p>The answer can be a current player or a retired one, and any player whose career ran through the same teams counts.</p>
         <p>
@@ -63,7 +63,7 @@ export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
         </p>
         <p>Stuck? Skip for a clue opens the next hint for one guess, and Show answer ends the round as a loss.</p>
         <p>A team that moved or changed its name appears under the name it had at the time.</p>
-      </div>
+      </div></ng-template>
 
       @if (answerLine()) {
         <span answer class="kb-result-detail">{{ answerLine() }}</span>

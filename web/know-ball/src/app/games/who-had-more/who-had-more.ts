@@ -119,7 +119,7 @@ const BARS = 'data:image/svg+xml,' + encodeURIComponent(
       [points]="points()" [winAt]="winAt" [marks]="marks()" [shareRows]="[share()]"
       [resultName]="runLabel()" [resultImage]="bars"
     >
-      <div help>
+      <ng-template #help><div>
         <p>Ten matchups a day, one at a time. Each one shows two players from the same league and one stat, such as career points. Tap the player who had more.</p>
         <p>
           Every pick shows both numbers, then the next matchup comes up. A right pick scores a point. One wrong pick is
@@ -131,7 +131,7 @@ const BARS = 'data:image/svg+xml,' + encodeURIComponent(
           NBA career totals are worked out from per-game averages, so they are rounded to the hundred and marked "about".
           NBA numbers include the ABA.
         </p>
-      </div>
+      </div></ng-template>
 
       @if (state(); as s) {
         @if (up(); as r) {

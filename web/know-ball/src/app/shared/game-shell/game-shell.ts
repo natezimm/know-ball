@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
-import { Component, ElementRef, afterRenderEffect, booleanAttribute, computed, effect, inject, input, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { Component, ElementRef, TemplateRef, afterRenderEffect, booleanAttribute, computed, contentChild, effect, inject, input, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArchiveEntry, GameApi, GameState, GameStats, LEAGUE_NAMES, League, dailyLink, isHint, isMiss } from '../../core/game-api';
 import { firstVisit } from '../../core/first-visit';
@@ -28,12 +28,12 @@ function atRest(): boolean {
 /**
  * The frame around every daily game: title bar with the puzzle number, help, stats and the
  * archive; the result once the game is over; and the guess box at the top, under the title, where a phone keyboard cannot cover it.
- * The game itself is projected in. Content marked `help` goes in the how-to-play dialog and
- * content marked `answer` sits under the answer's name.
+ * The game itself is projected in. Its `#help` template goes in the how-to-play dialog, and on the page when there is
+ * no puzzle to show; content marked `answer` sits under the answer's name.
  */
 @Component({
   selector: 'app-game-shell',
-  imports: [Avatar, Countdown, DatePipe, NextGame, PlayerSearch, RouterLink, Tilt, TodayRail],
+  imports: [Avatar, Countdown, DatePipe, NextGame, NgTemplateOutlet, PlayerSearch, RouterLink, Tilt, TodayRail],
   template: `
     <div class="layout">
     <section class="game" [style.--trim]="trim()" [attr.aria-label]="name()">
@@ -178,6 +178,16 @@ function atRest(): boolean {
         }
       }
 
+      @if (rules(); as help) {
+        @if (store.phase() === 'error' || store.phase() === 'unavailable') {
+          <!-- Without a puzzle the page is still about the game. Crawlers, kept off /api/, always see it this way. -->
+          <div class="kb-rules">
+            <h2>How to play</h2>
+            <ng-container [ngTemplateOutlet]="help" />
+          </div>
+        }
+      }
+
       @if (store.notice() && (!store.state() || store.over() || ordering())) {
         <p class="kb-toast" role="status">{{ store.notice() }}</p>
       }
@@ -209,7 +219,7 @@ function atRest(): boolean {
         <h2 id="shell-help-title">How to play</h2>
         <button type="button" class="kb-close" aria-label="Close" (click)="helpDialog.close()">×</button>
       </div>
-      <div class="help"><ng-content select="[help]" /></div>
+      <div class="help"><ng-container [ngTemplateOutlet]="rules() ?? null" /></div>
       <p class="fine">
         A new puzzle arrives at midnight Eastern. Your progress is saved in this browser.
         @if (practice()) { Practice rounds, under Past puzzles, never count toward your stats. }
@@ -461,6 +471,8 @@ export class GameShell {
     });
   });
 
+  /** How to play, from the game. A template, because the dialog and the page can both show it. */
+  protected readonly rules = contentChild<TemplateRef<unknown>>('help');
   private readonly search = viewChild(PlayerSearch);
   private readonly help = viewChild<ElementRef<HTMLDialogElement>>('helpDialog');
   private readonly result = viewChild<ElementRef<HTMLElement>>('result');

@@ -1,5 +1,5 @@
 import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -23,7 +23,7 @@ interface State { filters?: Filters | null; id: string; mode: string; date: stri
 
 import { TodayRail } from '../../shared/today-rail/today-rail';
 @Component({
-  selector: 'app-numbers-dont-lie', imports: [Countdown, DatePipe, FormsModule, NextGame, Tilt, TodayRail],
+  selector: 'app-numbers-dont-lie', imports: [Countdown, DatePipe, FormsModule, NextGame, NgTemplateOutlet, Tilt, TodayRail],
   template: `
     <div class="kb-with-rail">
     <div class="nd">
@@ -63,6 +63,12 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     }
 
     @if (error()) { <div class="problem" role="alert"><p>{{error()}}</p><button class="kb-btn" (click)="retry()" [disabled]="busy()">Retry</button></div> }
+    @if (error() && !setup() && !state()) {
+      <div class="kb-rules">
+        <h2>How to play</h2>
+        <ng-container [ngTemplateOutlet]="rules" />
+      </div>
+    }
     @if (busy()) { <p class="kb-label busy" role="status">Loading…</p> }
 
     @if (setup()) {
@@ -166,17 +172,22 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     <app-today-rail current="numbers-dont-lie" [refresh]="railRefresh()" />
     </div>
 
-    <dialog #helpDialog class="kb-dialog" aria-labelledby="nd-help-title" (click)="closeOnBackdrop($event)">
-      <div class="kb-dialog-head">
-        <h2 id="nd-help-title">How to play</h2>
-        <button type="button" class="kb-close" aria-label="Close" (click)="helpDialog.close()">×</button>
-      </div>
+    <!-- Shown in the dialog, and on the page when there is no quiz to play. -->
+    <ng-template #rules>
       <p>Five questions a day about records, nicknames, famous numbers and history across the NBA, NFL, MLB and NHL.</p>
       <p>Pick an answer and lock it in. The reveal shows the real numbers behind every choice.</p>
       <p>Finish the daily quiz on consecutive days to build a streak. A new quiz arrives at midnight Eastern.</p>
       <p>Missed a day? The calendar button lists past quizzes. They count toward your stats, but only a quiz played on its own day keeps a streak going.</p>
       <p>Practice (the sliders button) includes Playoff Moments and lets you filter by league, topic and year, and never touches your streak.</p>
       <p class="muted">Your progress is saved in this browser. Practice rounds are kept for 30 days.</p>
+    </ng-template>
+
+    <dialog #helpDialog class="kb-dialog" aria-labelledby="nd-help-title" (click)="closeOnBackdrop($event)">
+      <div class="kb-dialog-head">
+        <h2 id="nd-help-title">How to play</h2>
+        <button type="button" class="kb-close" aria-label="Close" (click)="helpDialog.close()">×</button>
+      </div>
+      <ng-container [ngTemplateOutlet]="rules" />
     </dialog>
 
     <dialog #archiveDialog class="kb-dialog" aria-labelledby="nd-archive-title" (click)="closeOnBackdrop($event)">

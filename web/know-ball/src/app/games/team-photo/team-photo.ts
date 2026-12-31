@@ -158,7 +158,7 @@ export function photoRows(
       giveUp [hint]="hintLabel()"
       [shareRows]="rows()" [resultName]="teamName()" [resultImage]="state()?.payload?.team?.logoUrl ?? null"
     >
-      <div help>
+      <ng-template #help><div>
         @if (hockey()) {
           <p>
             This is the team photo of one NHL team that played in the Stanley Cup Final, with the faces left blank. Name
@@ -215,7 +215,7 @@ export function photoRows(
           <p>Practice rounds use other playoff teams since 1981–82.</p>
         }
         <p>Stuck? Show initials puts one blank starter's initials in the photo for one miss, and Show answer ends the round as a loss.</p>
-      </div>
+      </div></ng-template>
 
       @if (state()?.answer) {
         <span answer class="kb-result-detail">{{ record() }}</span>

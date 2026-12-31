@@ -182,7 +182,7 @@ describe('Born and Raised', () => {
       expect(el.querySelector('.map svg')?.getAttribute('aria-label')).toBe('Map of Canada and the United States');
       expect([...el.querySelectorAll('.small button')].slice(0, 3).map((b) => b.textContent?.trim())).toEqual(['PE', 'NS', 'NB']);
       expect(el.querySelector('.pick option')?.textContent).toBe('Choose a province or state…');
-      expect(el.querySelector('[help]')?.textContent).toContain('born in Canada or the United States');
+      expect(el.querySelector('.help')?.textContent).toContain('born in Canada or the United States');
     });
 
     it('picks a state on a tap and guesses it on Guess, by postal code', async () => {

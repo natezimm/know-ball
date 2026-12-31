@@ -142,7 +142,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
       [shareRows]="rows()" [resultName]="pairName()" [resultImage]="state()?.payload?.end?.headshotUrl ?? null" [resultImageName]="state()?.payload?.end?.name ?? ''"
       [prompt]="prompt()" [verdictText]="verdict()"
     >
-      <div help>
+      <ng-template #help><div>
         <p>Two players from different eras. Get from the first to the second by naming teammates, one link at a time.</p>
         <p>
           Each name must have played on the same team in the same season as the last player in your chain. The chain
@@ -155,7 +155,7 @@ export function passRows(guesses: GuessRecord<PassFeedback>[], par: number | nul
         </p>
         <p>Par is the fewest links that join the two. It is revealed at the end, with one chain that makes it.</p>
         <p>Stuck? Show answer ends the round as a loss and shows a chain that works.</p>
-      </div>
+      </div></ng-template>
 
       @if (state(); as s) {
         <section class="ends" aria-label="Start and end players">

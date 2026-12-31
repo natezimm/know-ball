@@ -170,7 +170,7 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
       [points]="points()" [winAt]="winAt" [marks]="marks()" [shareRows]="[share()]"
       [resultName]="placedLabel()" [resultImage]="pin"
     >
-      <div help>
+      <ng-template #help><div>
         @if (hockey()) {
           <p>Five NHL players, all born in Canada or the United States, one at a time. Tap the province or state each one was born in, then press Guess.</p>
         } @else {
@@ -188,7 +188,7 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
         } @else {
           <p>Washington, D.C. counts as a state. The small states also have buttons under the map, and every state is in the list below it.</p>
         }
-      </div>
+      </div></ng-template>
 
       @if (state(); as s) {
         @let rs = rounds();
