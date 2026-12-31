@@ -27,8 +27,11 @@ public sealed record BenchSecret(string Key, IReadOnlyList<BenchSquare> Squares)
 /// ends the grid. Each filled square is a point, and six of nine wins the day. Once the grid is over, each filled
 /// square shows how many other players named the same person (<see cref="BothBenchesCrowd"/>).
 /// </summary>
-public sealed class BothBenchesGame(ITriviaDb db) : IGridGame
+/// <param name="leagues">Keeps each league's rosters between requests; without one, this game keeps its own.</param>
+public sealed class BothBenchesGame(ITriviaDb db, LeagueCache? leagues = null) : IGridGame
 {
+    private readonly LeagueCache _leagues = leagues ?? new();
+
     public const string GameSlug = "both-benches";
     public const int Size = 3;
     public const int Squares = Size * Size;
@@ -57,13 +60,8 @@ public sealed class BothBenchesGame(ITriviaDb db) : IGridGame
 
     public async Task<GeneratedPuzzle?> GenerateAsync(GenerationContext context, CancellationToken cancellationToken)
     {
-        var teams = await TeamsAsync(context.League.Id, cancellationToken);
-        var rosters = await RostersAsync(context.League.Id, teams, cancellationToken);
-        var fame = await db.Players.AsNoTracking()
-            .Where(p => p.LeagueId == context.League.Id)
-            .Select(p => new { p.Id, p.FullName, p.HeadshotUrl, p.Popularity })
-            .ToDictionaryAsync(p => p.Id, cancellationToken);
-        var known = fame.Values.OrderByDescending(p => p.Popularity).ThenBy(p => p.Id).Take(KnownPool).Select(p => p.Id).ToHashSet();
+        var (teams, rosters, rank) = await _leagues.GetAsync(db, GameSlug, context.League.Id, c => LeagueAsync(context.League.Id, c), cancellationToken);
+        bool Known(int playerId) => rank.TryGetValue(playerId, out var place) && place < KnownPool;
 
         // Only franchises still playing go on the grid, under their name today.
         var open = rosters.Keys.Where(id => teams[id].ActiveTo is null).OrderBy(id => id).ToList();
@@ -77,7 +75,7 @@ public sealed class BothBenchesGame(ITriviaDb db) : IGridGame
             if (!pairs.TryGetValue(key, out var pair))
             {
                 var both = rosters[a].Where(rosters[b].Contains).ToList();
-                pairs[key] = pair = (both.Count, both.Any(known.Contains));
+                pairs[key] = pair = (both.Count, both.Any(Known));
             }
             return pair;
         }
@@ -107,15 +105,13 @@ public sealed class BothBenchesGame(ITriviaDb db) : IGridGame
                 // Each square's answers can overlap with the others', and a player fills one square only.
                 if (MostFilled(answers) < fillable) continue;
 
-                var squares = new List<BenchSquare>();
-                for (var i = 0; i < Squares; i++)
-                {
-                    var both = answers[i];
-                    var best = both.Where(fame.ContainsKey).Select(id => fame[id])
-                        .OrderByDescending(p => p.Popularity).ThenBy(p => p.Id).Take(Shown)
-                        .Select(p => new BenchPick(p.Id, p.FullName, p.HeadshotUrl)).ToList();
-                    squares.Add(new BenchSquare(i, both.Count, best));
-                }
+                var best = answers.Select(both => both.Where(rank.ContainsKey).OrderBy(id => rank[id]).Take(Shown).ToList()).ToList();
+                var shown = best.SelectMany(ids => ids).Distinct().ToList();
+                var picks = await db.Players.AsNoTracking()
+                    .Where(p => shown.Contains(p.Id))
+                    .Select(p => new BenchPick(p.Id, p.FullName, p.HeadshotUrl))
+                    .ToDictionaryAsync(p => p.PlayerId, cancellationToken);
+                var squares = answers.Select((both, i) => new BenchSquare(i, both.Count, best[i].Select(id => picks[id]).ToList())).ToList();
 
                 BenchTeam Show(int id) => new(id, teams[id].FullName, teams[id].Abbreviation, teams[id].LogoUrl);
                 var payload = new BenchPayload(rows.Select(Show).ToList(), columns.Select(Show).ToList(), MaxMisses);
@@ -214,6 +210,17 @@ public sealed class BothBenchesGame(ITriviaDb db) : IGridGame
         return ids.Where(teams.ContainsKey).Select(id => Root(teams, id)).ToHashSet();
     }
 
+    private async Task<BenchLeague> LeagueAsync(int leagueId, CancellationToken ct)
+    {
+        var teams = await TeamsAsync(leagueId, ct);
+        var rosters = await RostersAsync(leagueId, teams, ct);
+        var ranked = await db.Players.AsNoTracking().Where(p => p.LeagueId == leagueId)
+            .OrderByDescending(p => p.Popularity).ThenBy(p => p.Id)
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+        return new BenchLeague(teams, rosters, ranked.Index().ToDictionary(p => p.Item, p => p.Index));
+    }
+
     /// <summary>Every player who played for each franchise, keyed by the team the franchise is today.</summary>
     private async Task<Dictionary<int, HashSet<int>>> RostersAsync(int leagueId, Dictionary<int, TeamRow> teams, CancellationToken ct)
     {
@@ -253,6 +260,11 @@ public sealed class BothBenchesGame(ITriviaDb db) : IGridGame
         try { return GameJson.Read<BenchSecret>(json).Key; }
         catch (System.Text.Json.JsonException) { return null; }
     }
+
+    /// <summary>What a grid is made from. Ids only, as it is kept in memory for every league; names are read for the few shown.</summary>
+    /// <param name="Rosters">Every player who played for each franchise, by the team it is today.</param>
+    /// <param name="Rank">Each player's place in the league by popularity, the best known at 0.</param>
+    private sealed record BenchLeague(Dictionary<int, TeamRow> Teams, Dictionary<int, HashSet<int>> Rosters, Dictionary<int, int> Rank);
 
     internal sealed record TeamRow(int Id, int? FranchiseId, string City, string Name, string Abbreviation, string? LogoUrl, int? ActiveTo)
     {

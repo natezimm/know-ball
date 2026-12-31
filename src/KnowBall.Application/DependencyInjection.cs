@@ -31,6 +31,9 @@ public static class DependencyInjection
         services.AddSingleton(_ => LetterJacketWordBank.LoadEmbedded());
         services.AddScoped<LetterJacketGameService>();
 
+        // What the games work out from a whole league, kept for the life of the process.
+        services.AddSingleton<LeagueCache>();
+
         // The daily games, in the order the home page shows them.
         services.AddScoped<LetterJacketDailyGame>();
         services.AddScoped<IGame>(sp => sp.GetRequiredService<LetterJacketDailyGame>());
@@ -38,8 +41,6 @@ public static class DependencyInjection
         services.AddScoped<CareerPathGame>();
         services.AddScoped<BackOfTheCardGame>();
         services.AddScoped<TeamPhotoGame>();
-        // One teammate graph per league, kept for the life of the process (TeammateGraphCache).
-        services.AddSingleton<TeammateGraphCache>();
         services.AddScoped<PassItOnGame>();
         services.AddScoped<TrophyRoomGame>();
         services.AddScoped<WrongLockerGame>();
@@ -61,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<IGame>(sp => sp.GetRequiredService<HomeFieldGame>());
         services.AddScoped<BothBenchesGame>();
         services.AddScoped<IGame>(sp => sp.GetRequiredService<BothBenchesGame>());
+        services.AddSingleton<CrowdTotalsCache>();
         services.AddScoped<BothBenchesCrowd>();
         services.AddScoped<GameRegistry>();
         services.AddSingleton<PuzzleCalendar>();

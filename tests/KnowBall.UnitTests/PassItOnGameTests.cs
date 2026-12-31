@@ -17,7 +17,7 @@ public class PassItOnGameTests : IDisposable
     private readonly Dictionary<string, int> _ids = [];
     // Kept for the whole test, as the site keeps it for the life of the process, so every test also checks that a
     // kept graph sees the data each test adds.
-    private readonly TeammateGraphCache _graphs = new();
+    private readonly LeagueCache _leagues = new();
 
     // Old Star (1990s) and New Star (2010s) are the only famous players with three seasons, so every daily joins them.
     // The shortest chain between them is four links: Link One, Link Two, Link Three. Side Guy leads off to a team of
@@ -68,7 +68,7 @@ public class PassItOnGameTests : IDisposable
     {
         var ctx = _db.NewContext();
         var calendar = new PuzzleCalendar(_clock);
-        var registry = new GameRegistry([new PassItOnGame(ctx, _graphs)]);
+        var registry = new GameRegistry([new PassItOnGame(ctx, _leagues)]);
         var scheduler = new PuzzleScheduler(ctx, calendar, _clock, NullLogger<PuzzleScheduler>.Instance) { Random = new Random(seed) };
         return (new GameService(ctx, registry, scheduler, calendar, _clock), ctx);
     }
@@ -188,17 +188,46 @@ public class PassItOnGameTests : IDisposable
     [Fact]
     public async Task A_kept_graph_is_built_once_and_again_only_when_the_stamp_changes()
     {
-        var cache = new TeammateGraphCache();
+        var cache = new LeagueCache();
         var builds = 0;
-        Task<LeagueTeammates> Build(string stamp) { builds++; return Task.FromResult(new LeagueTeammates(stamp, new TeammateGraph([]), new Dictionary<int, double>())); }
+        Task<LeagueTeammates> Get(string name, int league, string stamp) => cache.GetAsync(name, league, stamp, _ =>
+        {
+            builds++;
+            return Task.FromResult(new LeagueTeammates(new TeammateGraph([]), new Dictionary<int, double>()));
+        }, CancellationToken.None);
 
-        var first = await cache.GetAsync(1, "a", _ => Build("a"), CancellationToken.None);
-        Assert.Same(first, await cache.GetAsync(1, "a", _ => Build("a"), CancellationToken.None));
-        await cache.GetAsync(2, "a", _ => Build("a"), CancellationToken.None);
-        var changed = await cache.GetAsync(1, "b", _ => Build("b"), CancellationToken.None);
+        var first = await Get(Slug, 1, "a");
+        Assert.Same(first, await Get(Slug, 1, "a"));
+        // Another league and another game's data are kept apart.
+        await Get(Slug, 2, "a");
+        await Get("other", 1, "a");
+        var changed = await Get(Slug, 1, "b");
 
-        Assert.Equal(3, builds);
-        Assert.Equal("b", changed.Stamp);
+        Assert.Equal(4, builds);
+        Assert.NotSame(first, changed);
+    }
+
+    [Fact]
+    public async Task A_build_holds_up_only_its_own_game_and_outlives_the_visitor_who_started_it()
+    {
+        var cache = new LeagueCache();
+        var started = new TaskCompletionSource();
+        var finish = new TaskCompletionSource();
+        using var visitor = new CancellationTokenSource();
+        var slow = cache.GetAsync("slow", 1, "a", async ct =>
+        {
+            started.SetResult();
+            await finish.Task.WaitAsync(ct);
+            return "built";
+        }, visitor.Token);
+        await started.Task;
+
+        Assert.Equal("other", await cache.GetAsync("other", 1, "a", _ => Task.FromResult("other"), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5)));
+
+        await visitor.CancelAsync();
+        finish.SetResult();
+        Assert.Equal("built", await slow);
+        Assert.Equal("built", await cache.GetAsync("slow", 1, "a", _ => Task.FromResult("again"), CancellationToken.None));
     }
 
     [Fact]

@@ -24,6 +24,7 @@ builder.Services.AddOpenApi();
 #endif
 builder.Services.AddHealthChecks().AddDbContextCheck<TriviaDbContext>("database");
 builder.Services.AddApiRateLimits();
+builder.Services.AddSingleton<PracticeGate>();
 
 // Keeps the first visitor after a deploy or a quiet spell from waiting on a cold site (WarmupWorker).
 builder.Services.Configure<WarmupOptions>(builder.Configuration.GetSection("Warmup"));

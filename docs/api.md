@@ -200,7 +200,8 @@ five best known (`best`).
 `GET /api/both-benches/{puzzleId}/crowd` counts the right names in every other player's finished result for the puzzle: `plays`, and
 for each square `filled`, this player's pick (`mine`) and the share of those grids that named the same player there
 (`percent`), and the three most named (`popular`). `deepCuts` adds 100 less `percent` for each square this player
-filled, out of 900. The first to finish gets `plays` 0 with every share and the score at 0, and the page shows neither. Dailies need every square to have at least three answers, one of them among the league's 800
+filled, out of 900. The first to finish gets `plays` 0 with every share and the score at 0, and the page shows neither. Once 100 grids are finished the totals are added up at most once a minute, so
+they can be a minute behind. Dailies need every square to have at least three answers, one of them among the league's 800
 best-known players, and all nine squares fillable at once with a different player in each; a grid with the same six teams does not come round again within the scheduler's window while
 another can be made.
 
@@ -331,6 +332,9 @@ limits on top: `Games:GuessesPerMinute` (60, also covering Numbers Don't Lie), `
 the daily games, which are made on the spot and cost far more than a guess),
 `LetterJacket:GuessesPerMinute` (20, shared by guesses and hints) and `LetterJacket:GamesPerMinute` (30). IPv6 addresses
 count by their /64. A visitor over a limit gets `429` with `Retry-After` in seconds.
+
+Across all visitors, `Games:PracticeAtOnce` (2; 0 turns it off) practice rounds of the daily games are made at once. The next 20 wait
+their turn, and any beyond that get `503` with `Retry-After`.
 
 Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopback and the networks in
 `ForwardedHeaders:KnownNetworks`, so a made-up header cannot dodge the limits.

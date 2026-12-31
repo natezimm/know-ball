@@ -89,6 +89,7 @@ public static partial class GameEndpoints
         games.MapPost($"/{Game}/practice", (string game, string? league, HttpContext http, GameService service, CancellationToken ct) =>
                 WithPlayer(http, async _ => Respond(await service.StartPracticeAsync(game, ct, league))))
             .RequireRateLimiting(RateLimits.GamePractice)
+            .TakesPracticeTurn()
             .WithName("StartPractice")
             .WithSummary("Start a practice round: a fresh puzzle that is not counted in stats.");
 
