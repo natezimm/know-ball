@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { untilNow } from '../../core/career-years';
 import { GameState, LEAGUE_NAMES, League, isHint } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { noticeOnMiss } from '../../core/miss-notice';
@@ -39,9 +40,9 @@ interface CareerAnswer {
   alsoAccepted: number;
 }
 
-/** "2011–17", "1998–2004" across a century, "2025–" when it has not ended, "2023" for one NFL or MLB season. */
+/** "2011–17", "1998–2004" across a century, "2025–now" when it has not ended, "2023" for one NFL or MLB season. */
 export function stopYears(stop: Pick<CareerStop, 'from' | 'to'>): string {
-  if (stop.to == null) return `${stop.from}–`;
+  if (stop.to == null) return untilNow(stop.from);
   if (stop.to === stop.from) return `${stop.from}`;
   const sameCentury = Math.floor(stop.to / 100) === Math.floor(stop.from / 100);
   return `${stop.from}–${sameCentury ? String(stop.to % 100).padStart(2, '0') : stop.to}`;

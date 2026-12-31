@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
+import { untilNow } from '../../core/career-years';
 import { GameState, GuessRecord, League, isMiss } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { noticeOnMiss } from '../../core/miss-notice';
@@ -103,7 +104,7 @@ export function viaLabel(via: PassVia, league: League): string {
 
 /** A spell as the years it covers: "CLE 2003–10", "LAL 2018–now". A one-season spell shows its season. */
 export function stopLabel(stop: PassStop, league: League): string {
-  if (stop.to == null) return `${stop.abbreviation} ${stop.from}–now`;
+  if (stop.to == null) return `${stop.abbreviation} ${untilNow(stop.from)}`;
   if (stop.to === stop.from) return `${stop.abbreviation} ${seasonLabel(stop.from, league)}`;
   const last = league === 'nfl' || league === 'mlb' ? stop.to : stop.to + 1;
   return `${stop.abbreviation} ${stop.from}–${String(last).slice(-2)}`;

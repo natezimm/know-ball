@@ -6,8 +6,8 @@ describe('careerYears', () => {
     expect(careerYears(2003, 2003, 'nhl', '2026-12-22')).toBe('2003–2004');
   });
 
-  it('says since when for a player in the season under way on the puzzle\'s day', () => {
-    expect(careerYears(2015, 2026, 'nba', '2026-12-22')).toBe('since 2015');
+  it('runs to now for a player in the season under way on the puzzle\'s day', () => {
+    expect(careerYears(2015, 2026, 'nba', '2026-12-22')).toBe('2015–now');
     expect(careerYears(2015, 2026, 'nba', '2027-05-01')).toBe('2015–2027');
   });
 

@@ -122,7 +122,8 @@ and its shelf holds at least four winners; the dailies go round the pool without
 practice picks any season. A right guess has feedback `{ "slots": [3, 4] }`, every trophy that player won that season,
 and the game is won once every winner is named. Anyone else is a miss; `maxGuesses` (4) limits misses. `clues` is
 `{ "open": n, "hints": [...] }` with one hint object per trophy: `team` (`city`, `name`, `abbreviation`, `logoUrl`)
-after the first miss, `position` after the second and `line`, the season's stat line as text, after the third. The
+after the first miss, `position` after the second and `line`, the season's stat line as text without the stats he had
+none of, after the third. The
 answer is `{ "winners": [{ "playerId", "name", "headshotUrl" }] }` in shelf order. Stats, today and history count
 misses as Team Photo's do.
 Wrong Locker has five answers too, one a room. Its payload is five `rounds`, each with four `players`
@@ -228,7 +229,7 @@ All-Star selections, the ABA's included. When the player behind is still active,
 month a puzzle may wait before its day. Each stat has a floor (5,000 passing yards, say), so both players in a matchup are the kind of
 player it is about. The first three matchups are 35 to 75 percent apart, the next four 15 to 40 and the last three 6
 to 20, as a share of the larger number. A day uses 20 different players, at most two matchups per stat and never the
-same stat twice running; players rest for seven puzzles when the pool allows. Dailies draw from the 400 best-known
+same stat twice running, and the first five matchups each compare a different stat when the pool allows; players rest for seven puzzles when the pool allows. Dailies draw from the 400 best-known
 players in the edition's league, practice from 1,200.
 
 ## Home Field

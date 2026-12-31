@@ -260,6 +260,15 @@ public class TrophyRoomGameTests : IDisposable
     [InlineData("nfl", "LB", """{"tkl":48,"sk":15.5,"dint":2}""", "48 tkl · 15.5 sacks · 2 INT")]
     [InlineData("nfl", "S", """{"tkl":54,"sk":1,"dint":7}""", "54 tkl · 1 sack · 7 INT")]
     [InlineData("nfl", "OT", "{}", null)]
+    // A stat he had none of is left out: a lineman's "0 INT" says nothing. A passer's is worth saying.
+    [InlineData("nfl", "DE", """{"tkl":55,"sk":19,"dint":0}""", "55 tkl · 19 sacks")]
+    [InlineData("nfl", "CB", """{"tkl":0,"sk":0,"dint":8}""", "8 INT")]
+    [InlineData("nfl", "DT", """{"tkl":0,"sk":0,"dint":0}""", null)]
+    [InlineData("nfl", "QB", """{"pyd":4031,"ptd":26,"int":0}""", "4,031 pass yds · 26 TD · 0 INT")]
+    [InlineData("nfl", "LB", """{"tkl":100,"sk":0.5,"dint":10}""", "100 tkl · 0.5 sacks · 10 INT")]
+    [InlineData("mlb", "SS", """{"ab":500,"h":146,"hr":0,"rbi":40}""", ".292 avg · 40 RBI")]
+    [InlineData("mlb", "RP", """{"w":0,"l":3,"er":10,"outs":180,"k":90}""", "0–3 · 1.50 ERA · 90 K")]
+    [InlineData("nhl", "G", """{"w":36,"gaa":2.37}""", "36 W · 2.37 GAA")]
     [InlineData("mlb", "SP", """{"w":19,"l":5,"er":55,"outs":587,"k":197}""", "19–5 · 2.53 ERA · 197 K")]
     [InlineData("mlb", "CF", """{"ab":500,"h":146,"hr":39,"rbi":102}""", ".292 avg · 39 HR · 102 RBI")]
     [InlineData("nhl", "C", """{"g":26,"a":62,"pts":88}""", "26 G · 62 A · 88 pts")]
@@ -267,6 +276,21 @@ public class TrophyRoomGameTests : IDisposable
     public void The_stat_line_hint_reads_as_the_position_is_known(string league, string position, string stats, string? expected)
     {
         Assert.Equal(expected, TrophyRoomGame.Line(league, position, new PlayerSeasonStat { Season = 2020, StatsJson = stats }));
+    }
+
+    /// <summary>Dailies are queued a month ahead with their lines written, so the hint drops the empty stats too.</summary>
+    [Fact]
+    public void A_puzzle_queued_with_an_empty_stat_shows_its_line_without_it()
+    {
+        var team = new TrophyTeam("Houston", "Texans", "HOU", null);
+        var secret = new TrophySecret("2014",
+        [
+            new TrophyWinner(1, "Pass Rusher", null, team, "DE", "78 tkl · 20.5 sacks · 0 INT"),
+            new TrophyWinner(2, "Clean Passer", null, team, "QB", "4,031 pass yds · 26 TD · 0 INT"),
+        ]);
+        var clues = new TrophyRoomGame(null!).Clues(new Puzzle { SecretJson = GameJson.Write(secret) }, misses: 3, complete: false)!;
+        Assert.Equal("78 tkl · 20.5 sacks", clues["hints"]![0]!["line"]!.GetValue<string>());
+        Assert.Equal("4,031 pass yds · 26 TD · 0 INT", clues["hints"]![1]!["line"]!.GetValue<string>());
     }
 
     [Theory]

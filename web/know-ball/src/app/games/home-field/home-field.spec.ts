@@ -36,7 +36,7 @@ describe('Home Field', () => {
   });
 
   it('words a venue by its teams and years, and where it is by town and state', () => {
-    expect(venueFacts(payload.venues[0])).toBe('Rams, Chargers · since 2020');
+    expect(venueFacts(payload.venues[0])).toBe('Rams, Chargers · 2020–now');
     expect(venueFacts(payload.venues[2])).toBe('Seahawks · 1976–1999');
     expect(placeName(sofi)).toBe('Inglewood, California');
     expect(placeName({ ...sofi, city: 'Washington', state: 'DC' })).toBe('Washington, D.C.');
@@ -80,7 +80,7 @@ describe('Home Field', () => {
       await open();
 
       expect(el.querySelector('.venue strong')?.textContent).toBe('SoFi Stadium');
-      expect(el.querySelector('.venue small')?.textContent).toBe('Rams, Chargers · since 2020');
+      expect(el.querySelector('.venue small')?.textContent).toBe('Rams, Chargers · 2020–now');
       expect(el.querySelectorAll('.map path').length).toBe(51);
       expect(el.querySelector('app-player-search')).toBeNull();
       expect(el.querySelector<HTMLButtonElement>('.drop-row .kb-btn')?.disabled).toBe(true);

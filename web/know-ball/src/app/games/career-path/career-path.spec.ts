@@ -43,7 +43,7 @@ describe('Career Path', () => {
 
     const rows = [...el.querySelectorAll('.rail li')];
     expect(rows.map((r) => r.querySelector('b')?.textContent)).toEqual(['Seattle SuperSonics', 'Oklahoma City Thunder', 'Golden State Warriors']);
-    expect(rows.map((r) => r.querySelector('small')?.textContent)).toEqual(['2007–08 · 1 season', '2008–16 · 8 seasons', '2016– · 4 seasons']);
+    expect(rows.map((r) => r.querySelector('small')?.textContent)).toEqual(['2007–08 · 1 season', '2008–16 · 8 seasons', '2016–now · 4 seasons']);
     expect(rows.map((r) => r.querySelectorAll('.pips i').length)).toEqual([1, 8, 4]);
   });
 
@@ -133,8 +133,8 @@ describe('Career Path', () => {
     expect(stopYears({ from: 2011, to: 2017 })).toBe('2011–17');
     expect(stopYears({ from: 2008, to: 2009 })).toBe('2008–09');
     expect(stopYears({ from: 1998, to: 2004 })).toBe('1998–2004');
-    expect(stopYears({ from: 2025, to: null })).toBe('2025–');
-    expect(stopYears({ from: 2025 })).toBe('2025–');
+    expect(stopYears({ from: 2025, to: null })).toBe('2025–now');
+    expect(stopYears({ from: 2025 })).toBe('2025–now');
     // An NFL season is filed under its own year, so a single season is one year.
     expect(stopYears({ from: 2023, to: 2023 })).toBe('2023');
     expect(stopYears({ from: 2005, to: 2008 })).toBe('2005–08');

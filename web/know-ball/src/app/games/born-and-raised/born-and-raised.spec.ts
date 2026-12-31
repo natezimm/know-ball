@@ -228,6 +228,8 @@ describe('Born and Raised', () => {
       expect(el.querySelector('.note')?.classList).toContain('warm');
       expect(path('MD').classList).toContain('tried');
       expect(el.querySelector('.map .arrow line')).not.toBeNull();
+      // Under the map, so a result never pushes the map down.
+      expect(el.querySelector('.map + .note')).not.toBeNull();
       expect(el.querySelector<HTMLButtonElement>('.small button:nth-child(8)')?.disabled).toBe(true);
     });
 

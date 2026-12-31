@@ -49,6 +49,8 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
     public const int PracticePool = 1200;
     /// <summary>At most this many matchups a day compare the same stat.</summary>
     public const int MaxRoundsPerStat = 2;
+    /// <summary>The first this many matchups each compare a different stat, so a day does not open on the same question twice.</summary>
+    public const int FreshStatRounds = 5;
     /// <summary>A player is not in a matchup again until this many puzzles have gone by, when the pool allows.</summary>
     public const int PlayerRestPuzzles = 7;
     /// <summary>The middles of the two careers are at most this many years apart when the pool allows, so the years are no giveaway.</summary>
@@ -97,10 +99,11 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
             .Select(TryRead).OfType<MatchupSecret>()
             .SelectMany(s => s.Rounds).SelectMany(r => r.PlayerIds).ToHashSet();
 
-        // Fresh players first; a league too small for that may bring recent ones back, then mix eras, then let a close lead
-        // stand. Each is tried a few times, because an early matchup can take the players a late one needed.
+        // Fresh players and an opening of different stats first; a league too small for that may repeat a stat early, then
+        // bring recent players back, then mix eras, then let a close lead stand. Each is tried a few times, because an early matchup can take the players a late one needed.
         var year = context.AsOf.Year;
-        var rounds = Attempts(() => Build(careers, stats, context.Random, resting, sameEra: true, year))
+        var rounds = Attempts(() => Build(careers, stats, context.Random, resting, sameEra: true, year, freshOpening: true))
+            ?? Attempts(() => Build(careers, stats, context.Random, resting, sameEra: true, year))
             ?? Attempts(() => Build(careers, stats, context.Random, new HashSet<int>(), sameEra: true, year))
             ?? Attempts(() => Build(careers, stats, context.Random, new HashSet<int>(), sameEra: false, year))
             ?? Attempts(() => Build(careers, stats, context.Random, new HashSet<int>(), sameEra: false, asOfYear: null));
@@ -130,7 +133,7 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
 
     private sealed record Round(StatCategory Stat, IReadOnlyList<Career> Sides, IReadOnlyList<double> Values);
 
-    private static List<Round>? Build(IReadOnlyList<Career> careers, IReadOnlyList<StatCategory> stats, Random random, IReadOnlySet<int> resting, bool sameEra, int? asOfYear)
+    private static List<Round>? Build(IReadOnlyList<Career> careers, IReadOnlyList<StatCategory> stats, Random random, IReadOnlySet<int> resting, bool sameEra, int? asOfYear, bool freshOpening = false)
     {
         var used = new HashSet<int>();
         var rounds = new List<Round>();
@@ -138,10 +141,13 @@ public sealed class WhoHadMoreGame(ITriviaDb db) : IPlaceGame
         {
             var (min, max) = GapFor(index);
             Round? made = null;
-            // Stats still open today, never the one just played, in a random order.
+            // Stats still open today, never the one just played, in a random order. The opening matchups take stats not
+            // played yet; when the pool cannot always manage that, those only go first.
             var open = stats
                 .Where(s => rounds.Count(r => r.Stat.Key == s.Key) < MaxRoundsPerStat && rounds.LastOrDefault()?.Stat.Key != s.Key)
-                .OrderBy(_ => random.Next())
+                .Where(s => !freshOpening || index >= FreshStatRounds || rounds.All(r => r.Stat.Key != s.Key))
+                .OrderBy(s => index < FreshStatRounds && rounds.Any(r => r.Stat.Key == s.Key))
+                .ThenBy(_ => random.Next())
                 .ToList();
             foreach (var stat in open)
             {

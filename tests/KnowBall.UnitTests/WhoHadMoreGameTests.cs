@@ -131,6 +131,18 @@ public class WhoHadMoreGameTests : IDisposable
     }
 
     [Fact]
+    public async Task The_first_matchups_each_compare_a_different_stat()
+    {
+        for (var seed = 1; seed <= 20; seed++)
+        {
+            var (_, scheduler) = Engine(seed);
+            var puzzle = await scheduler.CreatePracticeAsync(new WhoHadMoreGame(_db.NewContext()), CancellationToken.None);
+            var opening = Secret(puzzle!.Id).Rounds.Take(WhoHadMoreGame.FreshStatRounds).Select(r => r.Key).ToList();
+            Assert.Equal(opening.Distinct(), opening);
+        }
+    }
+
+    [Fact]
     public async Task Matchups_start_far_apart_and_close_in_and_the_winner_is_the_bigger_number()
     {
         for (var seed = 1; seed <= 5; seed++)
