@@ -449,6 +449,30 @@ public class BothBenchesGameTests : IDisposable
     }
 
     [Fact]
+    public async Task Another_puzzles_crowd_does_not_drop_totals_still_being_read()
+    {
+        var cache = new CrowdTotalsCache(_clock);
+        var totals = new CrowdTotals(Enumerable.Range(1, CrowdTotalsCache.KeptFrom).ToHashSet(), []);
+        var finish = new TaskCompletionSource();
+        var reads = 0;
+        async Task<CrowdTotals> Read(CancellationToken _)
+        {
+            reads++;
+            await finish.Task;
+            return totals;
+        }
+
+        var first = cache.GetAsync(1, Read, CancellationToken.None);
+        await cache.GetAsync(2, _ => Task.FromResult(totals), CancellationToken.None);
+        var second = cache.GetAsync(1, Read, CancellationToken.None);
+        finish.SetResult();
+
+        Assert.Same(totals, await first);
+        Assert.Same(totals, await second);
+        Assert.Equal(1, reads);
+    }
+
+    [Fact]
     public async Task A_small_crowd_counts_a_grid_as_soon_as_it_is_finished()
     {
         var (service, _, _) = Engine();

@@ -42,9 +42,9 @@ public sealed class CrowdTotalsCache(TimeProvider clock)
     {
         if (!_puzzles.TryGetValue(puzzleId, out var entry))
         {
-            // Old puzzles are looked at now and then; drop the ones nobody has asked about for a while.
+            // Old puzzles are looked at now and then; drop the ones nobody has asked about for a while, but not one being read.
             foreach (var (id, old) in _puzzles)
-                if (!IsFresh(old.Kept)) _puzzles.TryRemove(id, out _);
+                if (!IsFresh(old.Kept) && old.Gate.CurrentCount > 0) _puzzles.TryRemove(id, out _);
             entry = _puzzles.GetOrAdd(puzzleId, _ => new Entry());
         }
         if (entry.Kept is { } kept && IsFresh(kept)) return kept.Totals;
