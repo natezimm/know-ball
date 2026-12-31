@@ -66,6 +66,8 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
         using var activity = KnowBallTelemetry.Source.StartActivity("knowball.import");
         activity?.SetTag("knowball.leagues", string.Join(",", leagues.Order()));
         var runs = new List<ImportRun>();
+        // A reload started by hand and the container's own run take turns, instead of failing on each other's rows.
+        await using var turn = await ImportLock.AcquireAsync(scopes, clock, logger, ct);
 
         if (leagues.Contains(Nba))
         {

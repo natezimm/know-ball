@@ -196,6 +196,16 @@ public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
 
     public async Task<object> Move(string owner, Guid id, NumbersMove move, bool advance, CancellationToken ct)
     {
+        try { return await TryMove(owner, id, move, advance, ct); }
+        catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); }
+        // Another request saved first. When it was this same move sent twice, the round read again already holds it and is
+        // returned as saved; any other move is refused for its old revision.
+        try { return await TryMove(owner, id, move, advance, ct); }
+        catch (DbUpdateConcurrencyException) { throw new NumbersFailure(409, "Progress changed. Reload the saved round."); }
+    }
+
+    private async Task<object> TryMove(string owner, Guid id, NumbersMove move, bool advance, CancellationToken ct)
+    {
         if (move.RequestId == Guid.Empty || string.IsNullOrWhiteSpace(move.QuestionId)) throw new NumbersFailure(400, "A question and request ID are required.");
         var play = await Find(owner, id, ct);
         var questions = JsonSerializer.Deserialize<JsonElement[]>(play.SecretJson)!;
@@ -228,8 +238,7 @@ public sealed class NumbersPlayService(TriviaDbContext db, TimeProvider clock)
             play.AnswersJson = JsonSerializer.Serialize(answers);
         }
         play.Revision++;
-        try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateConcurrencyException) { throw new NumbersFailure(409, "Progress changed. Reload the saved round."); }
+        await db.SaveChangesAsync(ct);
         return await Present(play, ct);
     }
 

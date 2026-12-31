@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using KnowBall.Application.Text;
@@ -253,7 +254,7 @@ public sealed class HistoryImportService(ITriviaDb db, TimeProvider clock, ILogg
 
             if (stat.IsSeasonTotal != s.IsSeasonTotal || stat.Games != s.Games || stat.MinutesPerGame != s.MinutesPerGame
                 || stat.PointsPerGame != s.PointsPerGame || stat.ReboundsPerGame != s.ReboundsPerGame
-                || stat.AssistsPerGame != s.AssistsPerGame || stat.StatsJson != s.StatsJson)
+                || stat.AssistsPerGame != s.AssistsPerGame || !SameJson(stat.StatsJson, s.StatsJson))
             {
                 stat.IsSeasonTotal = s.IsSeasonTotal;
                 stat.Games = s.Games;
@@ -274,6 +275,18 @@ public sealed class HistoryImportService(ITriviaDb db, TimeProvider clock, ILogg
             changed = true;
         }
         return changed;
+    }
+
+    /// <summary>
+    /// The same stats, however they are written. Postgres keeps them as jsonb and hands them back spaced and in its own key
+    /// order, so comparing text would rewrite every season line in the league on every reload.
+    /// </summary>
+    internal static bool SameJson(string stored, string source)
+    {
+        if (stored == source) return true;
+        using var a = JsonDocument.Parse(stored);
+        using var b = JsonDocument.Parse(source);
+        return JsonElement.DeepEquals(a.RootElement, b.RootElement);
     }
 
     private static bool SameTeam(PlayerSeasonStat stat, Team? team) =>

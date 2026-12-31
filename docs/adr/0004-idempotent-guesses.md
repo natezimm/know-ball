@@ -15,7 +15,8 @@ differs by game: Letter Jacket returns the original guess's result, and the play
 state, which includes that guess. The player
 games save a guess with a compare-and-swap. The update applies only if the stored guess list has not changed
 since it was read. Otherwise the server evaluates the guess again on the fresh state (`GameService.GuessAsync`). New
-results rely on the unique `(UserKey, PuzzleId)` index. Numbers Don't Lie moves also send an expected revision.
+results rely on the unique `(UserKey, PuzzleId)` index. Numbers Don't Lie moves also send an expected revision;
+the same move sent twice at once returns the saved round to both, and a different one gets 409.
 
 ## Consequences
 

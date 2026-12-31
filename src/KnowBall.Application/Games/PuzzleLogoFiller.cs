@@ -12,6 +12,9 @@ namespace KnowBall.Application.Games;
 /// </summary>
 public sealed class PuzzleLogoFiller(ITriviaDb db)
 {
+    /// <summary>Puzzles read at a time. Every daily ever made is looked at each night, so holding them all would need more memory every month.</summary>
+    public const int BatchSize = 200;
+
     /// <returns>How many puzzles changed.</returns>
     public async Task<int> FillAsync(CancellationToken ct)
     {
@@ -26,21 +29,27 @@ public sealed class PuzzleLogoFiller(ITriviaDb db)
         if (logos.Count == 0) return 0;
 
         // Postgres keeps the JSON as jsonb, which a text search in SQL cannot read, so the dailies are sorted here.
-        var puzzles = await db.Puzzles.Where(p => p.Date != null).ToListAsync(ct);
-
         var changed = 0;
-        foreach (var puzzle in puzzles)
+        for (var last = 0; ;)
         {
-            var payload = Filled(puzzle.PayloadJson, puzzle.LeagueId, logos);
-            var secret = Filled(puzzle.SecretJson, puzzle.LeagueId, logos);
-            if (payload is null && secret is null) continue;
-            puzzle.PayloadJson = payload ?? puzzle.PayloadJson;
-            puzzle.SecretJson = secret ?? puzzle.SecretJson;
-            changed++;
-        }
+            var after = last;
+            var puzzles = await db.Puzzles.Where(p => p.Date != null && p.Id > after).OrderBy(p => p.Id).Take(BatchSize).ToListAsync(ct);
+            if (puzzles.Count == 0) return changed;
 
-        if (changed > 0) await db.SaveChangesAsync(ct);
-        return changed;
+            var before = changed;
+            foreach (var puzzle in puzzles)
+            {
+                var payload = Filled(puzzle.PayloadJson, puzzle.LeagueId, logos);
+                var secret = Filled(puzzle.SecretJson, puzzle.LeagueId, logos);
+                if (payload is null && secret is null) continue;
+                puzzle.PayloadJson = payload ?? puzzle.PayloadJson;
+                puzzle.SecretJson = secret ?? puzzle.SecretJson;
+                changed++;
+            }
+            if (changed > before) await db.SaveChangesAsync(ct);
+            db.ClearTracked();
+            last = puzzles[^1].Id;
+        }
     }
 
     /// <summary>The JSON with its teams' missing logos filled in, or null when it has none to fill.</summary>

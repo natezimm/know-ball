@@ -52,6 +52,20 @@ public sealed class PuzzleScheduler(ITriviaDb db, PuzzleCalendar calendar, TimeP
     public async Task<int> FillQueueAsync(IGame game, int days, CancellationToken ct, string leagueCode = DefaultLeague)
     {
         if (!game.IsGenerated || days <= 0) return 0;
+        try
+        {
+            return await FillAsync(game, days, leagueCode, ct);
+        }
+        catch (DbUpdateException)
+        {
+            // The site made one of these days at the same moment, which undoes the whole save. Once more, around it.
+            db.ClearTracked();
+            return await FillAsync(game, days, leagueCode, ct);
+        }
+    }
+
+    private async Task<int> FillAsync(IGame game, int days, string leagueCode, CancellationToken ct)
+    {
         var league = await db.Leagues.FirstOrDefaultAsync(l => l.Code == leagueCode, ct);
         if (league is null) return 0;
 
@@ -127,13 +141,8 @@ public sealed class PuzzleScheduler(ITriviaDb db, PuzzleCalendar calendar, TimeP
     public async Task<int> PurgePracticeAsync(TimeSpan age, CancellationToken ct)
     {
         var cutoff = clock.GetUtcNow() - age;
-        var old = await db.Puzzles.Where(p => p.Status == PuzzleStatus.Practice).ToListAsync(ct);
-        old = old.Where(p => p.CreatedAt < cutoff).ToList();
-        if (old.Count == 0) return 0;
-
-        db.Puzzles.RemoveRange(old);
-        await db.SaveChangesAsync(ct);
-        return old.Count;
+        // The database removes the saved progress with them (a cascading foreign key), so nothing is read first.
+        return await db.Puzzles.Where(p => p.Status == PuzzleStatus.Practice && p.CreatedAt < cutoff).ExecuteDeleteAsync(ct);
     }
 
     /// <summary>"#142": days since the game's first puzzle, counting from one.</summary>

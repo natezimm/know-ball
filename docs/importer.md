@@ -41,7 +41,9 @@ returns under half the active players (counted once each) fails the run instead 
 teams and every roster has players, since a few missing teams would still clear the half-league check. A roster run applies its changes in one save, so a failed run leaves
 nothing half-applied and keeps only the failed run record. A history run saves players in batches of 500
 (`HistoryImportService.BatchSize`) so the NFL's 12,000-odd players fit on the small VM; one that fails part way
-keeps the batches already saved, and the next run carries on from there. `--once` and `--nightly` exit non-zero if
+keeps the batches already saved, and the next run carries on from there. On Postgres one run goes at a time
+(`ImportLock`, an advisory lock): a reload started by hand while the container is importing says so in its log and starts
+when that run finishes, or after two hours if it never does. `--once` and `--nightly` exit non-zero if
 any league's roster run failed.
 
 The [nightly import check](../.github/workflows/nightly-import-check.yml) runs the same import against the live
