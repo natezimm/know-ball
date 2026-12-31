@@ -410,6 +410,12 @@ dialog.kb-dialog::backdrop { background: rgb(29 43 83 / .6); }
    It sits under the search results (z-index 5) and lets taps through, so typing the next guess is never blocked. */
 .kb-toast.below { position: absolute; top: calc(100% + 8px); z-index: 4; width: max-content; max-width: 100%; font-size: var(--fs-sm); pointer-events: none; }
 
+/* A game's rules on the page itself, when there is no puzzle to show. */
+.kb-rules { padding: var(--space-4); border: 2px solid var(--navy); border-radius: var(--radius-md); background: var(--surface); }
+.kb-rules h2 { margin: 0; font: 400 var(--fs-xl)/1.15 var(--display); letter-spacing: .02em; }
+/* The element is named so a game's own paragraph margins do not win. */
+div.kb-rules p { margin: 10px 0; }
+
 /* Loading placeholders: a shape where content will land, breathing gently so it reads as "on its way". */
 @keyframes kb-pulse { from { opacity: .55; } to { opacity: 1; } }
 .kb-skeleton { display: block; border-radius: var(--radius-sm); background: var(--surface-2); animation: kb-pulse 1.2s ease-in-out infinite alternate; }

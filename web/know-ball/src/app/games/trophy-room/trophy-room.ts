@@ -101,7 +101,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
       giveUp [hint]="nextHint() ? 'Skip for a clue' : ''"
       [shareRows]="rows()" [resultName]="title()" [resultImage]="resultImage()" [resultImageName]="state()?.answer?.winners?.[0]?.name ?? ''"
     >
-      <div help>
+      <ng-template #help><div>
         <p>
           The shelf holds one season's {{ leagueName() }} awards, with the winners' names left off. Name the winner of each
           trophy. {{ shelfNote() }}
@@ -116,7 +116,7 @@ export function shelf(payload: TrophyPayload, clues: TrophyClues | null, guesses
         </p>
         <p>Stuck? Skip for a clue opens the next hint for one miss, and Show answer ends the round as a loss.</p>
         <p>Practice rounds pick any season from the shelf's past.</p>
-      </div>
+      </div></ng-template>
 
       @if (state(); as s) {
         <article class="room" [attr.aria-label]="'Trophy shelf, ' + found() + ' of ' + s.payload.trophies.length + ' filled'">

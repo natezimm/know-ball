@@ -115,7 +115,7 @@ const GRID = 'data:image/svg+xml,' + encodeURIComponent(
       [points]="points()" [winAt]="winAt" [marks]="marks()" [shareRows]="shareRows()"
       [resultName]="filledLabel()" [resultImage]="gridIcon"
     >
-      <div help>
+      <ng-template #help><div>
         <p>Three teams run along the top of the grid and three down the side. Fill each square with a player who played for both of its teams, at any time in his career.</p>
         <p>
           Tap a square, then type a name. A player can fill only one square. Names that fit are free. A name that does not
@@ -127,7 +127,7 @@ const GRID = 'data:image/svg+xml,' + encodeURIComponent(
           the higher your deep cuts score, out of 900.
         </p>
         <p>A team counts under every name it has had: the SuperSonics count for the Thunder.</p>
-      </div>
+      </div></ng-template>
 
       @if (state(); as s) {
         @let sq = squares();

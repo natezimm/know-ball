@@ -78,7 +78,7 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
   providers: [GameStore],
   template: `
     <app-game-shell name="Scouting Report" trim="var(--teal)" practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']" [shareRows]="rows()" giveUp>
-      <div help>
+      <ng-template #help><div>
         <p>Guess the current {{ leagueName() }} player in eight tries. Start with anyone.</p>
         <p>Every guess adds a row of seven clues, colored by how that player compares with the answer:</p>
         <ul class="key">
@@ -95,7 +95,7 @@ export function shareRows(guesses: GuessRecord<ScoutingFeedback>[]): string[] {
         <p>An arrow on height, age or number points toward the answer: ▲ means the answer is higher.</p>
         <p>Stuck? Show answer ends the round as a loss.</p>
         <p class="fine">Clues use the rosters from the day the puzzle was made, so a trade since then won't change them.</p>
-      </div>
+      </div></ng-template>
 
       @if (answerLine(); as line) {
         <span answer class="kb-result-detail">{{ line }}</span>

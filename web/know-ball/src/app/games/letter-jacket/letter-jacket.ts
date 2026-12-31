@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ArchiveEntry, GameApi, GameStats } from '../../core/game-api';
@@ -39,7 +39,7 @@ export function shareResult(attempts: readonly Attempt[], won: boolean, wordLeng
 import { TodayRail } from '../../shared/today-rail/today-rail';
 @Component({
   selector: 'app-letter-jacket',
-  imports: [Countdown, DatePipe, NextGame, LetterJacketGrid, LetterJacketKeyboard, RouterLink, Tilt, TodayRail],
+  imports: [Countdown, DatePipe, NextGame, NgTemplateOutlet, LetterJacketGrid, LetterJacketKeyboard, RouterLink, Tilt, TodayRail],
   providers: [LetterJacketGame],
   host: { '(window:keydown)': 'onKeydown($event)' },
   template: `
@@ -130,6 +130,10 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
           }
           <button type="button" class="kb-btn primary" (click)="game.retry()">Try again</button>
         </div>
+        <div class="kb-rules">
+          <h2>How to play</h2>
+          <ng-container [ngTemplateOutlet]="rules" />
+        </div>
       }
 
       @if (game.result(); as result) {
@@ -219,11 +223,8 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
     <app-today-rail current="letter-jacket" />
     </div>
 
-    <dialog #helpDialog class="kb-dialog" aria-labelledby="letter-jacket-help-title" (click)="closeOnBackdrop($event)">
-      <div class="kb-dialog-head">
-        <h2 id="letter-jacket-help-title">How to play</h2>
-        <button type="button" class="kb-close" aria-label="Close" (click)="helpDialog.close()">×</button>
-      </div>
+    <!-- Shown in the dialog, and on the page when there is no word to play. -->
+    <ng-template #rules>
       <div class="help">
         <p>Find the sports word in six guesses. Every guess must be a real word of the same length.</p>
         <p>After each guess the tiles show how close you are:</p>
@@ -238,6 +239,14 @@ import { TodayRail } from '../../shared/today-rail/today-rail';
           Practice rounds, under Past puzzles, give a random word of 4, 5 or 6 letters as often as you like and keep their own stats in this browser.
         </p>
       </div>
+    </ng-template>
+
+    <dialog #helpDialog class="kb-dialog" aria-labelledby="letter-jacket-help-title" (click)="closeOnBackdrop($event)">
+      <div class="kb-dialog-head">
+        <h2 id="letter-jacket-help-title">How to play</h2>
+        <button type="button" class="kb-close" aria-label="Close" (click)="helpDialog.close()">×</button>
+      </div>
+      <ng-container [ngTemplateOutlet]="rules" />
     </dialog>
 
     <dialog #confirmDialog class="kb-dialog" aria-labelledby="letter-jacket-confirm-title" (click)="closeOnBackdrop($event)" (close)="pendingLength.set(null)">

@@ -92,7 +92,7 @@ export function shareMarks(rooms: LockerRoom[]): string {
       name="Wrong Locker" trim="var(--teal)" limitsMisses taps includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
       [shareRows]="share()" resultName="Wrong Locker" [resultArt]="false"
     >
-      <div help>
+      <ng-template #help><div>
         <p>
           Each locker room has four {{ leagueName() }} players. Three of them share something, and one does
           not belong. Tap the one who is in the wrong locker.
@@ -105,7 +105,7 @@ export function shareMarks(rooms: LockerRoom[]): string {
           Finding him clears the room and shows what the other three share. A wrong tap is a miss and tells you what kind
           of link to look for. Clear all five rooms before your third miss.
         </p>
-      </div>
+      </div></ng-template>
 
       @if (state()?.answer) {
         <span answer class="kb-result-detail">{{ cleared() }} of {{ rooms().length }} rooms cleared</span>

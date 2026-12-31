@@ -129,7 +129,7 @@ const FIRST_CLASS: Record<League, number> = { nba: 1980, nfl: 1999, mlb: 1965, n
       name="Draft Class" trim="var(--teal)" ordering practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']"
       [shareRows]="rows()" [resultName]="className()" [resultImage]="state()?.answer?.picks?.[0]?.headshotUrl ?? null" [resultImageName]="state()?.answer?.picks?.[0]?.name ?? ''"
     >
-      <div help>
+      <ng-template #help><div>
         <p>
           Here are five players from one {{ leagueName() }} draft class, in no particular order. Put them
           back in the order they were picked: the earliest pick on top.
@@ -144,7 +144,7 @@ const FIRST_CLASS: Record<League, number> = { nba: 1980, nfl: 1999, mlb: 1965, n
           pick number and how the career went.
         </p>
         <p>Classes come from {{ firstClass() }} to last year.</p>
-      </div>
+      </div></ng-template>
 
       @if (state()?.answer) {
         <span answer class="kb-result-detail">{{ leagueName() }} · picks {{ pickRange() }}</span>

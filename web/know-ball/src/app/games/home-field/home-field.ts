@@ -137,7 +137,7 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
       [points]="points()" [winAt]="winAt" [marks]="marks()" [shareRows]="[share()]"
       [resultName]="pinnedLabel()" [resultImage]="pin"
     >
-      <div help>
+      <ng-template #help><div>
         <p>Five arenas, stadiums or ballparks from one league, one at a time. Each shows its name, the teams that played there and its years. Tap the map where it stands, or stood. The map moves in closer, so you can tap again to fine-tune, then press Drop pin.</p>
         <p>
           A pin within 40 miles scores 3 points, within 120 miles 2 and within 300 miles 1. Every pin shows where the
@@ -145,7 +145,7 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
           {{ winAt }} or more to win and keep your streak going.
         </p>
         <p>Only venues in the lower 48 states are in the game. On a keyboard, the arrow keys move the pin (hold Shift to move it farther) and Enter drops it.</p>
-      </div>
+      </div></ng-template>
 
       @if (state(); as s) {
         @let rs = rounds();

@@ -81,6 +81,10 @@ test('every game page in the sitemap says what it is to a crawler that cannot re
     const intro = page.locator('.intro');
     await expect(intro, path).toBeVisible();
     seen.add((await intro.innerText()).trim());
+    // One line above an error is still thin, so the rules are on the page too, not only in the closed How to play dialog.
+    const rules = page.locator('.kb-rules');
+    await expect(rules.getByRole('heading', { name: 'How to play' }), path).toBeVisible();
+    expect((await rules.innerText()).length, path).toBeGreaterThan(300);
   }
   expect(seen.size).toBe(paths.length);
 });

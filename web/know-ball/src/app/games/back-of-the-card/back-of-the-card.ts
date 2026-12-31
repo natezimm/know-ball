@@ -115,7 +115,7 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
   providers: [GameStore],
   template: `
     <app-game-shell name="Back of the Card" trim="var(--gold)" includeInactive practice [leagues]="['nba', 'nfl', 'mlb', 'nhl']" [shareRows]="rows()" giveUp [hint]="hintLabel()">
-      <div help>
+      <ng-template #help><div>
         <p>This is the back of one {{ leagueName() }} player's card: every season he played, with his name blacked out. Name him in five guesses.</p>
         <p>The answer can be a current player or a retired one.</p>
         <p>
@@ -143,7 +143,7 @@ export function cardTable(payload: CardPayload | FootballCardPayload): CardTable
         } @else {
           <p>Stats are per game: games played, points, rebounds and assists.</p>
         }
-      </div>
+      </div></ng-template>
 
       @if (state()?.answer && answerLine()) {
         <span answer class="kb-result-detail">{{ answerLine() }}</span>

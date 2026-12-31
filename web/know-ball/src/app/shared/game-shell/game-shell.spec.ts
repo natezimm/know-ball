@@ -13,7 +13,7 @@ import { GameShell } from './game-shell';
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-game-shell name="Scouting Report" practice [shareRows]="['🟩⬜']">
-      <p help>How it works.</p>
+      <ng-template #help><p>How it works.</p></ng-template>
       <span answer class="extra">Celtics</span>
       <p class="board">The board</p>
     </app-game-shell>
@@ -64,10 +64,14 @@ describe('GameShell', () => {
     await fixture.whenStable();
     expect(el.querySelector('.intro')?.textContent).toBe('Scouting Report: guess the player.');
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+    expect(el.querySelector('.kb-rules')?.textContent).toContain('How it works.');
+    // The dialog behind the ? button keeps its own copy.
+    expect(el.querySelector('.help')?.textContent).toContain('How it works.');
 
     store.retry();
     await flushDaily();
     expect(el.querySelector('.intro')).toBeNull();
+    expect(el.querySelector('.kb-rules')).toBeNull();
   });
 
   it('marks one dot per guess used', async () => {
