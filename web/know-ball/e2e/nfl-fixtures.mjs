@@ -1,6 +1,6 @@
 // Writes a small made-up NFL league in the layout of the nflverse releases, for the browser tests:
-// enough current players to lose a game of Scouting Report, enough well-travelled ones for Career Path, five
-// seasons of stats for Back of the Card, and a Kansas City offense (quarterback, running back, two receivers and a
+// enough current players to lose a game of Scouting Report, enough well-travelled ones for Career Path, at least
+// five seasons of stats for Back of the Card, and a Kansas City offense (quarterback, running back, two receivers and a
 // tight end) for Team Photo, whose dailies are the Super Bowl teams: Kansas City played in three from 2022 to 2024.
 // Seven of them were drafted in the first season, after the first round so the picks add nothing to anyone's fame, for
 // Draft Class; the kicker among them never makes its board.
@@ -13,10 +13,11 @@ const out = process.argv[2];
 if (!out) throw new Error('usage: node nfl-fixtures.mjs <out-dir>');
 
 const year = new Date().getUTCFullYear();
-const seasons = [year - 4, year - 3, year - 2, year - 1, year];
+// Six seasons, because this year's has no stats until it starts in September: Back of the Card needs five played.
+const seasons = [year - 5, year - 4, year - 3, year - 2, year - 1, year];
 
 // Name, position, height, jersey, birth year, then the team each season (one per season, oldest first). Each
-// player starts a season early with his first team, so the paths below keep the stops they had with four seasons.
+// player starts two seasons early with his first team, so the paths below keep the stops they had with four seasons.
 const players = [
   ['Rex Launcher', 'QB', 76, '9', 1996, ['KC', 'KC', 'KC', 'KC']],
   ['Jet Sweeper', 'RB', 69, '25', 1999, ['KC', 'KC', 'KC', 'KC']],
@@ -52,7 +53,7 @@ const COLLEGES = ['Alabama', 'Ohio State', 'Georgia', 'LSU', 'Michigan', 'Oregon
 const college = (i) => COLLEGES[i % COLLEGES.length];
 const draftYear = (i) => seasons[0] - 1 - (i % 4);
 
-for (const p of players) p[5].unshift(p[5][0]);
+for (const p of players) p[5].unshift(p[5][0], p[5][0]);
 
 // Draft Class: overall picks in the first season's draft, by name.
 const picks = { 'Milo Gunslinger': 33, 'Dash Burner': 40, 'Skye Hands': 47, 'Tate Seam': 58, 'Storm Rusher': 66, 'Lock Shutdown': 81, 'Lefty Boot': 99 };
