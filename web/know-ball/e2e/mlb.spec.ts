@@ -78,8 +78,13 @@ test('MLB Back of the Card prints hitting or pitching totals by year and is won'
   const headings = await page.locator('.back thead th').allTextContents();
   expect(headings.slice(0, 3)).toEqual(['Year', 'Club', 'G']);
   expect([['H', 'HR', 'RBI', 'AVG'], ['W', 'L', 'ERA', 'SO'], ['W', 'SV', 'ERA', 'SO']]).toContainEqual(headings.slice(3));
-  const year = new Date().getUTCFullYear();
-  await expect(page.locator('.back tbody tr td:first-child')).toHaveText([year - 4, year - 3, year - 2, year - 1, year].map(String));
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  // The fixtures start five years ago; the importer includes this year's stats from April.
+  const firstSeason = year - 5;
+  const lastSeason = now.getUTCMonth() >= 3 ? year : year - 1;
+  const seasons = Array.from({ length: lastSeason - firstSeason + 1 }, (_, i) => String(firstSeason + i));
+  await expect(page.locator('.back tbody tr td:first-child')).toHaveText(seasons);
 
   await guessPlayer(page, card.wrong[0].fullName);
   await guessPlayer(page, card.answer.fullName);

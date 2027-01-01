@@ -99,8 +99,13 @@ test('NFL Back of the Card prints season totals by year and is won', async ({ pa
   const headings = await page.locator('.back thead th').allTextContents();
   expect(headings.slice(0, 3)).toEqual(['Year', 'Club', 'G']);
   expect([['Cmp%', 'Yds', 'TD', 'Int'], ['Car', 'Yds', 'TD', 'Rec'], ['Rec', 'Yds', 'TD', 'Avg'], ['Tkl', 'Sacks', 'Int', 'FF']]).toContainEqual(headings.slice(3));
-  const year = new Date().getUTCFullYear();
-  await expect(page.locator('.back tbody tr td:first-child')).toHaveText([year - 4, year - 3, year - 2, year - 1, year].map(String));
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  // The fixtures start five years ago; the importer includes this year's stats from September.
+  const firstSeason = year - 5;
+  const lastSeason = now.getUTCMonth() >= 8 ? year : year - 1;
+  const seasons = Array.from({ length: lastSeason - firstSeason + 1 }, (_, i) => String(firstSeason + i));
+  await expect(page.locator('.back tbody tr td:first-child')).toHaveText(seasons);
 
   await guessPlayer(page, card.wrong[0].fullName);
   await expect(page.locator('.back tbody .club b').first()).toBeVisible();
