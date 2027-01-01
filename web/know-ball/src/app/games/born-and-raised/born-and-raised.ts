@@ -198,15 +198,11 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
           <article class="player" aria-live="polite">
             <app-avatar [src]="r.player.headshotUrl" [name]="r.player.name" />
             <div>
-              <span class="kb-label">Player {{ r.index + 1 }} of {{ rs.length }} · {{ r.guesses.length ? 'last try' : '2 tries' }}</span>
+              <span class="kb-label">Player {{ r.index + 1 }} of {{ rs.length }} · {{ r.guesses.length ? '1 try' : '2 tries' }}</span>
               <strong>{{ r.player.name }}</strong>
               <small>{{ facts(r.player) }}</small>
             </div>
           </article>
-        }
-
-        @if (note(); as n) {
-          <p class="note" [class.hit]="n.hit" [class.warm]="n.warm" role="status">{{ n.text }}</p>
         }
 
         <figure class="map" [class.busy]="store.busy()" [class.over]="!r">
@@ -244,6 +240,9 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
             }
           </svg>
         </figure>
+
+        <!-- Under the map and always there, so a result moves neither the map nor the buttons as the player taps again. -->
+        <p class="note" [class.hit]="note()?.hit" [class.warm]="note()?.warm" [class.prompt]="!note()" role="status">{{ note()?.text ?? 'Tap a ' + map().word + ', then press Guess.' }}</p>
 
         @if (r) {
           <div class="small" role="group" [attr.aria-label]="hockey() ? 'Small provinces and states' : 'Small states'">
@@ -298,8 +297,11 @@ const PIN = 'data:image/svg+xml,' + encodeURIComponent(
     .player strong { font: 400 var(--fs-lg)/1.15 var(--display); overflow-wrap: anywhere; }
     .player small { color: var(--muted); font-size: var(--fs-sm); }
 
-    .note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
+    /* Room for two lines from the start, which is what a miss takes on a phone. */
+    .note { display: grid; align-content: center; min-height: calc(2lh + 2 * var(--space-2)); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); border-left: 4px solid var(--red); }
     .note.warm { border-left-color: var(--mustard); }
+    @media (max-width: 359px) { .note { min-height: calc(3lh + 2 * var(--space-2)); } }
+    .note.prompt { border-left-color: var(--miss-line); color: var(--muted); }
     .note.hit { border-left-color: var(--teal); }
 
     .map { margin: 0; padding: var(--space-1); border-radius: var(--radius-md); background: var(--surface); border: 2px solid var(--navy); }

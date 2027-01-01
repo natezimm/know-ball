@@ -26,7 +26,7 @@ test('MLB Career Path is won with an MLB player and shown on the home card', asy
   await openMlb(page, 'career-path');
   await expect(page.getByRole('heading', { name: 'Whose career is this?' })).toBeVisible();
   // Every made-up traveller ends this season with a club, so the last stop is still open.
-  await expect(page.locator('ol.rail > li').last()).toContainText(/\d{4}– ·/);
+  await expect(page.locator('ol.rail > li').last()).toContainText(/\d{4}–now ·/);
 
   await guessPlayer(page, career.wrong[0].fullName);
   await guessPlayer(page, career.answer.fullName);

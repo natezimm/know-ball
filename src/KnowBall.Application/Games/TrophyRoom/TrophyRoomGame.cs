@@ -195,7 +195,8 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
             var hint = new JsonObject();
             if (open >= 1 && w.Team is not null) hint["team"] = GameJson.Node(w.Team);
             if (open >= 2 && w.Position is not null) hint["position"] = w.Position;
-            if (open >= 3 && w.Line is not null) hint["line"] = w.Line;
+            // Dailies queued before empty stats were left out still hold them, so they are dropped here too.
+            if (open >= 3 && WithoutEmpty(w.Position, w.Line) is { } line) hint["line"] = line;
             hints.Add(hint);
         }
         return new JsonObject { ["open"] = open, ["hints"] = hints };
@@ -321,9 +322,26 @@ public sealed class TrophyRoomGame(ITriviaDb db) : IGame
     /// The season in one line. NBA: "30.1 pts · 5.4 reb · 6.7 ast". NFL: "4,031 pass yds · 26 TD · 5 INT", "1,229 rush
     /// yds · 12 TD", "1,400 rec yds · 10 TD", or "48 tkl · 15.5 sacks · 2 INT" for a defender. MLB: ".292 avg · 39 HR
     /// · 102 RBI", or "19–5 · 2.53 ERA · 197 K" for a pitcher. NHL: "26 G · 62 A · 88 pts", or "36 W · 2.37 GAA · .915"
-    /// for a goalie.
+    /// for a goalie. A stat he had none of is left out.
     /// </summary>
-    internal static string? Line(string league, string? position, PlayerSeasonStat row)
+    internal static string? Line(string league, string? position, PlayerSeasonStat row) =>
+        WithoutEmpty(position, FullLine(league, position, row));
+
+    /// <summary>
+    /// The line without its empty stats: a lineman's "0 INT", or a save percentage from before it was kept. A quarterback's
+    /// "0 INT" stays, since throwing none is a feat. Null when nothing is left.
+    /// </summary>
+    internal static string? WithoutEmpty(string? position, string? line)
+    {
+        if (line is null) return null;
+        var parts = line.Split(" · ").Where(p => !IsEmptyStat(p) || (position == "QB" && p == "0 INT")).ToList();
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+
+        // "0 INT", "0.00 GAA" and the bare percentage ".000"; a record such as "0–3" is not one number.
+        static bool IsEmptyStat(string part) => part == ".000" || part.StartsWith("0 ", StringComparison.Ordinal) || part.StartsWith("0.0 ", StringComparison.Ordinal) || part.StartsWith("0.00 ", StringComparison.Ordinal);
+    }
+
+    private static string? FullLine(string league, string? position, PlayerSeasonStat row)
     {
         var t = Totals(row.StatsJson);
         double T(string key) => t.GetValueOrDefault(key);

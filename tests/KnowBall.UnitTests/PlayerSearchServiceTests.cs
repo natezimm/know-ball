@@ -94,7 +94,7 @@ public class PlayerSearchServiceTests : IDisposable
     [InlineData("nfl", 2005, 2012, false, "2005–2012")]
     [InlineData("nfl", 2015, 2015, false, "2015")]
     [InlineData("nba", 2015, 2015, false, "2015–2016")]
-    [InlineData("mlb", 2018, 2026, true, "2018–")]
+    [InlineData("mlb", 2018, 2026, true, "2018–now")]
     [InlineData("mlb", null, 2014, false, null)]
     public void Career_years_follow_the_league(string league, int? from, int? to, bool active, string? expected) =>
         Assert.Equal(expected, PlayerSearchService.CareerYears(from, to, active, league));

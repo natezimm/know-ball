@@ -172,6 +172,23 @@ test('Born and Raised pins can be read on a phone', async ({ page }) => {
   expect(beside).toBe(0);
 });
 
+for (const width of [320, 390, 1280]) {
+  test(`a miss in Born and Raised leaves the map and the buttons where they were at ${width}px`, async ({ page }) => {
+    const players = Array.from({ length: 5 }, (_, i) => ({ playerId: i + 1, name: `Player ${i + 1}`, headshotUrl: null, position: 'F', fromYear: 2003, toYear: 2026, college: null }));
+    const start = { maxGuesses: 10, status: 'playing', payload: { players }, guesses: [] as object[] };
+    await open(page, 'born-and-raised', width, start);
+    const tops = () => page.evaluate(() => ['.map', '.small', '.pick'].map((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().top + scrollY)));
+    await expect(page.locator('.pick')).toBeVisible();
+    const before = await tops();
+    await open(page, 'born-and-raised', width, {
+      ...start,
+      guesses: [{ playerId: 1, name: 'Massachusetts', place: 'MA', correct: false, headshotUrl: null, feedback: { round: 0, state: 'MA', miles: 1234, direction: 'northwest', nextDoor: true } }],
+    });
+    await expect(page.locator('.note')).toContainText('1,234 miles off');
+    expect(await tops()).toEqual(before);
+  });
+}
+
 test('Letter Jacket shows all four numbers in its statistics at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   // A perfect record has the widest number there is.

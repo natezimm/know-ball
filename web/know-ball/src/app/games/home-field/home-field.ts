@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { untilNow } from '../../core/career-years';
 import { GameState, GuessRecord, League } from '../../core/game-api';
 import { GameStore } from '../../core/game-store';
 import { loadFromRoute } from '../../core/puzzle-route';
@@ -88,9 +89,9 @@ export function homeFieldRounds(payload: HomeFieldPayload, guesses: GuessRecord<
   });
 }
 
-/** "Lakers, Clippers · 1960–1999", or "Rams, Chargers · since 2020" for a venue still in use. */
+/** "Lakers, Clippers · 1960–1999", or "Rams, Chargers · 2020–now" for a venue still in use. */
 export function venueFacts(venue: HomeFieldClue): string {
-  const years = venue.to == null ? `since ${venue.from}` : venue.to === venue.from ? `${venue.from}` : `${venue.from}–${venue.to}`;
+  const years = venue.to == null ? untilNow(venue.from) : venue.to === venue.from ? `${venue.from}` : `${venue.from}–${venue.to}`;
   return `${venue.teams.join(', ')} · ${years}`;
 }
 

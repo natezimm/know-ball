@@ -97,12 +97,13 @@ public sealed class PlayerSearchService(ITriviaDb db, TimeProvider? clock = null
 
     /// <summary>
     /// Seasons are stored by start year; an NBA or NHL career that ended with the 2015-16 season ended in 2016, and an
-    /// NFL or MLB one that ended with the 2015 season ended in 2015.
+    /// NFL or MLB one that ended with the 2015 season ended in 2015. One still going reads "2018–now", as it does on every
+    /// page (<c>untilNow</c> in the web app).
     /// </summary>
     internal static string? CareerYears(int? from, int? to, bool isActive, string leagueCode)
     {
         if (from is null) return null;
-        if (isActive || to is null) return $"{from}–";
+        if (isActive || to is null) return $"{from}–now";
         var last = LeagueCodes.SeasonEndsNextYear(leagueCode) ? to + 1 : to;
         return last == from ? $"{from}" : $"{from}–{last}";
     }
