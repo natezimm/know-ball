@@ -11,7 +11,9 @@ const out = process.argv[2];
 if (!out) throw new Error('usage: node mlb-fixtures.mjs <out-dir>');
 
 const year = new Date().getUTCFullYear();
-const seasons = [year - 4, year - 3, year - 2, year - 1, year, year + 1];
+// Five played seasons at any date: this year's has no stats until it starts in spring, and next year's rosters are out in
+// November.
+const seasons = [year - 5, year - 4, year - 3, year - 2, year - 1, year, year + 1];
 
 const AL = { id: 103, name: 'American League' };
 const NL = { id: 104, name: 'National League' };
@@ -25,7 +27,7 @@ const teams = [
 ];
 const teamId = Object.fromEntries(teams.map(([id, , , abbr]) => [abbr, id]));
 
-// Name, position, birth year, jersey, then the club each of the first five seasons (one per season, oldest first).
+// Name, position, birth year, jersey, then the club each season from the second to the sixth; the first was with the same club.
 const players = [
   ['Rocco Longball', 'RF', 1995, '99', ['NYY', 'NYY', 'NYY', 'NYY', 'NYY']],
   ['Gus Fireballer', 'P', 1993, '45', ['SEA', 'HOU', 'BOS', 'NYM', 'NYM']],
@@ -55,7 +57,7 @@ const players = [
 const pitcher = (pos) => pos === 'P';
 // Two of every three pitchers start, and so does the Dodgers' Hal Strikeout.
 const starter = (i) => i % 3 !== 0 || players[i][0] === 'Hal Strikeout';
-const teamOf = (p, s) => p[4][Math.min(s, 4)];
+const teamOf = (p, s) => p[4][Math.min(Math.max(s - 1, 0), 4)];
 
 const write = (path, obj) => {
   mkdirSync(join(out, path, '..'), { recursive: true });
