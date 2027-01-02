@@ -85,6 +85,7 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
 
         if (leagues.Contains(Nfl))
         {
+            await turn.KeepAsync(ct);
             await RunHistoryIfDueAsync(NflverseHistorySource.SourceName, opts, forceHistory, ct);
             var run = await RunWithRetriesAsync(NflverseRosterSource.SourceName, opts, ct);
             logger.LogInformation("{Run}", Describe(run));
@@ -93,6 +94,7 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
 
         if (leagues.Contains(Mlb))
         {
+            await turn.KeepAsync(ct);
             await RunHistoryIfDueAsync(MlbStatsHistorySource.SourceName, opts, forceHistory, ct);
             var run = await RunWithRetriesAsync(MlbStatsRosterSource.SourceName, opts, ct);
             logger.LogInformation("{Run}", Describe(run));
@@ -101,6 +103,7 @@ public sealed class ImportJob(IServiceScopeFactory scopes, IOptions<ImportOption
 
         if (leagues.Contains(Nhl))
         {
+            await turn.KeepAsync(ct);
             await RunHistoryIfDueAsync(NhlHistorySource.SourceName, opts, forceHistory, ct);
             var run = await RunWithRetriesAsync(NhlRosterSource.SourceName, opts, ct);
             logger.LogInformation("{Run}", Describe(run));

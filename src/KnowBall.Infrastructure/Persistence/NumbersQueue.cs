@@ -11,8 +11,13 @@ public sealed class NumbersQueue(TriviaDbContext db, TimeProvider clock)
     public async Task<int> FillAsync(string catalogueId, DateOnly start, DateOnly launch, int days = 30, CancellationToken ct = default)
     {
         if (days is < 1 or > 120 || start < launch) throw new ArgumentOutOfRangeException(nameof(days));
-        // PostgreSQL serializable isolation also detects adjacent-date insert races.
-        // A failed competing run retries on the next invocation; no partial queue commits.
+        // The whole fill is what a lost connection or a competing run makes start again, so it reads what is queued afresh.
+        return await db.Database.CreateExecutionStrategy().ExecuteAsync(token => FillOnceAsync(catalogueId, start, launch, days, token), ct);
+    }
+
+    private async Task<int> FillOnceAsync(string catalogueId, DateOnly start, DateOnly launch, int days, CancellationToken ct)
+    {
+        // PostgreSQL serializable isolation also detects adjacent-date insert races. No partial queue commits.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var catalogue = await db.NumbersCatalogues.AsNoTracking().SingleAsync(c => c.Id == catalogueId, ct);
         using var doc = QuizCatalogue.Read(catalogue.ContentJson);

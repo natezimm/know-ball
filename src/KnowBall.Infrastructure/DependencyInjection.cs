@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using KnowBall.Application;
 using KnowBall.Application.Import;
@@ -26,7 +28,11 @@ public static class DependencyInjection
             if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
                 options.UseSqlite(connectionString);
             else
-                options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(typeof(TriviaDbContext).Assembly.FullName));
+                options.UseNpgsql(connectionString, npgsql => npgsql
+                        .MigrationsAssembly(typeof(TriviaDbContext).Assembly.FullName)
+                        .ExecutionStrategy(dependencies => new BriefOutageRetryStrategy(dependencies)))
+                    // Information by default, which the importer's log leaves out.
+                    .ConfigureWarnings(w => w.Log((CoreEventId.ExecutionStrategyRetrying, LogLevel.Warning)));
         });
         services.AddScoped<ITriviaDb>(sp => sp.GetRequiredService<TriviaDbContext>());
         services.AddScoped<NumbersPlayService>();
